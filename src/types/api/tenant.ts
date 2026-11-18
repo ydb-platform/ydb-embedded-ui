@@ -159,6 +159,10 @@ export interface ControlPlane extends DatabaseComputeConfig {
     dedicated_database?: DatabaseComputeConfig;
     shared_database?: DatabaseComputeConfig;
     serverless_database?: {exclusive_compute_resources?: DatabaseComputeConfig};
+    labels?: {
+        database_path?: string;
+        [key: string]: string | undefined;
+    };
 
     // Preserve the legacy top-level shape used by database management forms.
     scale_policy?: {
