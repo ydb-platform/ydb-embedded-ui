@@ -160,6 +160,8 @@ export interface ControlPlane extends DatabaseComputeConfig {
     name?: string;
     id?: string;
     endpoint?: string;
+    status?: string;
+    type?: string;
 
     folder_id?: string;
     location_id?: string;
