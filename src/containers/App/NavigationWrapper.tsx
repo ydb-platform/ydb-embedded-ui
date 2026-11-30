@@ -5,12 +5,10 @@ import {
     useBlobStorageCapacityMetricsAvailable,
     useDetailedStorageViewAvailable,
 } from '../../store/reducers/capabilities/hooks';
-import {useIsUserAllowedToMakeChanges} from '../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {Navigation} from '../AsideNavigation/Navigation';
 import {
     applyBlobStorageCapacityMetricsSettingAvailability,
     applyDetailedStorageViewSettingAvailability,
-    applyStorageExpertModeSettingAvailability,
     getUserSettings,
 } from '../UserSettings/settings';
 import type {YDBEmbeddedUISettings} from '../UserSettings/settings';
@@ -28,7 +26,6 @@ export function NavigationWrapper({
 }: NavigationWrapperProps) {
     const blobMetricsAvailable = useBlobStorageCapacityMetricsAvailable();
     const detailedStorageViewAvailable = useDetailedStorageViewAvailable();
-    const isUserAllowedToMakeChanges = useIsUserAllowedToMakeChanges();
 
     let finalUserSettings: YDBEmbeddedUISettings =
         userSettings ?? getUserSettings({singleClusterMode});
@@ -42,11 +39,6 @@ export function NavigationWrapper({
     finalUserSettings = applyBlobStorageCapacityMetricsSettingAvailability(
         finalUserSettings,
         blobMetricsAvailable,
-    );
-
-    finalUserSettings = applyStorageExpertModeSettingAvailability(
-        finalUserSettings,
-        blobMetricsAvailable && Boolean(isUserAllowedToMakeChanges),
     );
 
     return (

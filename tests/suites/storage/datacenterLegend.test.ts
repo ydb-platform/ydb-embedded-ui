@@ -36,7 +36,6 @@ for (const theme of ['light', 'dark']) {
         );
         await page.addInitScript((value) => {
             localStorage.setItem('theme', value);
-            localStorage.setItem('enableStorageExpertMode', 'true');
             localStorage.setItem('storageExpertMode', 'true');
         }, theme);
         await page.setViewportSize({width: 1400, height: 900});

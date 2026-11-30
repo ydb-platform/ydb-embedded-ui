@@ -146,10 +146,7 @@ describe('useIsStorageExpertMode', () => {
         jest.clearAllMocks();
 
         useQueryParam.mockReturnValue([true]);
-        useSetting.mockImplementation((key: string) => [
-            key === SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE ||
-                key === SETTING_KEYS.STORAGE_EXPERT_MODE,
-        ]);
+        useSetting.mockImplementation((key: string) => [key === SETTING_KEYS.STORAGE_EXPERT_MODE]);
         useIsUserAllowedToMakeChanges.mockReturnValue(true);
     });
 
@@ -174,8 +171,7 @@ describe('useIsStorageExpertMode', () => {
         useBlobStorageCapacityMetricsAvailable.mockReturnValue(true);
         useQueryParam.mockReturnValue([queryValue]);
         useSetting.mockImplementation((key: string) => [
-            key === SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE ||
-                (key === SETTING_KEYS.STORAGE_EXPERT_MODE && savedValue),
+            key === SETTING_KEYS.STORAGE_EXPERT_MODE && savedValue,
         ]);
         useIsUserAllowedToMakeChanges.mockReturnValue(false);
 

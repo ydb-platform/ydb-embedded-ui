@@ -68,7 +68,6 @@ for (const theme of ['light', 'dark']) {
         );
         await page.addInitScript((value) => {
             localStorage.setItem('theme', value);
-            localStorage.setItem('enableStorageExpertMode', 'true');
             localStorage.setItem('storageExpertMode', 'true');
             localStorage.setItem(
                 'storageGroupsSelectedColumns',

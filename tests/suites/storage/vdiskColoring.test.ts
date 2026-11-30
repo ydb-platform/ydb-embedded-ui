@@ -84,7 +84,6 @@ const PDISK_ALL_MODE_DEVICE_SLOT_SELECTOR =
 async function enableExpertMode(page: Page, vdisksGroupBy: VDisksGroupByValue, expertMode = true) {
     await page.addInitScript(
         ({groupByValue, expertModeEnabled}) => {
-            localStorage.setItem('enableStorageExpertMode', JSON.stringify(true));
             localStorage.setItem('storageExpertMode', JSON.stringify(expertModeEnabled));
             localStorage.setItem('storageVDisksGroupBy', JSON.stringify(groupByValue));
             localStorage.setItem(
@@ -962,7 +961,6 @@ test.describe('Datacenter storage screenshots', () => {
             );
             await page.addInitScript((value) => {
                 localStorage.setItem('theme', value);
-                localStorage.setItem('enableStorageExpertMode', 'true');
                 localStorage.setItem('storageExpertMode', 'true');
                 localStorage.setItem('storagePDisksGroupBy', JSON.stringify('DC'));
                 localStorage.setItem(
@@ -1067,7 +1065,6 @@ test.describe('Drive type - groups expert mode', () => {
         }, testInfo) => {
             await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
             await page.addInitScript(() => {
-                localStorage.setItem('enableStorageExpertMode', 'true');
                 localStorage.setItem('storageExpertMode', 'true');
                 localStorage.setItem(
                     'storageGroupsSelectedColumns',

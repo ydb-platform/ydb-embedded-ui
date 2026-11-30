@@ -305,16 +305,12 @@ export function useStorageQueryParams() {
 export function useIsStorageExpertMode() {
     const storageExpertModeAvailable = useBlobStorageCapacityMetricsAvailable();
     const isUserAllowedToMakeChanges = useIsUserAllowedToMakeChanges();
-    const [storageExpertModeSettingEnabled] = useSetting<boolean>(
-        SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE,
-    );
     const [storageExpertModeQueryParam] = useQueryParam('storageExpertMode', BooleanParam);
     const [savedStorageExpertMode] = useSetting<boolean>(SETTING_KEYS.STORAGE_EXPERT_MODE);
 
     return (
         storageExpertModeAvailable &&
         Boolean(isUserAllowedToMakeChanges) &&
-        Boolean(storageExpertModeSettingEnabled) &&
         Boolean(storageExpertModeQueryParam ?? savedStorageExpertMode)
     );
 }

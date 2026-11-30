@@ -2,7 +2,6 @@ import React from 'react';
 
 import {render, screen} from '@testing-library/react';
 
-import {SETTING_KEYS} from '../../../../store/reducers/settings/constants';
 import {STORAGE_GROUPS_COLUMNS_IDS} from '../../PaginatedStorageGroupsTable/columns/constants';
 import type {StorageGroupsColumn} from '../../PaginatedStorageGroupsTable/columns/types';
 import {StorageGroupsControls} from '../StorageGroupsControls';
@@ -30,10 +29,6 @@ jest.mock('../../../../store/reducers/capabilities/hooks', () => ({
     useStorageGroupsHandlerHasBridgeSyncStatus: () => true,
 }));
 
-jest.mock('../../../../utils/hooks', () => ({
-    useSetting: jest.fn(),
-}));
-
 jest.mock('../../../../utils/hooks/useIsUserAllowedToMakeChanges', () => ({
     useIsUserAllowedToMakeChanges: jest.fn(),
 }));
@@ -59,7 +54,6 @@ jest.mock('../../useStorageQueryParams', () => ({
 
 const {useBlobStorageCapacityMetricsAvailable, useBlobStorageCapacityMetricsEnabled} =
     jest.requireMock('../../../../store/reducers/capabilities/hooks');
-const {useSetting} = jest.requireMock('../../../../utils/hooks');
 const {useIsUserAllowedToMakeChanges} = jest.requireMock(
     '../../../../utils/hooks/useIsUserAllowedToMakeChanges',
 );
@@ -75,10 +69,6 @@ describe('StorageGroupsControls', () => {
 
         useBlobStorageCapacityMetricsEnabled.mockReturnValue(false);
         useBlobStorageCapacityMetricsAvailable.mockReturnValue(true);
-        useSetting.mockImplementation((key: string) => [
-            key === SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE,
-            jest.fn(),
-        ]);
         useIsUserAllowedToMakeChanges.mockReturnValue(true);
         useIsStorageExpertMode.mockReturnValue(false);
         useStorageQueryParams.mockReturnValue({
