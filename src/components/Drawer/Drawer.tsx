@@ -5,6 +5,7 @@ import {ActionTooltip, Button, Flex, Drawer as GravityDrawer, Icon, Text} from '
 import {debounce} from 'lodash';
 
 import {cn} from '../../utils/cn';
+import {YDB_TOASTER_CLASS_NAME} from '../../utils/constants';
 import {useSetting} from '../../utils/hooks/useSetting';
 import {CopyLinkButton} from '../CopyLinkButton/CopyLinkButton';
 
@@ -104,6 +105,13 @@ const DrawerPaneContentWrapper = ({
             if (
                 event._capturedInsideDrawer ||
                 !event.isTrusted ||
+                event
+                    .composedPath()
+                    .some(
+                        (target) =>
+                            target instanceof Element &&
+                            target.classList.contains(YDB_TOASTER_CLASS_NAME),
+                    ) ||
                 isClickInRightInset(event, itemContainerRef?.current ?? null, rightInset)
             ) {
                 return;

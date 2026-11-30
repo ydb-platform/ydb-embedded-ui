@@ -14,6 +14,7 @@ import {ComponentsProvider} from '../../components/ComponentsProvider/Components
 import {componentsRegistry as defaultComponentsRegistry} from '../../components/ComponentsProvider/componentsRegistry';
 import type {ComponentsRegistry} from '../../components/ComponentsProvider/componentsRegistry';
 import {SETTING_KEYS} from '../../store/reducers/settings/constants';
+import {YDB_TOASTER_CLASS_NAME} from '../../utils/constants';
 import {toaster} from '../../utils/createToast';
 import {useSetting} from '../../utils/hooks';
 
@@ -44,7 +45,7 @@ export function Providers({
                                 <ToasterProvider toaster={toaster}>
                                     <ComponentsProvider registry={componentsRegistry}>
                                         <NiceModal.Provider>{children}</NiceModal.Provider>
-                                        <ToasterComponent />
+                                        <ToasterComponent className={YDB_TOASTER_CLASS_NAME} />
                                     </ComponentsProvider>
                                 </ToasterProvider>
                             </Theme>
