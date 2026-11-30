@@ -48,12 +48,12 @@ export const STORAGE_NODES_GROUP_BY_OPTIONS: SelectOption[] = STORAGE_NODES_GROU
 
 export function getStorageNodesGroupByOptions(
     blobMetricsEnabled: boolean,
-    bridgeModeEnabled: boolean,
+    bridgePileGroupingAvailable: boolean,
 ): SelectOption[] {
     const skippedValues: NodesGroupByField[] = blobMetricsEnabled
         ? ['DiskSpaceUsage']
         : ['CapacityAlert'];
-    if (!bridgeModeEnabled) {
+    if (!bridgePileGroupingAvailable) {
         skippedValues.push('PileName');
     }
 

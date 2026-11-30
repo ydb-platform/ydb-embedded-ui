@@ -11,7 +11,7 @@ import {UptimeFilter} from '../../../components/UptimeFIlter';
 import {
     useBlobStorageCapacityMetricsAvailable,
     useBlobStorageCapacityMetricsEnabled,
-    useBridgeModeEnabled,
+    useNodesBridgePileGroupingAvailable,
 } from '../../../store/reducers/capabilities/hooks';
 import {SETTING_KEYS} from '../../../store/reducers/settings/constants';
 import {useSetting} from '../../../utils/hooks';
@@ -67,11 +67,11 @@ export function StorageNodesControls({
     const isStorageExpertMode = useIsStorageExpertMode();
     const storageExpertModeAvailable = useBlobStorageCapacityMetricsAvailable();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
-    const bridgeModeEnabled = useBridgeModeEnabled();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
 
     const nodesGroupByOptions = React.useMemo(
-        () => getStorageNodesGroupByOptions(blobMetricsEnabled, bridgeModeEnabled),
-        [blobMetricsEnabled, bridgeModeEnabled],
+        () => getStorageNodesGroupByOptions(blobMetricsEnabled, bridgePileGroupingAvailable),
+        [blobMetricsEnabled, bridgePileGroupingAvailable],
     );
 
     const selectedGroupBy = nodesGroupByOptions.find(

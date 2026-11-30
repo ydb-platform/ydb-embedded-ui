@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 import {BridgeSyncStatus} from '../../../src/types/api/cluster';
 import {PageModel} from '../../models/PageModel';
-import {backend, nodesPage} from '../../utils/constants';
+import {backend, nodesPage, storagePage} from '../../utils/constants';
 import {ClusterPage} from '../cluster/ClusterPage';
 import {ClusterNodesTable, ClusterStorageTable} from '../paginatedTable/paginatedTable';
 import {StoragePage} from '../storage/StoragePage';
@@ -106,6 +106,55 @@ test.describe('Bridge mode - Storage nodes', () => {
         await page.locator('.global-storage__controls-row .g-select').click();
         await expect(page.getByRole('option', {name: 'Bridge pile', exact: true})).toHaveCount(0);
     });
+});
+
+test.describe('Bridge pile grouping API version', () => {
+    for (const {pageName, path, groupBySelector, type} of [
+        {
+            pageName: 'Cluster Nodes',
+            path: `/${nodesPage}?nodesGroupBy=PileName`,
+            groupBySelector: '.ydb-nodes__group-by-select',
+            type: 'any',
+        },
+        {
+            pageName: 'Storage Nodes',
+            path: `/${storagePage}?type=nodes&visible=all&storageNodesGroupBy=PileName`,
+            groupBySelector: '.global-storage__controls-row .g-select',
+            type: 'static',
+        },
+    ]) {
+        test(`${pageName}: restores Bridge pile grouping from v18`, async ({page}) => {
+            await mockCapabilities(page, true, {'/viewer/nodes': 17});
+            await mockNodesWithPile(page);
+            const waitForNodesRequest = () =>
+                page.waitForRequest((request) => {
+                    const {pathname, searchParams} = new URL(request.url());
+                    return (
+                        pathname.endsWith('/viewer/json/nodes') && searchParams.get('type') === type
+                    );
+                });
+
+            const ungroupedRequest = waitForNodesRequest();
+            await page.goto(path, {waitUntil: 'domcontentloaded'});
+            expect(new URL((await ungroupedRequest).url()).searchParams.has('group')).toBe(false);
+
+            const groupBy = page.locator(groupBySelector);
+            await groupBy.click();
+            await expect(page.getByRole('option', {name: 'Host', exact: true})).toBeVisible();
+            await expect(page.getByRole('option', {name: 'Bridge pile', exact: true})).toHaveCount(
+                0,
+            );
+
+            await mockCapabilities(page, true, {'/viewer/nodes': 18});
+            const groupedRequest = waitForNodesRequest();
+            await page.reload();
+            expect(new URL((await groupedRequest).url()).searchParams.get('group')).toBe(
+                'PileName',
+            );
+            await expect(groupBy).toContainText('Bridge pile');
+            await expect(page.getByRole('button', {name: /^r1/})).toBeVisible();
+        });
+    }
 });
 
 test.describe('Bridge mode - Storage groups', () => {

@@ -250,6 +250,12 @@ export const useBridgeModeEnabled = () => {
     return Boolean(enabled);
 };
 
+export const useNodesBridgePileGroupingAvailable = () => {
+    const bridgeModeEnabled = useBridgeModeEnabled();
+    const viewerNodesVersion = useGetFeatureVersion('/viewer/nodes');
+    return bridgeModeEnabled && viewerNodesVersion >= 18;
+};
+
 export const useClusterWithoutAuthInUI = () => {
     return useGetSecuritySetting('UseLoginProvider') === false;
 };

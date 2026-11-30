@@ -2,8 +2,8 @@ import React from 'react';
 
 import {LoaderWrapper} from '../../../components/LoaderWrapper/LoaderWrapper';
 import {
-    useBridgeModeEnabled,
     useCapabilitiesLoaded,
+    useNodesBridgePileGroupingAvailable,
     useViewerNodesHandlerHasGrouping,
 } from '../../../store/reducers/capabilities/hooks';
 import {NodesUptimeFilterValues} from '../../../utils/nodes';
@@ -21,10 +21,10 @@ export function PaginatedStorageNodes(props: PaginatedStorageProps) {
 
     const capabilitiesLoaded = useCapabilitiesLoaded();
     const viewerNodesHandlerHasGrouping = useViewerNodesHandlerHasGrouping();
-    const bridgeModeEnabled = useBridgeModeEnabled();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
     const groupingAllowed =
         viewerNodesHandlerHasGrouping &&
-        (storageNodesGroupByParam !== 'PileName' || bridgeModeEnabled);
+        (storageNodesGroupByParam !== 'PileName' || bridgePileGroupingAvailable);
 
     // Other filters do not fit with grouping
     // Reset them if grouping available
