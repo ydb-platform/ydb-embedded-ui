@@ -19,6 +19,7 @@ import {
 import {useMetaEnvironmentsAvailable} from '../../store/reducers/capabilities/hooks';
 import {environmentsApi} from '../../store/reducers/environments/environments';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
+import {setHomePageSearch} from '../../store/reducers/homePageSearch';
 import {SETTING_KEYS} from '../../store/reducers/settings/constants';
 import {uiFactory} from '../../uiFactory/uiFactory';
 import {cn} from '../../utils/cn';
@@ -106,11 +107,18 @@ export function HomePage() {
     const handleTabChange = React.useCallback(
         (value: HomePageTab) => {
             saveHomePageTab(value);
-            // Each list has its own search and restores it itself, so it is not carried over
+            // Each list has its own search and restores it itself, so it is not carried over.
+            // The input saves the text with a debounce, that leaving the list cancels,
+            // so save the text user actually sees
+            const input =
+                scrollContainerRef.current?.querySelector<HTMLInputElement>('.ydb-search input');
+            if (input) {
+                dispatch(setHomePageSearch({list: homePageTab, search: input.value}));
+            }
             const path = getHomePagePath({activeTab: value});
             history.replace(path);
         },
-        [history, saveHomePageTab],
+        [dispatch, history, homePageTab, saveHomePageTab],
     );
 
     const handleEnvironmentTabChange = React.useCallback(
