@@ -2,7 +2,7 @@ import React from 'react';
 
 import {renderHook} from '@testing-library/react';
 
-import {useSelectedColumns} from '../useSelectedColumns';
+import {replaceSavedSelectedColumns, useSelectedColumns} from '../useSelectedColumns';
 
 // Mock useSetting hook
 jest.mock('../useSetting', () => ({
@@ -480,5 +480,62 @@ describe('useSelectedColumns', () => {
 
             expect(setSavedColumns).toHaveBeenCalledWith([{id: 'col1', selected: true}]);
         });
+    });
+});
+
+describe('replaceSavedSelectedColumns', () => {
+    const replacements = {old1: 'new1', old2: 'new2'};
+
+    test('replaces selected columns in place and deselects them', () => {
+        expect(
+            replaceSavedSelectedColumns(
+                [
+                    {id: 'col1', selected: true},
+                    {id: 'old1', selected: true},
+                    {id: 'col2', selected: true},
+                    {id: 'new1', selected: false},
+                ],
+                replacements,
+            ),
+        ).toEqual([
+            {id: 'col1', selected: true},
+            {id: 'old1', selected: false},
+            {id: 'new1', selected: true},
+            {id: 'col2', selected: true},
+        ]);
+    });
+
+    test('keeps the legacy string format', () => {
+        expect(replaceSavedSelectedColumns(['col1', 'old2', 'col2'], replacements)).toEqual([
+            'col1',
+            'new2',
+            'col2',
+        ]);
+    });
+
+    test.each([
+        {name: 'nothing is saved', saved: undefined},
+        {name: 'the column is not selected', saved: [{id: 'old1', selected: false}]},
+        {
+            name: 'the replacement is already selected',
+            saved: [
+                {id: 'old1', selected: true},
+                {id: 'new1', selected: true},
+            ],
+        },
+        {name: 'the column is already replaced', saved: ['col1', 'new1']},
+    ])('returns undefined when $name', ({saved}) => {
+        expect(replaceSavedSelectedColumns(saved, replacements)).toBeUndefined();
+    });
+
+    test('does not replace again after the replacement is hidden by the user', () => {
+        const replaced = replaceSavedSelectedColumns([{id: 'old1', selected: true}], replacements);
+        const hiddenByUser = replaced?.map((column) =>
+            column && typeof column === 'object' && 'id' in column && column.id === 'new1'
+                ? {...column, selected: false}
+                : column,
+        );
+
+        expect(replaceSavedSelectedColumns(hiddenByUser, replacements)).toBeUndefined();
     });
 });

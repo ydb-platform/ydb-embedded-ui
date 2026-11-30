@@ -1857,6 +1857,8 @@ test.describe('Blob storage capacity metrics integration', () => {
             await expect(table.getByText(legacyHeader, {exact: true})).toHaveCount(0);
         }
         await expect(table.getByText('VDisk Slot Usage', {exact: true})).toBeVisible();
+        // The selected legacy Disk usage column is replaced with PDisk Usage
+        await expect(table.getByText('PDisk Usage', {exact: true})).toBeVisible();
 
         await storageTable.getControls().openColumnSetup();
         const columnSetup = page.locator('.g-popup.g-tree-select__popup');
