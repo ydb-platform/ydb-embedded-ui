@@ -1,3 +1,4 @@
+import type {TenantQuery} from '../../containers/Tenant/TenantPages';
 import {getTenantPath} from '../../routes';
 import {backend as activeBackend} from '../../store';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
@@ -46,12 +47,16 @@ export function getTenantLink({
         backend: backend ?? activeBackend,
     });
 
+    const getHref = (query: TenantQuery = {}) =>
+        getTenantPath(
+            {...query, clusterName: tenant.Cluster, database, backend},
+            {withBasename: isExternalLink},
+        );
+
     return {
         database,
         isExternalLink,
-        href: getTenantPath(
-            {clusterName: tenant.Cluster, database, backend},
-            {withBasename: isExternalLink},
-        ),
+        href: getHref(),
+        getHref,
     };
 }

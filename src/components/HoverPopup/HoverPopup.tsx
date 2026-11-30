@@ -56,13 +56,14 @@ type HoverPopupProps = {
     delayOpen?: number;
     delayClose?: number;
     contentClassName?: string;
-} & Pick<PopupProps, 'placement' | 'offset'>;
+} & Pick<PopupProps, 'placement' | 'offset' | 'hasArrow'>;
 
 export const HoverPopup = ({
     children,
     renderPopupContent,
     showPopup,
     offset,
+    hasArrow = true,
     anchorRef,
     onShowPopup,
     onHidePopup,
@@ -298,7 +299,7 @@ export const HoverPopup = ({
                     // Exiting popups must not expand the page when their anchors scroll offscreen.
                     strategy="fixed"
                     returnFocus={false}
-                    hasArrow
+                    hasArrow={hasArrow}
                     open={open && isAnchorVisible}
                     onTransitionOutComplete={() => setHoverClosing(false)}
                     // bigger offset for easier switching to neighbour nodes
