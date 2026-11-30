@@ -29,6 +29,8 @@ import './DatabaseBridgeSyncStatus.scss';
 
 const b = cn('ydb-database-bridge-sync');
 
+const metricPopoverProps = {className: b('metric-popover')};
+
 type DatabaseLink = ReturnType<typeof getTenantLink>;
 
 const GROUP_SYNC_STATUSES = [
@@ -104,6 +106,7 @@ function DatabaseBridgeSyncDetails({
                     note={{
                         'aria-labelledby': `${metricId}-remaining`,
                         children: i18n('context_sync-remaining'),
+                        popoverProps: metricPopoverProps,
                     }}
                 >
                     {formatMetricBytes(remaining)}
@@ -113,6 +116,7 @@ function DatabaseBridgeSyncDetails({
                     note={{
                         'aria-labelledby': `${metricId}-rate`,
                         children: i18n('context_sync-rate'),
+                        popoverProps: metricPopoverProps,
                     }}
                 >
                     {rate === undefined
@@ -124,6 +128,7 @@ function DatabaseBridgeSyncDetails({
                     note={{
                         'aria-labelledby': `${metricId}-eta`,
                         children: i18n('context_sync-eta'),
+                        popoverProps: metricPopoverProps,
                     }}
                 >
                     {secondsLeft === undefined

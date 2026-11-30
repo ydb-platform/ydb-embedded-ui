@@ -32,6 +32,8 @@ import './StorageGroupSyncDetails.scss';
 
 const b = cn('ydb-storage-group-sync-details');
 
+const metricPopoverProps = {className: b('metric-popover')};
+
 export function StorageGroupSyncDetails({
     group,
     layout = 'popover',
@@ -39,6 +41,7 @@ export function StorageGroupSyncDetails({
     group: PreparedStorageGroup;
     layout?: 'popover' | 'page';
 }) {
+    const metricId = React.useId();
     const isPage = layout === 'page';
     const stage = group.BridgeSyncStage?.trim();
     const getGroupPath = useStorageGroupPath();
@@ -157,18 +160,36 @@ export function StorageGroupSyncDetails({
                     </DefinitionList.Item>
                 )}
                 <DefinitionList.Item
-                    name={i18n('field_remaining')}
-                    note={i18n('context_remaining')}
+                    name={<span id={`${metricId}-remaining`}>{i18n('field_remaining')}</span>}
+                    note={{
+                        'aria-labelledby': `${metricId}-remaining`,
+                        children: i18n('context_remaining'),
+                        popoverProps: metricPopoverProps,
+                    }}
                 >
                     {formatMetricBytes(remaining)}
                 </DefinitionList.Item>
-                <DefinitionList.Item name={i18n('field_rate')}>
+                <DefinitionList.Item
+                    name={<span id={`${metricId}-rate`}>{i18n('field_rate')}</span>}
+                    note={{
+                        'aria-labelledby': `${metricId}-rate`,
+                        children: i18n('context_rate'),
+                        popoverProps: metricPopoverProps,
+                    }}
+                >
                     {rate === undefined
                         ? EMPTY_DATA_PLACEHOLDER
                         : i18n('value_rate', {size: formatMetricBytes(rate)})}
                 </DefinitionList.Item>
                 {bridgeSyncDetailsAvailable && (
-                    <DefinitionList.Item name={i18n('field_eta')}>
+                    <DefinitionList.Item
+                        name={<span id={`${metricId}-eta`}>{i18n('field_eta')}</span>}
+                        note={{
+                            'aria-labelledby': `${metricId}-eta`,
+                            children: i18n('context_eta'),
+                            popoverProps: metricPopoverProps,
+                        }}
+                    >
                         {secondsLeft === undefined
                             ? EMPTY_DATA_PLACEHOLDER
                             : formatDurationToShortTimeFormat(secondsLeft * 1000, 2, {

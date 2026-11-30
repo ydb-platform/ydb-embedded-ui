@@ -1,6 +1,10 @@
 .ydb-storage-group-sync-details {
     min-width: 0;
 
+    &__metric-popover {
+        width: min(300px, calc(100vw - 2 * var(--g-spacing-4)));
+    }
+
     &__metrics {
         --g-definition-list-item-gap: var(--g-spacing-2);
 
