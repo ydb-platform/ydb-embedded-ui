@@ -13,6 +13,8 @@ interface TableGroupProps {
     children?: React.ReactNode;
 
     title: string;
+    name?: string;
+    titleContent?: React.ReactNode;
     entityName: string;
     count: string | number;
     expanded: boolean;
@@ -22,22 +24,24 @@ interface TableGroupProps {
 export const TableGroup = ({
     children,
     title,
+    name = title,
+    titleContent,
     entityName,
     count,
     expanded = false,
     onIsExpandedChange,
 }: TableGroupProps) => {
     const toggleCollapsed = () => {
-        onIsExpandedChange(title, !expanded);
+        onIsExpandedChange(name, !expanded);
     };
 
     const renderTitle = () => {
         return (
-            <button onClick={toggleCollapsed} className={b('button')}>
+            <button aria-expanded={expanded} onClick={toggleCollapsed} className={b('button')}>
                 <div className={b('title-wrapper')}>
                     <ArrowToggle direction={expanded ? 'top' : 'bottom'} />
                     <div className={b('title')}>
-                        <Text variant="subheader-2">{title}</Text>
+                        {titleContent ?? <Text variant="subheader-2">{title}</Text>}
                         <Text variant="body-2" color="secondary" className={b('count')}>
                             {entityName}: <Label theme="normal">{count}</Label>
                         </Text>

@@ -1,5 +1,39 @@
 # Changelog
 
+## [22.13.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.12.0...v22.13.0) (2026-11-28)
+
+
+### Features
+
+* add filters, grouping and allocated resources to databases list ([#4638](https://github.com/ydb-platform/ydb-embedded-ui/issues/4638)) ([7191b77](https://github.com/ydb-platform/ydb-embedded-ui/commit/7191b77a6add305e65407f6868bd08e1d6d5f25e))
+* **Clusters:** sync search with URL ([#4649](https://github.com/ydb-platform/ydb-embedded-ui/issues/4649)) ([d884671](https://github.com/ydb-platform/ydb-embedded-ui/commit/d88467155c98e555e4c8b6950d0e3ff023a36abd))
+
+## [22.12.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.11.2...v22.12.0) (2026-11-26)
+
+
+### Features
+
+* **access:** add configurable access page and reusable table ([#4588](https://github.com/ydb-platform/ydb-embedded-ui/issues/4588)) ([af5473d](https://github.com/ydb-platform/ydb-embedded-ui/commit/af5473d307efdb9b9237549f856116c376c08e46))
+* **access:** allow custom access drawer content ([#4646](https://github.com/ydb-platform/ydb-embedded-ui/issues/4646)) ([463b150](https://github.com/ydb-platform/ydb-embedded-ui/commit/463b1503bc0eb0a39527c80c817a5b798af849e8))
+* **access:** customize access errors and subject avatars ([#4631](https://github.com/ydb-platform/ydb-embedded-ui/issues/4631)) ([8333812](https://github.com/ydb-platform/ydb-embedded-ui/commit/8333812bf95fdc1d2d479f37d0cf1aad99d391b8))
+* **storage:** add help mark to Allocation Units column ([#4647](https://github.com/ydb-platform/ydb-embedded-ui/issues/4647)) ([34dd214](https://github.com/ydb-platform/ydb-embedded-ui/commit/34dd21468719b16db549e8719e47fd609a5b42cf))
+
+## [22.11.2](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.11.1...v22.11.2) (2026-11-24)
+
+
+### Bug Fixes
+
+* **bridge:** restore group status labels and node pile names ([#4641](https://github.com/ydb-platform/ydb-embedded-ui/issues/4641)) ([e507288](https://github.com/ydb-platform/ydb-embedded-ui/commit/e50728826b7044052e378cc3fe02936029a654f6))
+
+## [22.11.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.11.0...v22.11.1) (2026-11-23)
+
+
+### Bug Fixes
+
+* **GetUser:** keep the page mounted while whoami revalidates ([#4606](https://github.com/ydb-platform/ydb-embedded-ui/issues/4606)) ([81cc4ea](https://github.com/ydb-platform/ydb-embedded-ui/commit/81cc4eaa63c33300342c1e4f377773334ae211ee))
+* **query:** enforce saved query and history size limits ([#4615](https://github.com/ydb-platform/ydb-embedded-ui/issues/4615)) ([e7b1a2f](https://github.com/ydb-platform/ydb-embedded-ui/commit/e7b1a2f4c6f75becb4dabbf50c8788a9684f350a))
+* **storage:** keep scroll position when sync details open ([#4627](https://github.com/ydb-platform/ydb-embedded-ui/issues/4627)) ([ca83a33](https://github.com/ydb-platform/ydb-embedded-ui/commit/ca83a336a97dfe3d08a07bb4e5b646bcd6050672))
+
 ## [22.11.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.10.0...v22.11.0) (2026-11-19)
 
 

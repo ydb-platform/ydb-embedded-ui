@@ -4,15 +4,14 @@ import DataTable from '@gravity-ui/react-data-table';
 import {Icon, Label} from '@gravity-ui/uikit';
 
 import {getBridgeSyncStatusPresentation} from '../../components/BridgeSyncStatusLabel';
-import type {getTenantLink} from '../../components/TenantNameWrapper/utils';
-import type {PreparedTenant} from '../../store/reducers/tenants/types';
 import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
 
 import {DatabaseBridgeSyncStatus} from './DatabaseBridgeSyncStatus';
 import {DATABASES_COLUMNS_IDS, DATABASES_COLUMNS_TITLES} from './constants';
 import i18n from './i18n';
+import type {DatabaseRow} from './types';
 
-function getModeLabel({BridgeMode}: PreparedTenant) {
+function getModeLabel({BridgeMode}: DatabaseRow) {
     if (BridgeMode === true) {
         return (
             <Label theme="utility" size="xs" icon={<Icon data={NodesRight} size={12} />}>
@@ -23,9 +22,7 @@ function getModeLabel({BridgeMode}: PreparedTenant) {
     return BridgeMode === false ? i18n('value_non-bridge') : EMPTY_DATA_PLACEHOLDER;
 }
 
-export function getDatabaseBridgeColumns(
-    tenantLinks: ReadonlyMap<PreparedTenant, ReturnType<typeof getTenantLink>>,
-): Column<PreparedTenant>[] {
+export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
     return [
         {
             name: DATABASES_COLUMNS_IDS.BridgeMode,
@@ -48,7 +45,7 @@ export function getDatabaseBridgeColumns(
             render: ({row}) => (
                 <DatabaseBridgeSyncStatus
                     status={row.BridgeSyncStatus}
-                    databaseLink={tenantLinks.get(row)}
+                    databaseLink={row.link}
                     sync={row.BridgeSync}
                 />
             ),

@@ -2,7 +2,7 @@ import React from 'react';
 
 import {Flex, SegmentedRadioGroup, Text} from '@gravity-ui/uikit';
 import {Helmet} from 'react-helmet-async';
-import {Redirect, Route, Switch, useHistory} from 'react-router-dom';
+import {Redirect, Route, Switch, useHistory, useLocation} from 'react-router-dom';
 
 import {AutoRefreshControl} from '../../components/AutoRefreshControl/AutoRefreshControl';
 import {DrawerContextProvider} from '../../components/Drawer/DrawerContext';
@@ -24,6 +24,7 @@ import {uiFactory} from '../../uiFactory/uiFactory';
 import {cn} from '../../utils/cn';
 import {useSetting, useTypedDispatch} from '../../utils/hooks';
 import {useIsViewerUser} from '../../utils/hooks/useIsUserAllowedToMakeChanges';
+import {getRedirectLocation} from '../../utils/queryParams';
 import {isAccessError} from '../../utils/response';
 import {Clusters} from '../Clusters/Clusters';
 import {GetMetaUser} from '../GetUserWrapper/GetUserWrapper';
@@ -40,6 +41,7 @@ const b = cn('ydb-home-page');
 export function HomePage() {
     const dispatch = useTypedDispatch();
     const history = useHistory();
+    const location = useLocation();
 
     const scrollContainerRef = React.useRef<HTMLDivElement>(null);
 
@@ -62,9 +64,6 @@ export function HomePage() {
         !metaEnvironmentsAvailable ||
         (!environmentsLoading && (!environments || environments?.length === 0));
 
-    const {databasesPageEnvironment, envParamFromQuery, handleEnvironmentChange} =
-        useDatabasesPageEnvironment(environments);
-
     const homePageTab = React.useMemo<HomePageTab>(() => {
         if (!metaEnvironmentsAvailable) {
             return 'clusters';
@@ -75,6 +74,11 @@ export function HomePage() {
 
         return homePageTabSchema.catch(savedHomePageTab).parse(tabFromPath);
     }, [isViewerUser, tabFromPath, savedHomePageTab, metaEnvironmentsAvailable]);
+
+    const {databasesPageEnvironment, handleEnvironmentChange} = useDatabasesPageEnvironment(
+        environments,
+        {syncToUrl: homePageTab === 'databases'},
+    );
 
     const initialPageTitle =
         homePageTab === 'clusters' ? i18n('page-title_clusters') : i18n('page-title_databases');
@@ -89,24 +93,6 @@ export function HomePage() {
         dispatch(setHeaderBreadcrumbs('homePage', {}));
     }, [dispatch]);
 
-    React.useEffect(() => {
-        if (
-            homePageTab === 'databases' &&
-            environments &&
-            environments?.length > 1 &&
-            databasesPageEnvironment &&
-            databasesPageEnvironment !== envParamFromQuery
-        ) {
-            handleEnvironmentChange(databasesPageEnvironment);
-        }
-    }, [
-        homePageTab,
-        environments,
-        databasesPageEnvironment,
-        envParamFromQuery,
-        handleEnvironmentChange,
-    ]);
-
     const environmentsTabs = React.useMemo(() => {
         const getEnvironmentTitle = uiFactory.databasesEnvironmentsConfig?.getEnvironmentTitle;
         return environments?.map((env) => {
@@ -120,7 +106,13 @@ export function HomePage() {
     const handleTabChange = React.useCallback(
         (value: HomePageTab) => {
             saveHomePageTab(value);
-            const path = getHomePagePath({activeTab: value});
+            // Clusters and databases lists share the `search` param, keep it when switching tabs.
+            // The input writes to the URL with a debounce, so take the text user actually sees
+            const search =
+                scrollContainerRef.current?.querySelector<HTMLInputElement>(
+                    '.ydb-search input',
+                )?.value;
+            const path = getHomePagePath({activeTab: value}, {search: search || undefined});
             history.replace(path);
         },
         [history, saveHomePageTab],
@@ -222,13 +214,13 @@ export function HomePage() {
         const databasesPath = getLocationObjectFromHref(getDatabasesPath()).pathname;
 
         if (noEnvironmentsAvailable && homePageTab !== 'clusters') {
-            return <Redirect to={clustersPath} />;
+            return <Redirect to={getRedirectLocation(location, clustersPath)} />;
         }
         if (homePageTab !== tabFromPath) {
             const path = getLocationObjectFromHref(
                 getHomePagePath({activeTab: homePageTab}),
             ).pathname;
-            return <Redirect to={path} />;
+            return <Redirect to={getRedirectLocation(location, path)} />;
         }
 
         return (
@@ -240,10 +232,10 @@ export function HomePage() {
                     <TenantsTable
                         clusterName={undefined}
                         environmentName={databasesPageEnvironment}
+                        myDatabases
                         isMetaDatabasesAvailable={true}
                         scrollContainerRef={scrollContainerRef}
                         additionalTenantsProps={undefined}
-                        showDomainDatabase={true}
                         showPoolsColumn={false}
                         showWithProblemsFilter={false}
                     />

@@ -1,7 +1,9 @@
 import type React from 'react';
 
+import type {DrawerWrapper} from '../components/Drawer';
 import type {EmptyStateProps} from '../components/EmptyState';
 import type {YDBDefinitionListItem} from '../components/YDBDefinitionList/YDBDefinitionList';
+import type {Page} from '../containers/Tenant/Diagnostics/DiagnosticsPages';
 import type {
     CommonIssueCategory,
     GetHealthcheckViewTitles,
@@ -15,6 +17,7 @@ import type {ClusterInfo} from '../store/reducers/cluster/cluster';
 import type {PreparedStorageNode} from '../store/reducers/storage/types';
 import type {PreparedTenant} from '../store/reducers/tenants/types';
 import type {ClusterLink, DatabaseLink} from '../types/additionalProps';
+import type {CapabilitiesResponse} from '../types/api/capabilities';
 import type {MetaBaseClusterInfo} from '../types/api/meta';
 import type {ETenantType} from '../types/api/tenant';
 import type {TUserToken} from '../types/api/whoami';
@@ -32,6 +35,47 @@ export type IllustrationName =
     | 'NoSearchResults'
     | 'SuccessOperation';
 
+export interface AccessPageContext {
+    database: string;
+    databaseFullPath: string;
+    path: string;
+    capabilities?: CapabilitiesResponse;
+}
+
+/**
+ * For `source: 'database'`, `path` and `databaseFullPath` may be empty
+ * when the full path is unknown. Use `database` to identify the database.
+ */
+export interface AccessErrorContext extends AccessPageContext {
+    source: 'database' | 'schema-tree' | 'schema-object';
+}
+
+type AccessDrawerProps = Pick<
+    React.ComponentProps<typeof DrawerWrapper>,
+    'title' | 'renderDrawerContent' | 'drawerId' | 'headerClassName'
+>;
+
+export interface AccessUIConfig {
+    /** Return undefined to keep the default tab title. */
+    getTabTitle?: (context: Pick<AccessPageContext, 'capabilities'>) => string | undefined;
+    /** Return undefined to omit the badge. The host decides when to show it. */
+    getTabBadge?: (context: Pick<AccessPageContext, 'capabilities'>) => Page['badge'];
+    /** Return null or undefined to render the default access page. */
+    renderPage?: (context: AccessPageContext) => React.ReactNode;
+    /**
+     * Override the access drawer for the current object. Undefined keeps the default drawer.
+     * Both variants share the same width setting.
+     */
+    getDrawerProps?: (
+        context: AccessPageContext,
+        onCloseDrawer: () => void,
+    ) => AccessDrawerProps | undefined;
+    /** Customize a database or schema 403. Actions are appended to the configured defaults. */
+    getErrorProps?: (
+        context: AccessErrorContext,
+    ) => Partial<Pick<EmptyStateProps, 'title' | 'description' | 'actions'>> | undefined;
+}
+
 export interface UIFactory<H extends string = CommonIssueCategory, T extends string = string> {
     onCreateDB?: HandleCreateDB;
     onEditDB?: HandleEditDB;
@@ -43,6 +87,11 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     onDeleteCluster?: HandleDeleteCluster;
 
     homePageTitle?: string;
+    /** Resolve the cloud IDs shown on My databases. Unresolved clouds are displayed by ID. */
+    resolveCloudName?: (
+        ids: string[],
+        environmentName?: string,
+    ) => Promise<{id: string; name: string}[]>;
 
     /**
      * Permanent positive indexes keyed by the full uppercase DC name.
@@ -64,6 +113,7 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
+    access?: AccessUIConfig;
     clusterOrDatabaseAccessError?: Partial<EmptyStateProps>;
 
     /** Defaults to true. Undefined preserves the current value when configuring the UI. */
