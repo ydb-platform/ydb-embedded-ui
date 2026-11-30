@@ -114,13 +114,13 @@ export const useStorageGroupsHandlerHasBridgeMode = () => {
     return useGetFeatureVersion('/storage/groups') >= 18;
 };
 
-export const useStorageGroupsHandlerHasBridgeModeSorting = () => {
+const useStorageGroupsHandlerV19 = () => {
     return useGetFeatureVersion('/storage/groups') >= 19;
 };
 
-export const useStorageGroupsHandlerHasBridgeSyncDetails = () => {
-    return useGetFeatureVersion('/storage/groups') >= 19;
-};
+export const useStorageGroupsHandlerHasBridgeModeSorting = useStorageGroupsHandlerV19;
+
+export const useStorageGroupsHandlerHasBridgeSyncDetails = useStorageGroupsHandlerV19;
 
 export const useViewerTenantInfoHasBridgeFields = () => {
     return useGetFeatureVersion('/viewer/tenantinfo') >= 7;
