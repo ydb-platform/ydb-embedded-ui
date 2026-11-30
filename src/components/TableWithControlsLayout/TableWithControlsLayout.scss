@@ -26,6 +26,15 @@
         @include mixins.sticky-top(var(--data-table-start, 0px));
     }
 
+    // The controls stay stuck to the left edge while the table is scrolled horizontally.
+    // A sticky box cannot leave its container, so at the end of the scroll this area pulls
+    // the controls that do not fit into view, and they stop right before the extra controls.
+    &__controls-area {
+        flex: 1 0 auto;
+
+        padding-inline-end: var(--extra-controls-right, 0);
+    }
+
     &__controls {
         z-index: 3;
 
