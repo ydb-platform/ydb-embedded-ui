@@ -7,6 +7,7 @@ test('does not record enabling streaming timeout without entering seconds', () =
             DEFAULT_QUERY_SETTINGS,
             {...DEFAULT_QUERY_SETTINGS, timeout: undefined},
             true,
+            DEFAULT_QUERY_SETTINGS.timeout,
         ),
     ).toBeUndefined();
 });
@@ -21,7 +22,7 @@ test('records clearing optional values without exposing prefix or pool names', (
         pragmas: 'private SQL',
         resourcePool: 'private-pool',
     };
-    const params = getQuerySettingsMetricaParams(initial, applied, true);
+    const params = getQuerySettingsMetricaParams(initial, applied, true, initial.timeout);
     expect(params).toEqual({
         outputChunkMaxSizeChanged: true,
         limitRowsChanged: true,

@@ -135,6 +135,7 @@ function SettingRow({
 
 function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsFormProps) {
     const [baselineSettings, setBaselineSettings] = React.useState(initialValues);
+    const automaticTimeout = React.useRef(initialValues.timeout);
     const [advancedExpanded, setAdvancedExpanded] = React.useState(false);
     const {
         control,
@@ -210,13 +211,14 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
         }
 
         // Compare against the timeout this mode would apply without any manual timeout edits.
-        setBaselineSettings((settings) => ({
-            ...settings,
-            timeout: getEffectiveQueryTimeout(
-                {...settings, queryMode: mode, timeout: resetTimeout ? null : settings.timeout},
-                isQueryStreamingEnabled,
-            ),
-        }));
+        automaticTimeout.current = getEffectiveQueryTimeout(
+            {
+                ...baselineSettings,
+                queryMode: mode,
+                timeout: resetTimeout ? null : automaticTimeout.current,
+            },
+            isQueryStreamingEnabled,
+        );
     };
 
     const submit = (data: QuerySettings) => {
@@ -226,6 +228,7 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
             baselineSettings,
             data,
             isQueryStreamingEnabled,
+            automaticTimeout.current,
         );
         if (params) {
             try {

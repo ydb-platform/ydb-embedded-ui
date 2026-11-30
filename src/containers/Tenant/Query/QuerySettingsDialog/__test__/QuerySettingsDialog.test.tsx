@@ -154,3 +154,45 @@ test.each([
         );
     },
 );
+
+test.each([
+    {limitRows: undefined, expectedChanges: []},
+    {limitRows: 50000, expectedChanges: ['limitRowsChanged']},
+])(
+    'Apply tracks $expectedChanges after restoring the saved query type and timeout',
+    async ({limitRows, expectedChanges}) => {
+        const track = jest.spyOn(metrica, 'reachMetricaGoal').mockImplementation(() => {});
+        await renderSettingsDialog({queryMode: 'scan', timeout: 30});
+        const settingsKey = SETTING_KEYS.QUERY_EXECUTION_SETTINGS;
+        const initial = readSettingValueFromLS<QuerySettings>(settingsKey);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Advanced settings'}));
+        const queryType = screen.getByRole('combobox', {name: 'Query type'});
+        fireEvent.click(queryType);
+        fireEvent.click(await screen.findByRole('option', {name: /^YQL — QueryService/}));
+        fireEvent.click(queryType);
+        fireEvent.click(await screen.findByRole('option', {name: /^Scan Legacy$/}));
+        fireEvent.change(screen.getByRole('spinbutton', {name: 'Timeout in seconds'}), {
+            target: {value: '30'},
+        });
+        if (limitRows !== undefined) {
+            fireEvent.change(screen.getByRole('spinbutton', {name: 'Limit rows'}), {
+                target: {value: String(limitRows)},
+            });
+        }
+        await applySettings();
+
+        expect(readSettingValueFromLS(settingsKey)).toStrictEqual({
+            ...initial,
+            limitRows: limitRows ?? initial?.limitRows,
+        });
+        expect(track).toHaveBeenCalledTimes(expectedChanges.length ? 1 : 0);
+        for (const [goal, params] of track.mock.calls) {
+            expect(goal).toBe('applyQuerySettings');
+            expect(params).toMatchObject({limitRows, queryMode: 'scan', timeoutSeconds: 30});
+            expect(Object.keys(params ?? {}).filter((key) => key.endsWith('Changed'))).toEqual(
+                expectedChanges,
+            );
+        }
+    },
+);
