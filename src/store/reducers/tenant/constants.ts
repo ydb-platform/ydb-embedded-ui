@@ -36,6 +36,7 @@ export const TENANT_DIAGNOSTICS_TABS_IDS = {
     operations: 'operations',
     access: 'access',
     backups: 'backups',
+    replications: 'replications',
     monitoring: 'monitoring',
     computationGraph: 'computationGraph',
 } as const;

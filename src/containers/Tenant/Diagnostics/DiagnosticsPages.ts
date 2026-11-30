@@ -38,6 +38,8 @@ interface GetPagesOptions {
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
+    hasReplications?: boolean;
+    showNewReplicationsBadge?: boolean;
     hasConfigs?: boolean;
     hasAccess?: boolean;
     hasMonitoring?: boolean;
@@ -78,6 +80,10 @@ const access = {
 const backups = {
     id: TENANT_DIAGNOSTICS_TABS_IDS.backups,
     title: i18n('title_backups'),
+};
+const replications = {
+    id: TENANT_DIAGNOSTICS_TABS_IDS.replications,
+    title: i18n('title_replications'),
 };
 
 const nodes = {
@@ -169,6 +175,7 @@ const ALL_DB_PAGES = [
     access,
     operations,
     backups,
+    replications,
 ];
 
 const databasePageById = {
@@ -182,6 +189,7 @@ const databasePageById = {
     [TENANT_DIAGNOSTICS_TABS_IDS.configs]: configs,
     [TENANT_DIAGNOSTICS_TABS_IDS.operations]: operations,
     [TENANT_DIAGNOSTICS_TABS_IDS.backups]: backups,
+    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: replications,
 } satisfies Record<(typeof V2_DATABASE_PAGE_DIAGNOSTICS_TABS)[number], Page>;
 
 const DB_PAGES = V2_DATABASE_PAGE_DIAGNOSTICS_TABS.map((id) => databasePageById[id]);
@@ -334,6 +342,9 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     if (!options.hasBackups) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.backups);
     }
+    if (!options.hasReplications) {
+        removals.push(TENANT_DIAGNOSTICS_TABS_IDS.replications);
+    }
     if (!options.hasConfigs) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.configs);
     }
@@ -349,11 +360,25 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
 
     return result
         .filter((p) => !removals.includes(p.id))
-        .map((page) =>
-            page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)
-                ? {...page, title: accessTitle ?? page.title, badge: accessBadge ?? page.badge}
-                : page,
-        );
+        .map<Page>((page) => {
+            if (page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)) {
+                return {
+                    ...page,
+                    title: accessTitle ?? page.title,
+                    badge: accessBadge ?? page.badge,
+                };
+            }
+            if (
+                page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications &&
+                options.showNewReplicationsBadge
+            ) {
+                return {
+                    ...page,
+                    badge: {text: i18n('label_replications_new'), theme: 'info', size: 'xs'},
+                };
+            }
+            return page;
+        });
 }
 
 export const getPagesByType = (

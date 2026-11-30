@@ -109,6 +109,13 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getClusterLinks?: GetClusterLinks;
 
     renderBackups?: RenderBackups;
+    replicationsTab?: {
+        render: (props: {
+            database: string;
+            scrollContainerRef: React.RefObject<HTMLDivElement>;
+        }) => React.ReactNode;
+        showNewBadge?: boolean;
+    };
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;

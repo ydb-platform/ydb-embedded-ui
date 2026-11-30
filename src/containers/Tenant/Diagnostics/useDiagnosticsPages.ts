@@ -2,6 +2,7 @@ import React from 'react';
 
 import {
     useConfigAvailable,
+    useGetMetaFeatureVersion,
     useNewStorageViewEnabled,
     useStorageStatsAvailable,
     useTopicDataAvailable,
@@ -51,6 +52,12 @@ export function useDiagnosticsPages({
     const hasTopicData = useTopicDataAvailable();
     const isViewerUser = useIsViewerUser();
     const userPermissions = useUserPermissions();
+    const replicationMethodsAvailable =
+        useGetMetaFeatureVersion('/meta/stop_and_delete_database_replication') >= 1;
+    const hasReplications =
+        isDatabase &&
+        Boolean(controlPlane?.id && uiFactory.replicationsTab && replicationMethodsAvailable);
+    const showNewReplicationsBadge = uiFactory.replicationsTab?.showNewBadge;
 
     return React.useMemo(() => {
         return getPagesByType(type, subType, {
@@ -60,6 +67,8 @@ export function useDiagnosticsPages({
             hasBackups:
                 typeof uiFactory.renderBackups === 'function' &&
                 Boolean(controlPlane || controlPlaneError),
+            hasReplications,
+            showNewReplicationsBadge,
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
             hasMonitoring: canShowTenantMonitoringTab(controlPlane, clusterMonitoring),
@@ -76,6 +85,8 @@ export function useDiagnosticsPages({
         hasStorageUsage,
         controlPlane,
         controlPlaneError,
+        hasReplications,
+        showNewReplicationsBadge,
         isViewerUser,
         hasConfigs,
         clusterMonitoring,
