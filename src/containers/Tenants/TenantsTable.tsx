@@ -155,7 +155,7 @@ function TenantsTableContent({
         {pollingInterval: autoRefreshInterval},
     );
     const {search, withProblems, handleSearchChange, handleWithProblemsChange} =
-        useTenantsQueryParams();
+        useTenantsQueryParams({persistSearch: Boolean(myDatabases)});
     const {domain: domainRoot, settings, isResolved: isClusterInfoResolved} = useClusterBaseInfo();
     const useMetaProxySetting = settings?.use_meta_proxy;
     const useDatabaseIdSetting = settings?.use_database_id;

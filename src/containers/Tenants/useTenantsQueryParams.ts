@@ -1,12 +1,19 @@
 import React from 'react';
 
-import {BooleanParam, StringParam, useQueryParams} from 'use-query-params';
+import {BooleanParam, useQueryParams} from 'use-query-params';
 
-export function useTenantsQueryParams() {
-    const [{withProblems, search}, setQueryParams] = useQueryParams({
+import {useHomePageSearch} from '../HomePage/useHomePageSearch';
+
+interface UseTenantsQueryParamsOptions {
+    /** Keep the search in the store, so that it survives leaving the page */
+    persistSearch?: boolean;
+}
+
+export function useTenantsQueryParams({persistSearch = false}: UseTenantsQueryParamsOptions = {}) {
+    const [{withProblems}, setQueryParams] = useQueryParams({
         withProblems: BooleanParam,
-        search: StringParam,
     });
+    const {search, handleSearchChange} = useHomePageSearch(persistSearch ? 'databases' : undefined);
 
     const handleWithProblemsChange = React.useCallback(
         (value: boolean) => {
@@ -14,16 +21,10 @@ export function useTenantsQueryParams() {
         },
         [setQueryParams],
     );
-    const handleSearchChange = React.useCallback(
-        (value: string) => {
-            setQueryParams({search: value || undefined}, 'replaceIn');
-        },
-        [setQueryParams],
-    );
 
     return {
         withProblems: Boolean(withProblems),
-        search: search || '',
+        search,
 
         handleWithProblemsChange,
         handleSearchChange,

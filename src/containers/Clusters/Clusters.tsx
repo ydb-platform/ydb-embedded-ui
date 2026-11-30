@@ -256,7 +256,7 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
                     endContent={<Icon data={Magnifier} className={b('search-icon')} />}
                     onChange={handleSearchChange}
                     value={search}
-                    width={320}
+                    className={b('search')}
                 />
                 {galaxiesToSelect.length > 0 || galaxy.length > 0 ? (
                     <Select

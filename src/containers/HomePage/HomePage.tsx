@@ -106,13 +106,8 @@ export function HomePage() {
     const handleTabChange = React.useCallback(
         (value: HomePageTab) => {
             saveHomePageTab(value);
-            // Clusters and databases lists share the `search` param, keep it when switching tabs.
-            // The input writes to the URL with a debounce, so take the text user actually sees
-            const search =
-                scrollContainerRef.current?.querySelector<HTMLInputElement>(
-                    '.ydb-search input',
-                )?.value;
-            const path = getHomePagePath({activeTab: value}, {search: search || undefined});
+            // Each list has its own search and restores it itself, so it is not carried over
+            const path = getHomePagePath({activeTab: value});
             history.replace(path);
         },
         [history, saveHomePageTab],
