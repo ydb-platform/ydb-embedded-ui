@@ -11,19 +11,21 @@ import {DATABASES_COLUMNS_IDS, DATABASES_COLUMNS_TITLES} from './constants';
 import i18n from './i18n';
 import type {DatabaseRow} from './types';
 
-function getFixedColumnLayout(width: number) {
-    return {
-        width,
-        resizeable: false,
-        customStyle: () => ({width, minWidth: width, maxWidth: width}),
-    };
-}
+const MODE_MIN_WIDTH = 45;
+const SYNC_STATUS_MIN_WIDTH = 60;
 
 function getModeLabel({BridgeMode}: DatabaseRow) {
     if (BridgeMode === true) {
+        const label = i18n('value_bridge');
         return (
-            <Label theme="utility" size="xs" icon={<Icon data={NodesRight} size={12} />}>
-                {i18n('value_bridge')}
+            <Label
+                theme="utility"
+                size="xs"
+                width="auto"
+                title={label}
+                icon={<Icon data={NodesRight} size={12} />}
+            >
+                {label}
             </Label>
         );
     }
@@ -35,7 +37,9 @@ export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
         {
             name: DATABASES_COLUMNS_IDS.BridgeMode,
             header: DATABASES_COLUMNS_TITLES.BridgeMode,
-            ...getFixedColumnLayout(100),
+            width: 100,
+            resizeMinWidth: MODE_MIN_WIDTH,
+            customStyle: () => ({minWidth: MODE_MIN_WIDTH}),
             sortable: true,
             defaultOrder: DataTable.ASCENDING,
             sortAccessor: ({BridgeMode}) =>
@@ -45,7 +49,9 @@ export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
         {
             name: DATABASES_COLUMNS_IDS.BridgeSyncStatus,
             header: DATABASES_COLUMNS_TITLES.BridgeSyncStatus,
-            ...getFixedColumnLayout(150),
+            width: 150,
+            resizeMinWidth: SYNC_STATUS_MIN_WIDTH,
+            customStyle: () => ({minWidth: SYNC_STATUS_MIN_WIDTH}),
             sortable: true,
             defaultOrder: DataTable.ASCENDING,
             sortAccessor: ({BridgeSyncStatus}) =>

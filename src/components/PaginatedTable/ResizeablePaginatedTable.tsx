@@ -11,11 +11,17 @@ import {b} from './shared';
 import type {Column} from './types';
 
 function updateColumnsWidth<T>(columns: Column<T>[], columnsWidthSetup: ColumnWidthByName) {
-    return columns.map((column) =>
-        column.resizeable === false
-            ? column
-            : {...column, width: columnsWidthSetup[column.name] ?? column.width},
-    );
+    return columns.map((column) => {
+        const savedWidth = columnsWidthSetup[column.name] ?? undefined;
+        if (column.resizeable === false || savedWidth === undefined) {
+            return column;
+        }
+
+        return {
+            ...column,
+            width: Math.max(savedWidth, column.resizeMinWidth ?? savedWidth),
+        };
+    });
 }
 
 interface ResizeablePaginatedTableProps<T, F, M = unknown>

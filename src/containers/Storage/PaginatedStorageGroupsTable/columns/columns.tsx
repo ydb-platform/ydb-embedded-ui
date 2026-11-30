@@ -89,12 +89,19 @@ const bridgeModeColumn: StorageGroupsColumn = {
     name: STORAGE_GROUPS_COLUMNS_IDS.BridgeMode,
     header: STORAGE_GROUPS_COLUMNS_TITLES.BridgeMode,
     width: 100,
-    resizeable: false,
+    resizeMinWidth: 45,
     render: ({row}) => {
         if (row.BridgeMode === true) {
+            const label = columnsI18n('value_bridge');
             return (
-                <Label theme="utility" size="xs" icon={<Icon data={NodesRight} size={12} />}>
-                    {columnsI18n('value_bridge')}
+                <Label
+                    theme="utility"
+                    size="xs"
+                    width="auto"
+                    title={label}
+                    icon={<Icon data={NodesRight} size={12} />}
+                >
+                    {label}
                 </Label>
             );
         }
@@ -107,7 +114,7 @@ const bridgeSyncStatusColumn: StorageGroupsColumn = {
     name: STORAGE_GROUPS_COLUMNS_IDS.BridgeSyncStatus,
     header: STORAGE_GROUPS_COLUMNS_TITLES.BridgeSyncStatus,
     width: 170,
-    resizeable: false,
+    resizeMinWidth: 60,
     render: ({row}) => <StorageGroupSyncPopover group={row} />,
     align: DataTable.LEFT,
 };

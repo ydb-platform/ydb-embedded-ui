@@ -178,7 +178,7 @@ export function DatabaseBridgeSyncStatus({
     databaseLink?: DatabaseLink;
 }) {
     if (!sync || !getBridgeSyncStatusPresentation(status)?.icon) {
-        return <BridgeSyncStatusLabel status={status} />;
+        return <BridgeSyncStatusLabel status={status} width="auto" />;
     }
 
     return (
@@ -193,7 +193,7 @@ export function DatabaseBridgeSyncStatus({
                 />
             )}
         >
-            <BridgeSyncStatusLabel status={status} withInfo interactive />
+            <BridgeSyncStatusLabel status={status} width="auto" withInfo interactive />
         </HoverPopup>
     );
 }
