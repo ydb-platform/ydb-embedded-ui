@@ -96,19 +96,19 @@ describe('getStorageGroupByCleanupPatch', () => {
 });
 
 describe('PDisk expert mode query params', () => {
-    test('accepts DriveType for groups and falls back to State for nodes', () => {
+    test('accepts DriveType for groups and falls back to All for nodes', () => {
         const constants = jest.requireActual('../StorageExpertModePanel/constants');
 
         expect(constants.vdisksGroupBySchema.parse('DriveType')).toBe('DriveType');
         expect(constants.pdisksGroupBySchema.parse('DriveType')).toBe('DriveType');
-        expect(constants.nodesVdisksGroupBySchema.parse('DriveType')).toBe('State');
-        expect(constants.nodesPdisksGroupBySchema.parse('DriveType')).toBe('State');
+        expect(constants.nodesVdisksGroupBySchema.parse('DriveType')).toBe('All');
+        expect(constants.nodesPdisksGroupBySchema.parse('DriveType')).toBe('All');
     });
 
-    test('normalizes an invalid PDisk mode to State', () => {
+    test('normalizes an invalid PDisk mode to All', () => {
         const constants = jest.requireActual('../StorageExpertModePanel/constants');
 
-        expect(constants.pdisksGroupBySchema?.parse('Unknown')).toBe('State');
+        expect(constants.pdisksGroupBySchema?.parse('Unknown')).toBe('All');
     });
 
     test('reads and persists the selected PDisk mode', () => {

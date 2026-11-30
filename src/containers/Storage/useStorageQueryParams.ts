@@ -20,8 +20,8 @@ import {
 } from './PaginatedStorageGroupsTable/columns/constants';
 import {storageNodesGroupByParamSchema} from './PaginatedStorageNodesTable/columns/constants';
 import {
-    PDisksGroupBy,
-    VDisksGroupBy,
+    DEFAULT_PDISKS_GROUP_BY,
+    DEFAULT_VDISKS_GROUP_BY,
     nodesPdisksGroupBySchema,
     nodesVdisksGroupBySchema,
     pdisksGroupBySchema,
@@ -121,7 +121,7 @@ export function useStorageQueryParams() {
 
     const [savedVDisksGroupBy, setSavedVDisksGroupBy] = useSetting<VDisksGroupByValue>(
         SETTING_KEYS.STORAGE_VDISKS_GROUP_BY,
-        VDisksGroupBy.State,
+        DEFAULT_VDISKS_GROUP_BY,
     );
 
     const vdisksGroupBy = vdisksGroupBySchema.parse(
@@ -130,7 +130,7 @@ export function useStorageQueryParams() {
 
     const [savedPDisksGroupBy, setSavedPDisksGroupBy] = useSetting<PDisksGroupByValue>(
         SETTING_KEYS.STORAGE_PDISKS_GROUP_BY,
-        PDisksGroupBy.State,
+        DEFAULT_PDISKS_GROUP_BY,
     );
 
     const pdisksGroupBy = pdisksGroupBySchema.parse(
@@ -140,7 +140,7 @@ export function useStorageQueryParams() {
     const [savedNodesVDisksGroupBy, setSavedNodesVDisksGroupBy] =
         useSetting<NodesVDisksGroupByValue>(
             SETTING_KEYS.STORAGE_NODES_VDISKS_GROUP_BY,
-            VDisksGroupBy.State,
+            DEFAULT_VDISKS_GROUP_BY,
         );
 
     const nodesVdisksGroupBy = nodesVdisksGroupBySchema.parse(
@@ -150,7 +150,7 @@ export function useStorageQueryParams() {
     const [savedNodesPDisksGroupBy, setSavedNodesPDisksGroupBy] =
         useSetting<NodesPDisksGroupByValue>(
             SETTING_KEYS.STORAGE_NODES_PDISKS_GROUP_BY,
-            PDisksGroupBy.State,
+            DEFAULT_PDISKS_GROUP_BY,
         );
 
     const nodesPdisksGroupBy = nodesPdisksGroupBySchema.parse(
@@ -319,7 +319,7 @@ export function useVDisksGroupByParam() {
     const [queryVDisksGroupBy] = useQueryParam('vdisksGroupBy', StringParam);
     const [savedVDisksGroupBy] = useSetting<VDisksGroupByValue>(
         SETTING_KEYS.STORAGE_VDISKS_GROUP_BY,
-        VDisksGroupBy.State,
+        DEFAULT_VDISKS_GROUP_BY,
     );
 
     return React.useMemo(
@@ -332,7 +332,7 @@ export function usePDisksGroupByParam() {
     const [queryPDisksGroupBy] = useQueryParam('pdisksGroupBy', StringParam);
     const [savedPDisksGroupBy] = useSetting<PDisksGroupByValue>(
         SETTING_KEYS.STORAGE_PDISKS_GROUP_BY,
-        PDisksGroupBy.State,
+        DEFAULT_PDISKS_GROUP_BY,
     );
 
     return React.useMemo(
@@ -345,7 +345,7 @@ export function useNodesVDisksGroupByParam() {
     const [queryNodesVDisksGroupBy] = useQueryParam('nodesVdisksGroupBy', StringParam);
     const [savedNodesVDisksGroupBy] = useSetting<NodesVDisksGroupByValue>(
         SETTING_KEYS.STORAGE_NODES_VDISKS_GROUP_BY,
-        VDisksGroupBy.State,
+        DEFAULT_VDISKS_GROUP_BY,
     );
 
     return React.useMemo(
@@ -358,7 +358,7 @@ export function useNodesPDisksGroupByParam() {
     const [queryNodesPDisksGroupBy] = useQueryParam('nodesPdisksGroupBy', StringParam);
     const [savedNodesPDisksGroupBy] = useSetting<NodesPDisksGroupByValue>(
         SETTING_KEYS.STORAGE_NODES_PDISKS_GROUP_BY,
-        PDisksGroupBy.State,
+        DEFAULT_PDISKS_GROUP_BY,
     );
 
     return React.useMemo(
@@ -371,7 +371,7 @@ export function useSaveVDisksGroupBy() {
     const [queryVDisksGroupBy, setQueryVDisksGroupBy] = useQueryParam('vdisksGroupBy', StringParam);
     const [savedVDisksGroupBy] = useSetting<VDisksGroupByValue>(
         SETTING_KEYS.STORAGE_VDISKS_GROUP_BY,
-        VDisksGroupBy.State,
+        DEFAULT_VDISKS_GROUP_BY,
     );
 
     const normalizedVDisksGroupBy = React.useMemo(
@@ -390,7 +390,7 @@ export function useSavePDisksGroupBy() {
     const [queryPDisksGroupBy, setQueryPDisksGroupBy] = useQueryParam('pdisksGroupBy', StringParam);
     const [savedPDisksGroupBy] = useSetting<PDisksGroupByValue>(
         SETTING_KEYS.STORAGE_PDISKS_GROUP_BY,
-        PDisksGroupBy.State,
+        DEFAULT_PDISKS_GROUP_BY,
     );
 
     const normalizedPDisksGroupBy = React.useMemo(
@@ -412,7 +412,7 @@ export function useSaveNodesVDisksGroupBy() {
     );
     const [savedNodesVDisksGroupBy] = useSetting<NodesVDisksGroupByValue>(
         SETTING_KEYS.STORAGE_NODES_VDISKS_GROUP_BY,
-        VDisksGroupBy.State,
+        DEFAULT_VDISKS_GROUP_BY,
     );
 
     const normalizedNodesVDisksGroupBy = React.useMemo(
@@ -434,7 +434,7 @@ export function useSaveNodesPDisksGroupBy() {
     );
     const [savedNodesPDisksGroupBy] = useSetting<NodesPDisksGroupByValue>(
         SETTING_KEYS.STORAGE_NODES_PDISKS_GROUP_BY,
-        PDisksGroupBy.State,
+        DEFAULT_PDISKS_GROUP_BY,
     );
 
     const normalizedNodesPDisksGroupBy = React.useMemo(
