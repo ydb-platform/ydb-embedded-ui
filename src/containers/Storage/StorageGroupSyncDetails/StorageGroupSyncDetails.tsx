@@ -88,22 +88,6 @@ export function StorageGroupSyncDetails({
                         EMPTY_DATA_PLACEHOLDER
                     ),
             },
-            ...(bridgeSyncDetailsAvailable
-                ? [
-                      {
-                          id: 'BridgeSyncStatus',
-                          name: () => (
-                              <Text variant="body-1" color="secondary">
-                                  {i18n('field_sync-status')}
-                              </Text>
-                          ),
-                          className: b('partner-cell', {status: true}),
-                          template: ({BridgeSyncStatus}: TBridgeGroupLink) => (
-                              <BridgeSyncStatusLabel status={BridgeSyncStatus} />
-                          ),
-                      },
-                  ]
-                : []),
             {
                 id: 'PileName',
                 name: () => (
@@ -124,6 +108,22 @@ export function StorageGroupSyncDetails({
                     </CellWithPopover>
                 ),
             },
+            ...(bridgeSyncDetailsAvailable
+                ? [
+                      {
+                          id: 'BridgeSyncStatus',
+                          name: () => (
+                              <Text variant="body-1" color="secondary">
+                                  {i18n('field_sync-status')}
+                              </Text>
+                          ),
+                          className: b('partner-cell', {status: true}),
+                          template: ({BridgeSyncStatus}: TBridgeGroupLink) => (
+                              <BridgeSyncStatusLabel status={BridgeSyncStatus} />
+                          ),
+                      },
+                  ]
+                : []),
         ],
         [bridgeSyncDetailsAvailable, getGroupPath],
     );
