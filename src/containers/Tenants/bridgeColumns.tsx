@@ -11,6 +11,14 @@ import {DATABASES_COLUMNS_IDS, DATABASES_COLUMNS_TITLES} from './constants';
 import i18n from './i18n';
 import type {DatabaseRow} from './types';
 
+function getFixedColumnLayout(width: number) {
+    return {
+        width,
+        resizeable: false,
+        customStyle: () => ({width, minWidth: width, maxWidth: width}),
+    };
+}
+
 function getModeLabel({BridgeMode}: DatabaseRow) {
     if (BridgeMode === true) {
         return (
@@ -27,7 +35,7 @@ export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
         {
             name: DATABASES_COLUMNS_IDS.BridgeMode,
             header: DATABASES_COLUMNS_TITLES.BridgeMode,
-            width: 100,
+            ...getFixedColumnLayout(100),
             sortable: true,
             defaultOrder: DataTable.ASCENDING,
             sortAccessor: ({BridgeMode}) =>
@@ -37,7 +45,7 @@ export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
         {
             name: DATABASES_COLUMNS_IDS.BridgeSyncStatus,
             header: DATABASES_COLUMNS_TITLES.BridgeSyncStatus,
-            width: 140,
+            ...getFixedColumnLayout(150),
             sortable: true,
             defaultOrder: DataTable.ASCENDING,
             sortAccessor: ({BridgeSyncStatus}) =>

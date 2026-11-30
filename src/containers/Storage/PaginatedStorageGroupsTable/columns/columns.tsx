@@ -89,6 +89,7 @@ const bridgeModeColumn: StorageGroupsColumn = {
     name: STORAGE_GROUPS_COLUMNS_IDS.BridgeMode,
     header: STORAGE_GROUPS_COLUMNS_TITLES.BridgeMode,
     width: 100,
+    resizeable: false,
     render: ({row}) => {
         if (row.BridgeMode === true) {
             return (
@@ -106,6 +107,7 @@ const bridgeSyncStatusColumn: StorageGroupsColumn = {
     name: STORAGE_GROUPS_COLUMNS_IDS.BridgeSyncStatus,
     header: STORAGE_GROUPS_COLUMNS_TITLES.BridgeSyncStatus,
     width: 170,
+    resizeable: false,
     render: ({row}) => <StorageGroupSyncPopover group={row} />,
     align: DataTable.LEFT,
 };

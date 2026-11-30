@@ -179,7 +179,7 @@ export function DatabaseBridgeSyncStatus({
     return (
         <HoverPopup
             placement={['right-start', 'left-start', 'bottom-start']}
-            hasArrow={false}
+            offset={{mainAxis: 2, crossAxis: 0}}
             renderPopupContent={({onClose}) => (
                 <DatabaseBridgeSyncDetails
                     sync={sync}

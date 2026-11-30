@@ -11,9 +11,11 @@ import {b} from './shared';
 import type {Column} from './types';
 
 function updateColumnsWidth<T>(columns: Column<T>[], columnsWidthSetup: ColumnWidthByName) {
-    return columns.map((column) => {
-        return {...column, width: columnsWidthSetup[column.name] ?? column.width};
-    });
+    return columns.map((column) =>
+        column.resizeable === false
+            ? column
+            : {...column, width: columnsWidthSetup[column.name] ?? column.width},
+    );
 }
 
 interface ResizeablePaginatedTableProps<T, F, M = unknown>

@@ -43,6 +43,7 @@ export function StorageGroupSyncPopover({group}: {group: PreparedStorageGroup}) 
     return (
         <HoverPopup
             placement={['right-start', 'left-start', 'bottom-start']}
+            offset={{mainAxis: 2, crossAxis: 0}}
             renderPopupContent={() => <SyncDetails group={group} />}
         >
             <Flex as="span" inline onClick={(event) => event.stopPropagation()}>
