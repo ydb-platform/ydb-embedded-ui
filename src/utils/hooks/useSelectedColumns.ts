@@ -98,10 +98,14 @@ export function useSavedSelectedColumnsReplacement(
     replacements: Readonly<Record<string, string>>,
     enabled: boolean,
 ) {
-    const [savedColumns, setSavedColumns] = useSetting<unknown[] | undefined>(storageKey);
+    const [savedColumns, setSavedColumns, isLoading] = useSetting<unknown[] | undefined>(
+        storageKey,
+    );
 
     React.useEffect(() => {
-        if (!enabled) {
+        // While the setting is loading from the server, the value may be a stale local one,
+        // saving its replacement would overwrite the actual value
+        if (!enabled || isLoading) {
             return;
         }
 
@@ -110,7 +114,7 @@ export function useSavedSelectedColumnsReplacement(
         if (replacedColumns) {
             setSavedColumns(replacedColumns);
         }
-    }, [enabled, replacements, savedColumns, setSavedColumns]);
+    }, [enabled, isLoading, replacements, savedColumns, setSavedColumns]);
 }
 
 export const useSelectedColumns = <T extends {name: string}>(

@@ -347,6 +347,30 @@ describe('useStorageGroupsSelectedColumns', () => {
         ]);
     });
 
+    test('does not replace selected legacy capacity columns while the setting is loading', () => {
+        useBlobStorageCapacityMetricsEnabled.mockReturnValue(true);
+        const savedColumns = [
+            {id: STORAGE_GROUPS_COLUMNS_IDS.GroupId, selected: true},
+            {id: STORAGE_GROUPS_COLUMNS_IDS.Usage, selected: true},
+        ];
+        useSetting.mockReturnValue([savedColumns, setSavedColumns, true]);
+
+        const {rerender} = renderHook(() =>
+            useStorageGroupsSelectedColumns({visibleEntities: 'all'}),
+        );
+
+        expect(setSavedColumns).not.toHaveBeenCalled();
+
+        useSetting.mockReturnValue([savedColumns, setSavedColumns, false]);
+        rerender();
+
+        expect(setSavedColumns).toHaveBeenCalledWith([
+            {id: STORAGE_GROUPS_COLUMNS_IDS.GroupId, selected: true},
+            {id: STORAGE_GROUPS_COLUMNS_IDS.Usage, selected: false},
+            {id: STORAGE_GROUPS_COLUMNS_IDS.MaxVDiskSlotUsage, selected: true},
+        ]);
+    });
+
     test('does not replace selected legacy capacity columns when disabled', () => {
         useSetting.mockReturnValue([
             [
