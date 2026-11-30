@@ -186,6 +186,65 @@ test.describe('Bridge mode - Storage groups', () => {
         expect(headers.join(' ')).not.toContain('Bridge pile');
     });
 
+    for (const {scenario, version, viewerAllowed, sortable} of [
+        {scenario: 'v19 with Viewer access', version: 19, viewerAllowed: true, sortable: true},
+        {scenario: 'v18 with Viewer access', version: 18, viewerAllowed: true, sortable: false},
+        {scenario: 'v19 without Viewer access', version: 19, viewerAllowed: false, sortable: false},
+    ]) {
+        test(`limits Mode sorting to supported groups handlers and Viewer access: ${scenario}`, async ({
+            page,
+        }) => {
+            const groupId = '2181038080';
+            const poolName = 'bridge-sort-test-pool';
+            await mockCapabilities(page, true, {'/storage/groups': version});
+            await page.route('**/viewer/json/whoami*', (route) =>
+                route.fulfill({
+                    json: {
+                        UserSID: 'bridge-sort-test',
+                        IsMonitoringAllowed: true,
+                        IsViewerAllowed: viewerAllowed,
+                    },
+                }),
+            );
+            await mockStorageGroup(page, {GroupId: groupId, PoolName: poolName, BridgeMode: true});
+
+            const storage = new StoragePage(page);
+            await storage.goto({type: 'groups', visible: 'all'});
+            const controls = new ClusterStorageTable(page).getControls();
+            await controls.openColumnSetup();
+            await controls.setColumnChecked('BridgeMode');
+            await controls.closeColumnSetup();
+            await expect(storage.getGroupRow(groupId)).toBeVisible();
+
+            const modeHeader = storage.table.getByRole('columnheader', {name: 'Mode', exact: true});
+            const modeLabel = modeHeader.getByText('Mode', {exact: true});
+            await expect(
+                modeHeader.locator('.ydb-paginated-table__head-cell_sortable'),
+            ).toHaveCount(sortable ? 1 : 0);
+
+            const waitForGroupsRequest = (parameter: string) =>
+                page.waitForRequest((request) => {
+                    const {pathname, searchParams} = new URL(request.url());
+                    return pathname.endsWith('/storage/groups') && searchParams.has(parameter);
+                });
+
+            if (sortable) {
+                for (const sort of ['-BridgeMode', 'BridgeMode']) {
+                    const sortedRequest = waitForGroupsRequest('sort');
+                    await modeLabel.click();
+                    expect(new URL((await sortedRequest).url()).searchParams.get('sort')).toBe(
+                        sort,
+                    );
+                }
+            } else {
+                await modeLabel.click();
+                const filteredRequest = waitForGroupsRequest('filter');
+                await controls.search(poolName);
+                expect(new URL((await filteredRequest).url()).searchParams.has('sort')).toBe(false);
+            }
+        });
+    }
+
     test('on: preserves unrecognised sync status group names', async ({page}) => {
         await page.route('**/viewer/capabilities', (route) =>
             route.fulfill({
