@@ -1,6 +1,10 @@
 .ydb-query-settings-dialog {
     max-width: 100%;
 
+    &__fields {
+        display: contents;
+    }
+
     &__modal {
         --g-modal-border-radius: var(--g-border-radius-l);
     }

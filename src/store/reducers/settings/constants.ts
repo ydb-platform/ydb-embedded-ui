@@ -1,3 +1,5 @@
+import {isPlainObject} from 'lodash';
+
 import type {HomePageTab} from '../../../routes';
 import type {ValueOf} from '../../../types/common';
 import {AclSyntax} from '../../../utils/constants';
@@ -97,6 +99,9 @@ export const DEFAULT_USER_SETTINGS = {
 } as const satisfies Record<SettingKey, unknown>;
 
 export const SETTINGS_OPTIONS: Record<string, SettingOptions | undefined> = {
+    [SETTING_KEYS.QUERY_EXECUTION_SETTINGS]: {
+        validateRemoteValue: isPlainObject,
+    },
     [SETTING_KEYS.THEME]: {
         preventBatching: true,
     },

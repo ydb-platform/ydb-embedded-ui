@@ -20,6 +20,11 @@ export function parseSettingValue<T>(value?: SettingValue) {
         return undefined;
     }
 }
+
+export function isValidRemoteSetting(name: string, value: SettingValue | undefined) {
+    const validate = SETTINGS_OPTIONS[name]?.validateRemoteValue;
+    return value === undefined || !validate || validate(parseSettingValue(value));
+}
 export function readSettingValueFromLS<T = unknown>(name: string | undefined): T | undefined {
     if (!name) {
         return undefined;

@@ -13,6 +13,7 @@
   "form.resource-pool.no-override": "No pool override",
   "button-done": "Apply",
   "button-cancel": "Cancel",
+  "error_read-settings": "Couldn’t load your saved query settings. Click Apply to try again.",
   "form.timeout.seconds": "sec",
   "form.limit.rows": "rows",
   "form.timeout.disabled": "Not available to turn off in this query type",

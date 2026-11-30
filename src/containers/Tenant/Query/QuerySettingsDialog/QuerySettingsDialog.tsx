@@ -1,6 +1,7 @@
 import React from 'react';
 
 import {
+    Alert,
     Button,
     Dialog,
     Disclosure,
@@ -42,6 +43,7 @@ import {
     getEffectiveQueryTimeout,
     getEffectiveTransactionMode,
     isStreamingSupportedForMode,
+    querySettingsRestoreSchema,
     querySettingsValidationSchema,
 } from '../../../../utils/query';
 import {reachMetricaGoal} from '../../../../utils/yaMetrica';
@@ -50,8 +52,10 @@ import {useCurrentSchema} from '../../TenantContext';
 import {QuerySettingsSelect} from './QuerySettingsSelect';
 import {QuerySettingsTimeout} from './QuerySettingsTimeout';
 import {QUERY_SETTINGS_FIELD_SETTINGS} from './constants';
+import {getQuerySettingsChanges} from './getQuerySettingsChanges';
 import {getQuerySettingsMetricaParams} from './getQuerySettingsMetricaParams';
 import i18n from './i18n';
+import {useQueryProfileRecovery} from './useQueryProfileRecovery';
 
 import './QuerySettingsDialog.scss';
 
@@ -60,19 +64,13 @@ const b = cn('ydb-query-settings-dialog');
 export function QuerySettingsDialog() {
     const dispatch = useTypedDispatch();
     const queryAction = useTypedSelector(selectQueryAction);
-    const [querySettings, setQuerySettings] = useQuerySettings();
+    const settings = useQuerySettings();
+    const open = queryAction === 'settings';
     const onClose = React.useCallback(() => dispatch(setQueryAction('idle')), [dispatch]);
-    const onSubmit = React.useCallback(
-        (data: QuerySettings) => {
-            setQuerySettings(data);
-            onClose();
-        },
-        [onClose, setQuerySettings],
-    );
 
     return (
         <Dialog
-            open={queryAction === 'settings'}
+            open={open}
             size="s"
             contentOverflow="auto"
             onClose={onClose}
@@ -81,18 +79,14 @@ export function QuerySettingsDialog() {
             aria-label={i18n('action.settings')}
         >
             <Dialog.Header className={b('header')} caption={i18n('action.settings')} />
-            <QuerySettingsForm
-                initialValues={querySettings}
-                onSubmit={onSubmit}
-                onClose={onClose}
-            />
+            <QuerySettingsForm open={open} settings={settings} onClose={onClose} />
         </Dialog>
     );
 }
 
 interface QuerySettingsFormProps {
-    initialValues: QuerySettings;
-    onSubmit: (data: QuerySettings) => void;
+    open: boolean;
+    settings: ReturnType<typeof useQuerySettings>;
     onClose: () => void;
 }
 
@@ -133,9 +127,19 @@ function SettingRow({
     );
 }
 
-function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsFormProps) {
+function SettingsFields({disabled, children}: React.PropsWithChildren<{disabled: boolean}>) {
+    return (
+        <fieldset className={b('fields')} disabled={disabled}>
+            <Dialog.Body className={b('dialog-body')}>{children}</Dialog.Body>
+        </fieldset>
+    );
+}
+
+function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettingsFormProps) {
+    const [initialValues, updateSettings, recoverProfile] = querySettings;
     const [baselineSettings, setBaselineSettings] = React.useState(initialValues);
-    const automaticTimeout = React.useRef(initialValues.timeout);
+    const recovery = useQueryProfileRecovery(open, recoverProfile);
+    const timeoutResetByMode = React.useRef(false);
     const [advancedExpanded, setAdvancedExpanded] = React.useState(false);
     const {
         control,
@@ -203,32 +207,61 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
     );
 
     const updateTimeoutForQueryMode = (mode: QueryMode) => {
-        const resetTimeout = mode === 'query';
-        if (resetTimeout) {
+        if (mode === 'query') {
+            timeoutResetByMode.current = true;
             setValue('timeout', null);
         } else if (timeout === null) {
             setValue('timeout', '');
         }
+    };
 
-        // Compare against the timeout this mode would apply without any manual timeout edits.
-        automaticTimeout.current = getEffectiveQueryTimeout(
+    const automaticTimeoutFor = (initial: QuerySettings, mode: QueryMode) =>
+        getEffectiveQueryTimeout(
             {
-                ...baselineSettings,
+                ...initial,
                 queryMode: mode,
-                timeout: resetTimeout ? null : automaticTimeout.current,
+                timeout: timeoutResetByMode.current ? null : initial.timeout,
             },
             isQueryStreamingEnabled,
         );
-    };
 
-    const submit = (data: QuerySettings) => {
-        onSubmit(data);
+    const submit = async (data: QuerySettings) => {
+        let initial = baselineSettings;
+        let applied = data;
+        if (recovery.read) {
+            const {changed} = getQuerySettingsChanges(
+                initial,
+                data,
+                isQueryStreamingEnabled,
+                automaticTimeoutFor(initial, data.queryMode),
+            );
+            if (!changed.length) {
+                onClose();
+                return;
+            }
+            const profile = await recovery.read();
+            if (!profile) {
+                return;
+            }
+            initial = querySettingsRestoreSchema.parse(profile);
+            const edits: Partial<QuerySettings> = Object.fromEntries(
+                changed.map((key) => [key, data[key]]),
+            );
+            if (edits.queryMode && timeoutResetByMode.current && !changed.includes('timeout')) {
+                edits.timeout = data.timeout;
+            }
+            applied = {...initial, ...edits};
+            updateSettings(edits, profile);
+        } else {
+            updateSettings(data);
+        }
+        onClose();
 
         const params = getQuerySettingsMetricaParams(
-            baselineSettings,
-            data,
+            initial,
+            applied,
             isQueryStreamingEnabled,
-            automaticTimeout.current,
+            automaticTimeoutFor(initial, applied.queryMode),
         );
         if (params) {
             try {
@@ -252,7 +285,12 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
 
     return (
         <form onSubmit={handleSubmit(submit, showErrors)}>
-            <Dialog.Body className={b('dialog-body')}>
+            <SettingsFields disabled={recovery.status === 'reading'}>
+                {recovery.status === 'error' && (
+                    <div role="alert">
+                        <Alert theme="danger" message={i18n('error_read-settings')} />
+                    </div>
+                )}
                 <SettingRow name="statisticsMode">
                     <Controller
                         name="statisticsMode"
@@ -496,12 +534,16 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
                         </div>
                     </div>
                 </Disclosure>
-            </Dialog.Body>
+            </SettingsFields>
             <Dialog.Footer
                 textButtonApply={i18n('button-done')}
                 textButtonCancel={i18n('button-cancel')}
                 onClickButtonCancel={onClose}
-                propsButtonApply={{type: 'submit', className: BRAND_BUTTON_CLASS}}
+                propsButtonApply={{
+                    type: 'submit',
+                    className: BRAND_BUTTON_CLASS,
+                    loading: recovery.status === 'reading',
+                }}
                 renderButtons={(buttonApply, buttonCancel) => (
                     <div className={b('buttons-container')}>
                         <Button

@@ -13,6 +13,7 @@
   "form.resource-pool.no-override": "Без переопределения пула",
   "button-done": "Применить",
   "button-cancel": "Отменить",
+  "error_read-settings": "Не удалось загрузить сохранённые настройки запроса. Нажмите «Применить» ещё раз.",
   "form.timeout.seconds": "сек",
   "form.limit.rows": "строк",
   "form.timeout.disabled": "Невозможно выключить для текущего типа запроса",

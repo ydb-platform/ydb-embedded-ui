@@ -1,17 +1,7 @@
 import type {QuerySettings} from '../../../../types/store/query';
-import {RESOURCE_POOL_NO_OVERRIDE_VALUE, getEffectiveQueryTimeout} from '../../../../utils/query';
+import {RESOURCE_POOL_NO_OVERRIDE_VALUE} from '../../../../utils/query';
 
-const settingKeys = [
-    'queryMode',
-    'transactionMode',
-    'statisticsMode',
-    'tracingLevel',
-    'timeout',
-    'limitRows',
-    'outputChunkMaxSize',
-    'pragmas',
-    'resourcePool',
-] as const;
+import {getQuerySettingsChanges} from './getQuerySettingsChanges';
 
 export function getQuerySettingsMetricaParams(
     initial: QuerySettings,
@@ -19,12 +9,11 @@ export function getQuerySettingsMetricaParams(
     streamingEnabled: boolean,
     automaticTimeout: QuerySettings['timeout'],
 ) {
-    const applied = {...draft, timeout: getEffectiveQueryTimeout(draft, streamingEnabled)};
-    const timeoutChanged =
-        applied.timeout !== automaticTimeout &&
-        (applied.queryMode !== initial.queryMode || applied.timeout !== initial.timeout);
-    const changed = settingKeys.filter((key) =>
-        key === 'timeout' ? timeoutChanged : initial[key] !== applied[key],
+    const {applied, changed} = getQuerySettingsChanges(
+        initial,
+        draft,
+        streamingEnabled,
+        automaticTimeout,
     );
     if (!changed.length) {
         return undefined;

@@ -1,6 +1,7 @@
 import {renderHook} from '@testing-library/react';
 
 import {useSnapshotReadWriteAvailable} from '../../../store/reducers/capabilities/hooks';
+import * as useSettingModule from '../../../store/reducers/settings/useSetting';
 import type {QuerySettings} from '../../../types/store/query';
 import {
     DEFAULT_QUERY_SETTINGS,
@@ -11,7 +12,6 @@ import {
     TRANSACTION_MODES,
 } from '../../query';
 import {useQueryExecutionSettings} from '../useQueryExecutionSettings';
-import * as useSettingModule from '../useSetting';
 
 jest.mock('../../../store/reducers/capabilities/hooks', () => ({
     useTracingLevelOptionAvailable: jest.fn(() => true),
@@ -24,7 +24,7 @@ jest.mock('../useQueryStreamingSetting', () => ({
     useQueryStreamingSetting: jest.fn(() => [false]),
 }));
 
-jest.mock('../useSetting');
+jest.mock('../../../store/reducers/settings/useSetting');
 
 function createSettings(overrides: Partial<QuerySettings> = {}): QuerySettings {
     return {
@@ -58,7 +58,7 @@ describe('useQueryExecutionSettings', () => {
         const storageSettings = createSettings({
             transactionMode: TRANSACTION_MODES.snapshotrw,
         });
-        mockUseSetting.mockReturnValue([storageSettings, mockSetSettings]);
+        mockUseSetting.mockReturnValue({value: storageSettings, saveValue: mockSetSettings});
 
         const {result} = renderHook(() => useQueryExecutionSettings());
 
@@ -72,10 +72,31 @@ describe('useQueryExecutionSettings', () => {
         const storageSettings = createSettings({
             transactionMode: TRANSACTION_MODES.snapshotrw,
         });
-        mockUseSetting.mockReturnValue([storageSettings, mockSetSettings]);
+        mockUseSetting.mockReturnValue({value: storageSettings, saveValue: mockSetSettings});
 
         const {result} = renderHook(() => useQueryExecutionSettings());
 
         expect(result.current[0].transactionMode).toBe(TRANSACTION_MODES.snapshotrw);
+    });
+
+    test('waits for a confirmed profile before saving an automatic pool reset', () => {
+        const storageSettings = createSettings({resourcePool: 'retired'});
+        mockUseSetting.mockReturnValue({
+            value: storageSettings,
+            saveValue: mockSetSettings,
+            readBeforeWrite: jest.fn(),
+        });
+        const {result, rerender} = renderHook(() => useQueryExecutionSettings());
+        const changes = {resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE};
+
+        expect(result.current[2]).toBe(false);
+        result.current[1](changes);
+        expect(mockSetSettings).not.toHaveBeenCalled();
+
+        mockUseSetting.mockReturnValue({value: storageSettings, saveValue: mockSetSettings});
+        rerender();
+        expect(result.current[2]).toBe(true);
+        result.current[1](changes);
+        expect(mockSetSettings).toHaveBeenCalledWith({...storageSettings, ...changes});
     });
 });

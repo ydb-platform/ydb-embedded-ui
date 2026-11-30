@@ -19,7 +19,7 @@ import {
     getLocalStorageValueToMigrateIfRemoteMissing,
     handleOptimisticSettingWrite,
 } from './effects';
-import {shouldSyncSettingToLS, stringifySettingValue} from './utils';
+import {isValidRemoteSetting, shouldSyncSettingToLS, stringifySettingValue} from './utils';
 
 const REMOTE_WRITE_DEBOUNCE_MS = 200;
 const REMOTE_WRITE_IN_FLIGHT_TIMEOUT_MS = 10_000;
@@ -48,6 +48,7 @@ type DebounceEntry<T> = {
 const debouncedRemoteWrites = new Map<string, DebounceEntry<unknown>>();
 const latestRemoteWrites = new Map<string, symbol>();
 const inFlightLocalStorageMigrations = new Map<string, Promise<void>>();
+const readsForUpdate = new Set<{name: string; client: typeof window.api.metaSettings}>();
 
 function triggerFlushDebouncedRemoteWrite(key: string) {
     // Fire-and-forget: concurrency is serialized by `entry.inFlight`.
@@ -137,6 +138,10 @@ function scheduleLocalStorageMigrationToRemoteIfMissing(args: {
     valueToMigrate: unknown;
 }) {
     const {resolved, name, valueToMigrate} = args;
+    // The pending user write will create the missing setting with its edited value.
+    if ([...readsForUpdate].some((read) => read.name === name && read.client === resolved.client)) {
+        return Promise.resolve();
+    }
     const inFlightKey = name;
 
     const existing = inFlightLocalStorageMigrations.get(inFlightKey);
@@ -173,48 +178,28 @@ function scheduleLocalStorageMigrationToRemoteIfMissing(args: {
 export const settingsApi = api.injectEndpoints({
     endpoints: (builder) => ({
         getSingleSetting: builder.query<SettingValue | undefined, GetSingleSettingParams>({
-            queryFn: async ({name}) => {
+            queryFn: async ({name}, {dispatch}) => {
                 try {
                     const resolved = resolveRemoteSettingsClient();
                     if (!resolved) {
                         throw new Error('MetaSettings API is not available');
                     }
 
-                    const data = await resolved.client.getSingleSetting({
+                    const remoteValue = await resolved.client.getSingleSetting({
                         name,
-                        // Directly access options here to avoid them in cache key
                         preventBatching: SETTINGS_OPTIONS[name]?.preventBatching,
                     });
-
-                    return {data};
-                } catch (error) {
-                    return {error: serializeReduxError(error)};
-                }
-            },
-            async onQueryStarted(args, {dispatch, queryFulfilled}) {
-                const {name} = args;
-                if (!name) {
-                    return;
-                }
-
-                try {
-                    const {data} = await queryFulfilled;
-                    const resolved = resolveRemoteSettingsClient();
-                    const remoteValue = data;
-
-                    const shouldSnapshotBeforeOverwrite =
-                        Boolean(resolved) &&
-                        shouldSnapshotBeforeOverwriteLocalStorage({name, remoteValue});
-
-                    if (resolved && shouldSnapshotBeforeOverwrite) {
+                    if (!isValidRemoteSetting(name, remoteValue)) {
+                        throw new Error('Invalid remote setting');
+                    }
+                    if (shouldSnapshotBeforeOverwriteLocalStorage({name, remoteValue})) {
                         await snapshotLocalStorageToRemoteOnce(resolved);
                     }
-
                     const valueToMigrate = getLocalStorageValueToMigrateIfRemoteMissing({
                         name,
                         remoteValue,
                     });
-                    if (resolved && valueToMigrate !== undefined) {
+                    if (valueToMigrate !== undefined) {
                         scheduleLocalStorageMigrationToRemoteIfMissing({
                             resolved,
                             name,
@@ -224,8 +209,9 @@ export const settingsApi = api.injectEndpoints({
                         });
                     }
                     applyRemoteSettingToStoreAndLocalStorage({name, remoteValue, dispatch});
-                } catch {
-                    // ignore
+                    return {data: remoteValue};
+                } catch (error) {
+                    return {error: serializeReduxError(error)};
                 }
             },
         }),
@@ -298,7 +284,8 @@ export const settingsApi = api.injectEndpoints({
                     }
                     const data = await resolved.client.getSettings({name});
 
-                    const shouldSnapshotBeforeOverwrite = name.some((settingName) => {
+                    const validNames = name.filter((key) => isValidRemoteSetting(key, data[key]));
+                    const shouldSnapshotBeforeOverwrite = validNames.some((settingName) => {
                         const remoteValue = data[settingName];
                         return shouldSnapshotBeforeOverwriteLocalStorage({
                             name: settingName,
@@ -309,26 +296,10 @@ export const settingsApi = api.injectEndpoints({
                         await snapshotLocalStorageToRemoteOnce(resolved);
                     }
 
-                    const patches: Promise<unknown>[] = [];
                     const dispatch = baseApi.dispatch as AppDispatch;
 
-                    // Upsert received data in getSingleSetting cache to prevent further redundant requests
-                    name.forEach((settingName) => {
-                        const settingData = data[settingName];
-
-                        const cacheEntryParams: GetSingleSettingParams = {name: settingName};
-                        const remoteValue = settingData;
-
-                        const patch = dispatch(
-                            settingsApi.util.upsertQueryData(
-                                'getSingleSetting',
-                                cacheEntryParams,
-                                settingData,
-                            ),
-                        );
-
-                        patches.push(patch);
-
+                    validNames.forEach((settingName) => {
+                        const remoteValue = data[settingName];
                         const valueToMigrate = getLocalStorageValueToMigrateIfRemoteMissing({
                             name: settingName,
                             remoteValue,
@@ -349,8 +320,15 @@ export const settingsApi = api.injectEndpoints({
                         });
                     });
 
-                    // Wait for all patches for proper loading state
-                    await Promise.all(patches);
+                    dispatch(
+                        settingsApi.util.upsertQueryEntries(
+                            name.map((key) => ({
+                                endpointName: 'getSingleSetting',
+                                arg: {name: key},
+                                value: data[key],
+                            })),
+                        ),
+                    );
 
                     return {data};
                 } catch (error) {
@@ -361,3 +339,20 @@ export const settingsApi = api.injectEndpoints({
     }),
     overrideExisting: 'throw',
 });
+
+export const readSettingForUpdate = (name: string) => async (dispatch: AppDispatch) => {
+    const read = {name, client: window.api?.metaSettings};
+    readsForUpdate.add(read);
+    try {
+        const value = await dispatch(
+            settingsApi.endpoints.getSingleSetting.initiate(
+                {name},
+                {subscribe: false, forceRefetch: true},
+            ),
+        ).unwrap();
+        await inFlightLocalStorageMigrations.get(name);
+        return value;
+    } finally {
+        readsForUpdate.delete(read);
+    }
+};
