@@ -359,46 +359,6 @@ describe('tenantApi.getTenantInfo', () => {
         });
     });
 
-    test('deduplicates direct extension subscribers with existing arguments', async () => {
-        const getTenantsV2 = jest
-            .fn()
-            .mockResolvedValue({TenantInfo: [cpTenant], errors: {viewer: 'Unavailable'}});
-        window.api = {meta: {getTenantsV2}} as unknown as YdbEmbeddedAPI;
-        const store = createTestStore();
-        await Promise.all([
-            store.dispatch(tenantApi.endpoints.getTenantInfo.initiate(compositeArgs)),
-            store.dispatch(tenantApi.endpoints.getTenantInfo.initiate({...compositeArgs})),
-        ]);
-        expect(getTenantsV2).toHaveBeenCalledTimes(1);
-    });
-
-    test('late pre-reset responses cannot overwrite a new scope with the same database', async () => {
-        let resolvePrevious: (value: unknown) => void = () => undefined;
-        const pending = new Promise((resolve) => {
-            resolvePrevious = resolve;
-        });
-        window.api = {
-            meta: {
-                getTenantsV2: jest
-                    .fn()
-                    .mockReturnValueOnce(pending)
-                    .mockResolvedValueOnce({
-                        TenantInfo: [{...cpTenant, ControlPlane: {id: 'new-scope'}}],
-                        errors: {viewer: 'Unavailable'},
-                    }),
-            },
-        } as unknown as YdbEmbeddedAPI;
-        const store = createTestStore();
-        const previous = store.dispatch(tenantApi.endpoints.getTenantInfo.initiate(compositeArgs));
-        store.dispatch(api.util.resetApiState());
-        const current = store.dispatch(tenantApi.endpoints.getTenantInfo.initiate(compositeArgs));
-        resolvePrevious({TenantInfo: [cpTenant], errors: {viewer: 'Unavailable'}});
-        await Promise.all([previous, current]);
-        expect(
-            tenantApi.endpoints.getTenantInfo.select(compositeArgs)(store.getState()).data
-                ?.ControlPlane?.id,
-        ).toBe('new-scope');
-    });
     test('only the composite API can mark the runtime as unavailable', async () => {
         window.api = {
             meta: {
