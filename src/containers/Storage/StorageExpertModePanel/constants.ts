@@ -25,22 +25,22 @@ export const DEFAULT_VDISKS_GROUP_BY = VDisksGroupBy.All;
 export const DEFAULT_PDISKS_GROUP_BY = PDisksGroupBy.All;
 
 export const NODES_VDISKS_GROUP_BY_VALUES = [
-    VDisksGroupBy.All,
     VDisksGroupBy.State,
     VDisksGroupBy.Space,
     VDisksGroupBy.FrontQueues,
     VDisksGroupBy.Compaction,
+    VDisksGroupBy.All,
 ] as const;
 export type NodesVDisksGroupByValue = (typeof NODES_VDISKS_GROUP_BY_VALUES)[number];
 
 export const NODES_PDISKS_GROUP_BY_VALUES = [
-    PDisksGroupBy.All,
     PDisksGroupBy.State,
     PDisksGroupBy.Space,
     PDisksGroupBy.Drive,
     PDisksGroupBy.Decommit,
     PDisksGroupBy.Maintenance,
     PDisksGroupBy.Device,
+    PDisksGroupBy.All,
 ] as const;
 export type NodesPDisksGroupByValue = (typeof NODES_PDISKS_GROUP_BY_VALUES)[number];
 
