@@ -6,6 +6,7 @@ import ReactDOM from 'react-dom/client';
 import {MultiClusterApp} from '../../src/lib';
 import type {ReplicationsTabProps} from '../../src/lib';
 import {configureStore} from '../../src/store';
+import {selectActiveTabId, setQueryResult} from '../../src/store/reducers/query/query';
 import type {UIFactory} from '../../src/uiFactory/types';
 import {configureUIFactory} from '../../src/uiFactory/uiFactory';
 
@@ -48,6 +49,32 @@ configureUIFactory({
 
 const {store, history} = configureStore({environments: ['env-a', 'env-b']});
 
+function seedQueryResult() {
+    const tabId = selectActiveTabId(store.getState());
+    if (!tabId) {
+        return false;
+    }
+
+    store.dispatch(
+        setQueryResult({
+            tabId,
+            result: {
+                type: 'execute',
+                executionId: 'test-execution',
+                queryId: 'test-query',
+                isLoading: false,
+                data: {
+                    resultSets: ['first', 'second'].map((value) => ({
+                        columns: [{name: 'value', type: 'Utf8'}],
+                        result: [{value}],
+                    })),
+                },
+            },
+        }),
+    );
+    return true;
+}
+
 declare global {
     interface Window {
         resolveTestCloudNames?: UIFactory['resolveCloudName'];
@@ -55,11 +82,14 @@ declare global {
             clusterName: string | undefined,
             databaseId: string,
         ) => Promise<string[]>;
-        controlPlaneTest: {navigate: (path: string) => void};
+        controlPlaneTest: {
+            navigate: (path: string) => void;
+            seedQueryResult: typeof seedQueryResult;
+        };
     }
 }
 
-window.controlPlaneTest = {navigate: (path) => history.push(path)};
+window.controlPlaneTest = {navigate: (path) => history.push(path), seedQueryResult};
 
 const root = document.getElementById('root');
 if (!root) {

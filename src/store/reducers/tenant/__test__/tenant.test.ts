@@ -193,9 +193,14 @@ describe('tenantApi.getTenantInfo', () => {
         });
     });
 
-    test.each([false, true])(
-        'selects a non-first database by CP ID from an unfiltered meta response (V2=%s)',
-        async (isMetaDatabasesAvailable) => {
+    test.each([
+        {database: '/local/second', isMetaDatabasesAvailable: true},
+        {database: 'viewer-second', isMetaDatabasesAvailable: true},
+        {database: 'cp-second', isMetaDatabasesAvailable: true},
+        {database: 'cp-second', isMetaDatabasesAvailable: false},
+    ])(
+        'selects a non-first database by $database from an unfiltered meta response (V2=$isMetaDatabasesAvailable)',
+        async ({database, isMetaDatabasesAvailable}) => {
             const firstTenant: TTenant = {
                 Id: 'viewer-first',
                 Name: '/local/first',
@@ -216,13 +221,13 @@ describe('tenantApi.getTenantInfo', () => {
 
             const result = await store.dispatch(
                 tenantApi.endpoints.getTenantInfo.initiate(
-                    {database: 'cp-second', clusterName: 'test-cluster', isMetaDatabasesAvailable},
+                    {database, clusterName: 'test-cluster', isMetaDatabasesAvailable},
                     {subscribe: false},
                 ),
             );
 
             expect(getTenants).toHaveBeenCalledWith(
-                {database: 'cp-second', clusterName: 'test-cluster'},
+                {database, clusterName: 'test-cluster'},
                 expect.objectContaining({signal: expect.any(AbortSignal)}),
             );
             expect(result).toMatchObject({

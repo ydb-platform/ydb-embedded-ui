@@ -20,6 +20,13 @@ function isReplicationsTableDescription(url: URL) {
     );
 }
 
+function isTenantInfoRequest(url: URL, cluster: string) {
+    return (
+        /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
+        url.searchParams.get('cluster_name') === cluster
+    );
+}
+
 async function mockApi(
     page: Page,
     {
@@ -185,6 +192,41 @@ test.describe('Replications', () => {
             `/database?database=/db&clusterName=${clusterName}&databasePage=${pageId}&diagnosticsTab=replications`;
         const options = {navigationV2, hasReplicationsCapability: true};
 
+        test(`${layout} hides Replications when Meta returns only another database`, async ({
+            page,
+        }) => {
+            await mockDatabases(
+                page,
+                [
+                    {
+                        Id: 'viewer-unrelated',
+                        Name: '/unrelated',
+                        Type: 'Dedicated',
+                        ControlPlane: {id: 'cp-unrelated', folder_id: 'folder-a'},
+                    },
+                ],
+                options,
+            );
+            const listRequests: string[] = [];
+            await page.exposeFunction(
+                'listTestReplications',
+                (_cluster: string | undefined, id: string) => {
+                    listRequests.push(id);
+                    return [];
+                },
+            );
+
+            await page.goto(
+                replicationsPath('scope-a').replace('database=/db', 'database=/requested'),
+            );
+            await expect(
+                page.getByRole('tab', {name: fallbackTab.title, selected: true}),
+            ).toBeVisible();
+            await expect(page.getByRole('tab', {name: 'Replications'})).toHaveCount(0);
+            await expect(page.getByTestId('replications-panel')).toHaveCount(0);
+            expect(listRequests).toEqual([]);
+        });
+
         test(`a link copied from ${layout} opens Replications in the other layout`, async ({
             page,
             context,
@@ -252,9 +294,7 @@ test.describe('Replications', () => {
                     Type: 'Dedicated',
                     ...(hasCp && {ControlPlane: {id: 'cp-b', folder_id: 'folder-b'}}),
                 };
-                const isDestinationRequest = (url: URL) =>
-                    /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
-                    url.searchParams.get('cluster_name') === 'scope-b';
+                const isDestinationRequest = (url: URL) => isTenantInfoRequest(url, 'scope-b');
                 const release = Promise.withResolvers<void>();
                 await page.route(isDestinationRequest, async (route) => {
                     await release.promise;
@@ -298,9 +338,7 @@ test.describe('Replications', () => {
                     const resume = Promise.withResolvers<void>();
                     listResponse = resume.promise;
                     await page.route(
-                        (url) =>
-                            /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
-                            url.searchParams.get('cluster_name') === 'scope-a',
+                        (url) => isTenantInfoRequest(url, 'scope-a'),
                         async (route) => {
                             await resume.promise;
                             await route.fallback();
@@ -326,6 +364,68 @@ test.describe('Replications', () => {
         }
     }
 });
+
+for (const navigationV2 of [false, true]) {
+    test(`Query in ${navigationV2 ? 'V2' : 'V1'} keeps the editor state while loading another cluster's metadata`, async ({
+        page,
+    }) => {
+        await mockApi(page, {navigationV2});
+        const queryPath = (cluster: string) =>
+            `/database?database=/db&clusterName=${cluster}&databasePage=query`;
+        await page.goto(queryPath('scope-a'));
+        const editor = page.locator('.ydb-query');
+        await expect(editor).toBeVisible();
+        const editorNode = await editor.evaluateHandle((node) => node);
+        await expect
+            .poll(() => page.evaluate(() => window.controlPlaneTest.seedQueryResult()))
+            .toBe(true);
+
+        const secondResult = page.getByRole('tab', {name: /Result #2/});
+        await secondResult.click();
+        await page.getByRole('button', {name: 'Fullscreen', exact: true}).click();
+        const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+        await expect(fullscreen).toBeVisible();
+
+        const destination = (url: URL) => isTenantInfoRequest(url, 'scope-b');
+        const release = Promise.withResolvers<void>();
+        await page.route(destination, async (route) => {
+            await release.promise;
+            await route.fallback();
+        });
+        try {
+            await Promise.all([
+                page.waitForRequest((request) => destination(new URL(request.url()))),
+                page.evaluate(
+                    (path) => window.controlPlaneTest.navigate(path),
+                    queryPath('scope-b'),
+                ),
+            ]);
+            // Wait for React to render the pending request state before releasing Meta.
+            expect(
+                await editorNode.evaluate(
+                    (node) =>
+                        new Promise<boolean>((resolve) =>
+                            requestAnimationFrame(() =>
+                                requestAnimationFrame(() => resolve(node.isConnected)),
+                            ),
+                        ),
+                ),
+            ).toBe(true);
+            await expect(secondResult).toHaveAttribute('aria-selected', 'true');
+            await expect(fullscreen).toBeVisible();
+
+            const response = page.waitForResponse((res) => destination(new URL(res.url())));
+            release.resolve();
+            await (await response).finished();
+        } finally {
+            release.resolve();
+        }
+
+        expect(await editorNode.evaluate((node) => node.isConnected)).toBe(true);
+        await expect(secondResult).toHaveAttribute('aria-selected', 'true');
+        await expect(fullscreen).toBeVisible();
+    });
+}
 
 type OperationCall = {path: string; body: Record<string, unknown>};
 

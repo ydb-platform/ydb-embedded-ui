@@ -41,7 +41,9 @@ export function useDiagnosticsPages({
 }: UseDiagnosticsPagesParams): Page[] {
     const isDatabase = isDatabaseEntityType(type) || path === databaseFullPath;
 
-    const {controlPlane, databaseType, metaErrors} = useTenantBaseInfo(isDatabase ? database : '');
+    const {controlPlane, matchedControlPlaneId, databaseType, metaErrors} = useTenantBaseInfo(
+        isDatabase ? database : '',
+    );
     const controlPlaneError = metaErrors?.control_plane;
     const {monitoring: clusterMonitoring} = useClusterBaseInfo();
 
@@ -56,7 +58,7 @@ export function useDiagnosticsPages({
         useGetMetaFeatureVersion('/meta/stop_and_delete_database_replication') >= 1;
     const {replicationsTab} = uiFactory;
     const hasReplications = Boolean(
-        isDatabase && controlPlane?.id && replicationsTab && guardedDeleteAvailable,
+        isDatabase && matchedControlPlaneId && replicationsTab && guardedDeleteAvailable,
     );
     const showNewReplicationsBadge = replicationsTab?.showNewBadge;
 

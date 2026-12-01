@@ -5,6 +5,7 @@ import {Helmet} from 'react-helmet-async';
 
 import {CopyableValue} from '../../../components/CopyableValue/CopyableValue';
 import {DrawerContextProvider} from '../../../components/Drawer/DrawerContext';
+import {Loader} from '../../../components/Loader/Loader';
 import {selectDatabaseCapabilities} from '../../../store/reducers/capabilities/capabilities';
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import {setDiagnosticsTab, useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
@@ -54,8 +55,11 @@ function Diagnostics({
         (state) => selectDatabaseCapabilities(state, database).data,
     );
 
-    const {name, id, clusterName, controlPlane, metaErrors} = useTenantBaseInfo(database);
+    const {name, id, clusterName, controlPlane, matchedControlPlaneId, metaErrors, isLoading} =
+        useTenantBaseInfo(database);
     const showDatabaseId = Boolean(id && (controlPlane || metaErrors?.control_plane));
+    const waitingForReplications =
+        diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.replications && isLoading;
 
     const pages = useDiagnosticsPages({
         path,
@@ -69,13 +73,12 @@ function Diagnostics({
     });
 
     const activeTab = React.useMemo(() => {
-        let activeTab = pages.find((el) => el.id === diagnosticsTab);
-        if (!activeTab) {
-            activeTab = pages[0];
+        if (waitingForReplications) {
+            return undefined;
         }
 
-        return activeTab;
-    }, [diagnosticsTab, pages]);
+        return pages.find((el) => el.id === diagnosticsTab) ?? pages[0];
+    }, [diagnosticsTab, pages, waitingForReplications]);
 
     React.useEffect(() => {
         if (activeTab && activeTab.id !== diagnosticsTab) {
@@ -83,12 +86,22 @@ function Diagnostics({
         }
     }, [activeTab, diagnosticsTab, dispatch]);
 
+    useScrollPosition(
+        containerRef,
+        `tenant-diagnostics-${database}-${activeTab?.id}`,
+        activeTab?.id === TENANT_DIAGNOSTICS_TABS_IDS.overview,
+    );
+
+    if (!activeTab) {
+        return waitingForReplications ? <Loader /> : null;
+    }
+
     const renderTabContent = () => {
         return renderDiagnosticsTabContent({
             activeTabId: activeTab.id,
             type,
             database,
-            databaseId: controlPlane?.id,
+            databaseId: matchedControlPlaneId,
             clusterName,
             path,
             databaseFullPath,
@@ -96,12 +109,6 @@ function Diagnostics({
             scrollContainerRef: containerRef,
         });
     };
-
-    useScrollPosition(
-        containerRef,
-        `tenant-diagnostics-${database}-${activeTab?.id}`,
-        activeTab?.id === TENANT_DIAGNOSTICS_TABS_IDS.overview,
-    );
 
     const renderDBName = () => {
         if (isV2NavigationEnabled && databasePagesDisplay === 'database') {
@@ -130,11 +137,9 @@ function Diagnostics({
 
     return (
         <div className={b()}>
-            {activeTab ? (
-                <Helmet>
-                    <title>{activeTab.title}</title>
-                </Helmet>
-            ) : null}
+            <Helmet>
+                <title>{activeTab.title}</title>
+            </Helmet>
             {renderDBName()}
             <DiagnosticsTabs activeTab={activeTab} tabs={pages} />
             <DrawerContextProvider>

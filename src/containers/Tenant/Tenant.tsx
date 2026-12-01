@@ -56,7 +56,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
 
     const {database, schema} = useTenantQueryParams();
 
-    const {name, isLoading, error} = useTenantBaseInfo(database ?? '');
+    const {name, isInitialLoading, error} = useTenantBaseInfo(database ?? '');
 
     if (!database) {
         throw new Error('Tenant name is not defined');
@@ -147,7 +147,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
                 defaultTitle={`${title} — ${appTitle}`}
                 titleTemplate={`%s — ${title} — ${appTitle}`}
             />
-            <LoaderWrapper loading={isLoading}>
+            <LoaderWrapper loading={isInitialLoading}>
                 <DrawerContextProvider>
                     <TenantAccessError
                         error={showBlockingError ? error : undefined}
