@@ -14,51 +14,65 @@ import {GROUPS_COLUMNS_TO_DATA_FIELDS, getStorageGroupsColumnSortField} from './
 
 type GetStorageGroups = FetchData<PreparedStorageGroup, PreparedStorageGroupFilters>;
 
-export function useGroupsGetter(bridgeModeSortingAvailable: boolean) {
+export function useGroupsGetter(
+    shouldUseGroupsHandler: boolean,
+    bridgeModeSortingAvailable: boolean,
+) {
     const bridgeSyncDetailsAvailable = useStorageGroupsHandlerHasBridgeSyncDetails();
 
-    const fetchData: GetStorageGroups = async (params) => {
-        const {limit, offset, sortParams, filters, columnsIds} = params;
-        const {sortOrder, columnId} = sortParams ?? {};
-        const {
-            searchValue,
-            visibleEntities,
-            database,
-            nodeId,
-            groupId,
-            pDiskId,
-            filterGroup,
-            filterGroupBy,
-        } = filters ?? {};
+    const fetchData: GetStorageGroups = React.useCallback(
+        async (params) => {
+            const {limit, offset, sortParams, filters, columnsIds} = params;
+            const {sortOrder, columnId} = sortParams ?? {};
+            const {
+                searchValue,
+                visibleEntities,
+                database,
+                nodeId,
+                groupId,
+                pDiskId,
+                filterGroup,
+                filterGroupBy,
+            } = filters ?? {};
 
-        const sortField = getStorageGroupsColumnSortField(columnId, bridgeModeSortingAvailable);
-        const sort = sortField ? prepareSortValue(sortField, sortOrder) : undefined;
-        const dataFieldsRequired = getRequiredDataFields(columnsIds, GROUPS_COLUMNS_TO_DATA_FIELDS);
+            const sortField = getStorageGroupsColumnSortField(columnId, bridgeModeSortingAvailable);
+            const sortOptions =
+                sortField === 'PileName' ||
+                sortField === 'BridgeSyncStatus' ||
+                sortField === 'BridgeMode'
+                    ? {groupsSort: prepareSortValue(sortField, sortOrder)}
+                    : {sort: sortField ? prepareSortValue(sortField, sortOrder) : undefined};
+            const dataFieldsRequired = getRequiredDataFields(
+                columnsIds,
+                GROUPS_COLUMNS_TO_DATA_FIELDS,
+            );
 
-        const response = await requestStorageData({
-            limit,
-            offset,
-            sort,
-            filter: searchValue?.trim(),
-            with: visibleEntities,
-            database,
-            nodeId,
-            groupId,
-            pDiskId,
-            filter_group: filterGroup,
-            filter_group_by: filterGroupBy,
-            fieldsRequired: bridgeSyncDetailsAvailable
-                ? dataFieldsRequired
-                : dataFieldsRequired.filter((field) => field !== 'BridgeSyncSecondsLeft'),
-        });
+            const {groups, found, total} = await requestStorageData({
+                limit,
+                offset,
+                ...sortOptions,
+                filter: searchValue?.trim(),
+                with: visibleEntities,
+                database,
+                nodeId,
+                groupId,
+                pDiskId,
+                filter_group: filterGroup,
+                filter_group_by: filterGroupBy,
+                fieldsRequired: bridgeSyncDetailsAvailable
+                    ? dataFieldsRequired
+                    : dataFieldsRequired.filter((field) => field !== 'BridgeSyncSecondsLeft'),
+                shouldUseGroupsHandler,
+            });
 
-        return {
-            data: response.groups || [],
-            found: response.found || 0,
-            total: response.total || 0,
-            meta: {dataQuality: response.dataQuality},
-        };
-    };
+            return {
+                data: groups || [],
+                found: found || 0,
+                total: total || 0,
+            };
+        },
+        [shouldUseGroupsHandler, bridgeModeSortingAvailable, bridgeSyncDetailsAvailable],
+    );
 
-    return React.useCallback(fetchData, [bridgeModeSortingAvailable, bridgeSyncDetailsAvailable]);
+    return fetchData;
 }

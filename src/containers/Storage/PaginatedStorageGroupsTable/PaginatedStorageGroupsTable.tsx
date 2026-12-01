@@ -67,10 +67,23 @@ export const PaginatedStorageGroupsTable = ({
     const capabilitiesLoaded = useCapabilitiesLoaded();
     const groupsHandlerAvailable = useStorageGroupsHandlerAvailable();
 
-    const bridgeModeSortingAvailable = columns.some(
-        ({name, sortable}) => name === STORAGE_GROUPS_COLUMNS_IDS.BridgeMode && sortable,
+    const bridgeModeSortingAvailable =
+        groupsHandlerAvailable &&
+        columns.some(
+            ({name, sortable}) => name === STORAGE_GROUPS_COLUMNS_IDS.BridgeMode && sortable,
+        );
+    const fetchData = useGroupsGetter(groupsHandlerAvailable, bridgeModeSortingAvailable);
+    const tableColumns = React.useMemo(
+        () =>
+            groupsHandlerAvailable
+                ? columns
+                : columns.map((column) =>
+                      column.name === STORAGE_GROUPS_COLUMNS_IDS.PileName
+                          ? {...column, sortable: false}
+                          : column,
+                  ),
+        [columns, groupsHandlerAvailable],
     );
-    const fetchData = useGroupsGetter(bridgeModeSortingAvailable);
 
     const hasVDisksColumns = React.useMemo(() => {
         return columns.some((column) => columnsWithVDisks.has(column.name));

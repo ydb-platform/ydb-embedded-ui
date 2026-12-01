@@ -134,9 +134,7 @@ function DatabaseBridgeSyncDetails({
                     {secondsLeft === undefined
                         ? EMPTY_DATA_PLACEHOLDER
                         : i18n('value_sync-eta', {
-                              duration: formatDurationToShortTimeFormat(secondsLeft * 1000, 1, {
-                                  compact: true,
-                              }),
+                              duration: formatDurationToShortTimeFormat(secondsLeft * 1000, 1),
                           })}
                 </DefinitionList.Item>
                 {counts.length > 0 && (

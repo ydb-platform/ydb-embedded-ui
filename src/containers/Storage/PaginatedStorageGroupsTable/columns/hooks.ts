@@ -84,35 +84,10 @@ export function useStorageGroupsSelectedColumns({
     }, [bridgeColumns, blobMetricsEnabled, isUserAllowedToMakeChanges, isViewerUser]);
 
     const columns = React.useMemo(() => {
-        const allColumns = getStorageGroupsColumns({
-            viewContext,
-            isAllVDisksLayout,
-            isAllPDisksLayout,
-            bridgeModeSortingAvailable,
-        });
+        const allColumns = getStorageGroupsColumns({viewContext, bridgeModeSortingAvailable});
 
         return allColumns.filter((column) => !skippedColumnIds.some((id) => id === column.name));
-    }, [
-        bridgeModeSortingAvailable,
-        isAllPDisksLayout,
-        isAllVDisksLayout,
-        skippedColumnIds,
-        viewContext,
-    ]);
-
-    const stickyColumns = React.useMemo(() => {
-        const sticky = [...REQUIRED_STORAGE_GROUPS_COLUMNS];
-
-        if (visibleEntities === VISIBLE_ENTITIES.missing) {
-            sticky.push(STORAGE_GROUPS_COLUMNS_IDS.Degraded);
-        }
-
-        if (visibleEntities === VISIBLE_ENTITIES.space && !blobMetricsEnabled) {
-            sticky.push(STORAGE_GROUPS_COLUMNS_IDS.DiskSpace);
-        }
-
-        return sticky;
-    }, [blobMetricsEnabled, visibleEntities]);
+    }, [viewContext, skippedColumnIds, bridgeModeSortingAvailable]);
 
     const requiredColumns = React.useMemo(() => {
         const required = [...REQUIRED_STORAGE_GROUPS_COLUMNS];
