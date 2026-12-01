@@ -155,10 +155,12 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
     const enableSnapshotReadWrite = useSnapshotReadWriteAvailable();
     const [isQueryStreamingEnabled] = useQueryStreamingSetting();
     const {database} = useCurrentSchema();
-    const {resourcePools, isLoading: isResourcePoolsLoading} = useResourcePools(
-        database,
-        baselineSettings.resourcePool,
-    );
+    const resourcePool = watch('resourcePool');
+    const {
+        resourcePools,
+        normalizedResourcePool,
+        isLoading: isResourcePoolsLoading,
+    } = useResourcePools(database, resourcePool);
     const resourcePoolOptions = React.useMemo(
         () => [
             {
@@ -171,27 +173,17 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
     );
 
     const timeout = watch('timeout');
-    const resourcePool = watch('resourcePool');
     const queryMode = watch('queryMode');
     const statisticsMode = watch('statisticsMode');
 
     React.useEffect(() => {
-        if (
-            isResourcePoolsLoading ||
-            !resourcePool ||
-            resourcePool === RESOURCE_POOL_NO_OVERRIDE_VALUE
-        ) {
+        if (isResourcePoolsLoading || !resourcePool || resourcePool === normalizedResourcePool) {
             return;
         }
-        if (!resourcePools.includes(resourcePool)) {
-            setValue('resourcePool', RESOURCE_POOL_NO_OVERRIDE_VALUE);
-            // A pool selected automatically is the starting point for tracking user edits.
-            setBaselineSettings((settings) => ({
-                ...settings,
-                resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE,
-            }));
-        }
-    }, [isResourcePoolsLoading, resourcePools, resourcePool, setValue]);
+        setValue('resourcePool', normalizedResourcePool);
+        // A pool selected automatically is the starting point for tracking user edits.
+        setBaselineSettings((settings) => ({...settings, resourcePool: normalizedResourcePool}));
+    }, [isResourcePoolsLoading, resourcePool, normalizedResourcePool, setValue]);
 
     const transactionModeOptions = React.useMemo(
         () =>
@@ -247,7 +239,7 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
             const edits: Partial<QuerySettings> = Object.fromEntries(
                 changed.map((key) => [key, data[key]]),
             );
-            if (edits.queryMode && timeoutResetByMode.current && !changed.includes('timeout')) {
+            if (edits.queryMode && timeoutResetByMode.current) {
                 edits.timeout = data.timeout;
             }
             applied = {...initial, ...edits};

@@ -88,7 +88,7 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.settingsDialog.selectedStatsLevel).toHaveAccessibleName('None');
     });
 
-    test('Settings dialog saves changes and updates Gear button', async ({page}) => {
+    test('Gear shows the changed query type in its count and ActionTooltip', async ({page}) => {
         const queryEditor = new QueryEditor(page);
         await queryEditor.clickGearButton();
 
@@ -106,14 +106,6 @@ test.describe('Test Query Settings', async () => {
             const text = await queryEditor.gearButtonText();
             expect(text).toContain('(1)');
         }).toPass({timeout: VISIBILITY_TIMEOUT});
-    });
-
-    test('Gear uses the same ActionTooltip style as Explain Analyze', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        await queryEditor.clickGearButton();
-
-        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.scan);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
         await queryEditor.hoverGearButton();
 
         const settingsActionTooltip = page
