@@ -61,7 +61,6 @@
   "action_add-min-max-index": "Add min_max index...",
   "action_create-changefeed": "Create changefeed...",
   "action_compaction": "Compaction",
-  "action_compaction-schema-unavailable": "Compaction (table schema unavailable)",
   "action_show-create-sql": "Show Create SQL...",
   "action_alter-topic": "Alter topic...",
   "action_edit-topic": "Edit topic",

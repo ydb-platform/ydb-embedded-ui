@@ -1,10 +1,10 @@
 import React from 'react';
 
-import {createSelector, createSlice} from '@reduxjs/toolkit';
+import {createSlice} from '@reduxjs/toolkit';
 import type {PayloadAction} from '@reduxjs/toolkit';
 
 import type {TDirEntry, TEvDescribeSchemeResult} from '../../../types/api/schema';
-import type {RootState} from '../../defaultStore';
+import {backend, clusterName, environment} from '../../runtimeParams';
 import {api} from '../api';
 
 const initialState = {
@@ -31,6 +31,32 @@ export default slice.reducer;
 export const {setShowPreview} = slice.actions;
 export const {selectShowPreview} = slice.selectors;
 
+interface SchemaPathParams {
+    path: string;
+    database: string;
+    databaseFullPath: string;
+    useMetaProxy?: boolean;
+}
+
+export function getSchemaScopeKey({
+    database,
+    databaseFullPath,
+    useMetaProxy,
+}: Omit<SchemaPathParams, 'path'>) {
+    return JSON.stringify([
+        environment,
+        clusterName,
+        backend,
+        database,
+        databaseFullPath,
+        useMetaProxy ?? false,
+    ]);
+}
+
+function scopedSchemaArgs(params: SchemaPathParams) {
+    return {...params, scopeKey: getSchemaScopeKey(params)};
+}
+
 export const schemaApi = api.injectEndpoints({
     endpoints: (builder) => ({
         createDirectory: builder.mutation<
@@ -51,7 +77,7 @@ export const schemaApi = api.injectEndpoints({
         }),
         getSchema: builder.query<
             {[path: string]: TEvDescribeSchemeResult & {partial?: boolean}},
-            {path: string; database: string; databaseFullPath: string; useMetaProxy?: boolean}
+            SchemaPathParams & {scopeKey: string}
         >({
             queryFn: async ({path, database, databaseFullPath, useMetaProxy}, {signal}) => {
                 try {
@@ -68,9 +94,7 @@ export const schemaApi = api.injectEndpoints({
                 }
             },
             keepUnusedDataFor: Infinity,
-            serializeQueryArgs: ({queryArgs: {database}}) => {
-                return {database};
-            },
+            serializeQueryArgs: ({queryArgs: {scopeKey}}) => ({scopeKey}),
             merge: (existing, incoming, {arg: {path}}) => {
                 const {[path]: data, ...children} = incoming;
                 if (data) {
@@ -114,23 +138,11 @@ function getSchemaChildren(data: TEvDescribeSchemeResult) {
     return children;
 }
 
-export function useGetSchemaQuery({
-    path,
-    database,
-    databaseFullPath,
-    useMetaProxy,
-}: {
-    path: string;
-    database: string;
-    databaseFullPath: string;
-    useMetaProxy?: boolean;
-}) {
-    const {currentData, isFetching, error, refetch, originalArgs} = schemaApi.useGetSchemaQuery({
-        path,
-        database,
-        databaseFullPath,
-        useMetaProxy,
-    });
+export function useGetSchemaQuery(params: SchemaPathParams) {
+    const {path} = params;
+    const {currentData, isFetching, error, refetch, originalArgs} = schemaApi.useGetSchemaQuery(
+        scopedSchemaArgs(params),
+    );
 
     const data = currentData?.[path];
     const isLoading = isFetching && data === undefined;
@@ -146,29 +158,9 @@ export function useGetSchemaQuery({
     return {data, isLoading, error: currentPathError};
 }
 
-const getSchemaSelector = createSelector(
-    [
-        (path: string) => path,
-        (_path: string, database: string) => database,
-        (_path: string, _database: string, databaseFullPath: string) => databaseFullPath,
-        (_path: string, _database: string, _databaseFullPath: string, useMetaProxy?: boolean) =>
-            useMetaProxy,
-    ],
-    (path, database, databaseFullPath, useMetaProxy) =>
-        schemaApi.endpoints.getSchema.select({path, database, databaseFullPath, useMetaProxy}),
-);
-
-export const selectSchemaObjectData = createSelector(
-    (state: RootState) => state,
-    (_state: RootState, path: string) => path,
-    (
-        _state: RootState,
-        path: string,
-        database: string,
-        databaseFullPath: string,
-        useMetaProxy?: boolean,
-    ) => getSchemaSelector(path, database, databaseFullPath, useMetaProxy),
-    (state, path, selectSchemaData) => {
-        return selectSchemaData(state).data?.[path];
-    },
-);
+export function useCachedSchemaObject(params: SchemaPathParams) {
+    const {data} = schemaApi.endpoints.getSchema.useQueryState(scopedSchemaArgs(params), {
+        selectFromResult: ({currentData}) => ({data: currentData?.[params.path]}),
+    });
+    return data;
+}

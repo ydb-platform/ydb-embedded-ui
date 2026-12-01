@@ -78,22 +78,18 @@ export function useDocumentTableDatabase(
     };
 }
 
-export function useDocumentTableContext({path, ...scope}: TenantContextType, enabled: boolean) {
-    const {getTableContext, ...metadata} = useDocumentTableDatabase(scope, enabled);
-    return {context: getTableContext(path), ...metadata};
-}
-
 export function useDocumentTableSchema({
+    path,
     pollingInterval,
     visible = true,
     ...scope
 }: UseDocumentTableSchemaParams) {
-    const {context, databaseLoading, databaseError} = useDocumentTableContext(
+    const {getTableContext, databaseLoading, databaseError} = useDocumentTableDatabase(
         scope,
         Boolean(visible && uiFactory.documentTables?.getSchema && scope.database),
     );
     const {currentData, error, isFetching} = documentTablesApi.useGetDocumentTableSchemaQuery(
-        context ?? skipToken,
+        getTableContext(path) ?? skipToken,
         {pollingInterval},
     );
 

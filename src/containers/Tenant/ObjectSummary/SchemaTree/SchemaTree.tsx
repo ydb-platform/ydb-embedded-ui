@@ -9,7 +9,6 @@ import type {NavigationTreeNodeType} from 'ydb-ui-components';
 import {NavigationTree} from 'ydb-ui-components';
 
 import {getConnectToDBDialog} from '../../../../components/ConnectToDB/ConnectToDBDialog';
-import {backend, environment} from '../../../../store';
 import {api} from '../../../../store/reducers/api';
 import {
     useCreateDirectoryFeatureAvailable,
@@ -20,7 +19,11 @@ import {
 import {useClusterBaseInfo, useClusterWithProxy} from '../../../../store/reducers/cluster/cluster';
 import {operationsApi} from '../../../../store/reducers/operations';
 import {selectIsDirty, selectUserInput} from '../../../../store/reducers/query/query';
-import {schemaApi, setShowPreview} from '../../../../store/reducers/schema/schema';
+import {
+    getSchemaScopeKey,
+    schemaApi,
+    setShowPreview,
+} from '../../../../store/reducers/schema/schema';
 import {showCreateTableApi} from '../../../../store/reducers/showCreateTable/showCreateTable';
 import {streamingQueriesApi} from '../../../../store/reducers/streamingQuery/streamingQuery';
 import {tableSchemaDataApi} from '../../../../store/reducers/tableSchemaData';
@@ -70,21 +73,10 @@ interface SchemaTreeProps {
 export function SchemaTree(props: SchemaTreeProps) {
     const createDirectoryFeatureAvailable = useCreateDirectoryFeatureAvailable();
     const {rootName, rootType, currentPath, onActivePathUpdate, databaseFullPath, database} = props;
-    const {
-        clusterName,
-        controlPlane,
-        databaseData,
-        connectionId,
-        getTableContext,
-        mayHaveDocumentTables,
-    } = useDocumentTableDatabase({database, databaseFullPath});
-    const scopeKey = JSON.stringify([
-        environment,
-        clusterName,
-        backend,
-        database,
-        databaseFullPath,
-    ]);
+    const {controlPlane, databaseData, connectionId, getTableContext, mayHaveDocumentTables} =
+        useDocumentTableDatabase({database, databaseFullPath});
+    const useMetaProxy = useClusterWithProxy();
+    const scopeKey = getSchemaScopeKey({database, databaseFullPath, useMetaProxy});
     const selection = React.useMemo(() => ({scopeKey, currentPath}), [scopeKey, currentPath]);
     const getCurrentSelection = useEventHandler(() => selection);
     const updateActivePath = useEventHandler(onActivePathUpdate);
@@ -101,7 +93,6 @@ export function SchemaTree(props: SchemaTreeProps) {
         [getCurrentSelection, scopeKey],
     );
     const dispatch = useTypedDispatch();
-    const useMetaProxy = useClusterWithProxy();
     const isMultiTabEnabled = useMultiTabQueryEditorEnabled();
     const input = useTypedSelector(selectUserInput);
     const isDirty = useTypedSelector(selectIsDirty);
@@ -112,6 +103,10 @@ export function SchemaTree(props: SchemaTreeProps) {
     }>();
     const activeMenu = menu?.scopeKey === scopeKey ? menu : undefined;
     const schemaType = activeMenu ? nodeTableTypeToPathType[activeMenu.type] : undefined;
+    const canHaveDocumentTables =
+        Boolean(uiFactory.documentTables) && mayHaveDocumentTables !== false;
+    const isTableMenu = activeMenu?.type === 'table';
+    const requireTableDetails = isTableMenu && canHaveDocumentTables;
     const {
         currentData: actionsSchemaData,
         isFetching: isActionsDataFetching,
@@ -122,22 +117,29 @@ export function SchemaTree(props: SchemaTreeProps) {
                   path: activeMenu.path,
                   database,
                   type: schemaType,
+                  requireTableDetails,
                   databaseFullPath,
                   useMetaProxy,
                   scopeKey,
               }
             : skipToken,
-        {refetchOnMountOrArgChange: true},
     );
-    const documentTablePath = actionsSchemaData?.isDocumentTable ? activeMenu?.path : undefined;
-    const sqlRowMenu = activeMenu?.type === 'table' && documentTablePath === undefined;
+    const resolvedSchema =
+        requireTableDetails && (isActionsDataError || isActionsDataFetching)
+            ? undefined
+            : actionsSchemaData;
+    const documentTablePath = resolvedSchema?.isDocumentTable ? activeMenu?.path : undefined;
+    const sqlRowMenu =
+        isTableMenu && (resolvedSchema ? !resolvedSchema.isDocumentTable : !requireTableDetails);
+    const showDocumentTableSqlActions = Boolean(documentTablePath && !uiFactory.documentTables);
     const [
         getStreamingQueryInfo,
         {currentData: streamingSysData, isFetching: isStreamingInfoFetching},
     ] = streamingQueriesApi.useLazyGetStreamingQueryInfoQuery();
     const {currentData: showCreateTableData, isFetching: isShowCreateTableFetching} =
         showCreateTableApi.useGetShowCreateTableQuery(
-            activeMenu && (sqlRowMenu || activeMenu.type === 'column_table')
+            activeMenu &&
+                (sqlRowMenu || showDocumentTableSqlActions || activeMenu.type === 'column_table')
                 ? {path: transformPath(activeMenu.path, databaseFullPath), database, scopeKey}
                 : skipToken,
             {refetchOnMountOrArgChange: true},
@@ -180,15 +182,16 @@ export function SchemaTree(props: SchemaTreeProps) {
                         (child) => child.Name === name,
                     );
                     if (Boolean(present) === shouldExist) {
+                        if (isActive() && Date.now() < deadline) {
+                            onConfirmed?.();
+                        }
                         await dispatch(
                             schemaApi.util.getRunningQueryThunk('getSchema', {
                                 database,
                                 ...folderArgs,
+                                scopeKey,
                             }),
                         );
-                        if (isActive() && Date.now() < deadline) {
-                            onConfirmed?.();
-                        }
                         break;
                     }
                 }
@@ -202,7 +205,15 @@ export function SchemaTree(props: SchemaTreeProps) {
                 setSchemaTreeKey(nanoid());
             }
         },
-        [database, databaseFullPath, dispatch, isCurrentDatabase, setSchemaTreeKey, useMetaProxy],
+        [
+            database,
+            databaseFullPath,
+            dispatch,
+            isCurrentDatabase,
+            scopeKey,
+            setSchemaTreeKey,
+            useMetaProxy,
+        ],
     );
 
     React.useEffect(() => {
@@ -243,7 +254,7 @@ export function SchemaTree(props: SchemaTreeProps) {
             do {
                 const promise = dispatch(
                     schemaApi.endpoints.getSchema.initiate(
-                        {path, database, databaseFullPath, useMetaProxy},
+                        {path, database, databaseFullPath, useMetaProxy, scopeKey},
                         {forceRefetch: true},
                     ),
                 );
@@ -256,8 +267,7 @@ export function SchemaTree(props: SchemaTreeProps) {
                     schemaData = data?.[path];
                     break;
                 }
-                // eslint-disable-next-line no-constant-condition
-            } while (true);
+            } while (isCurrentDatabase());
 
             if (!schemaData) {
                 throw new Error(`No describe data about path ${path}`);
@@ -277,7 +287,7 @@ export function SchemaTree(props: SchemaTreeProps) {
                 meta: {subType: PathSubType, parentIsDocumentTable},
             }));
         },
-        [dispatch, database, databaseFullPath, useMetaProxy],
+        [dispatch, database, databaseFullPath, useMetaProxy, scopeKey, isCurrentDatabase],
     );
     React.useEffect(() => {
         // if the cached path is not in the current tree, show root
@@ -349,9 +359,7 @@ export function SchemaTree(props: SchemaTreeProps) {
             const selectionAtOpen = getCurrentSelection();
             const databaseSignal = databaseController.current?.signal;
             const availableTypes =
-                mode === 'create' && databaseData
-                    ? uiFactory.getCreateTableTypes?.(databaseData)
-                    : undefined;
+                mode === 'create' ? uiFactory.getCreateTableTypes?.(databaseData) : undefined;
             const canCreateDocumentTable = Boolean(
                 connectionId && uiFactory.documentTables?.create,
             );
@@ -472,13 +480,13 @@ export function SchemaTree(props: SchemaTreeProps) {
                 showCompactionDialog: compactionEnabled ? handleOpenCompactionDialog : undefined,
                 hasRunningCompaction: compactionEnabled ? hasRunningCompaction : undefined,
                 isCompactionLoading: isCompactionFetching,
-                schemaData: actionsSchemaData?.schemaData,
+                schemaData: resolvedSchema?.schemaData,
                 schemaDataPath: activeMenu?.path,
                 isSchemaDataLoading: isActionsDataFetching,
                 isSchemaDataError: isActionsDataError,
                 documentTablePath,
-                mayHaveDocumentTables:
-                    Boolean(uiFactory.documentTables) && mayHaveDocumentTables !== false,
+                showDocumentTableSqlActions,
+                mayHaveDocumentTables: canHaveDocumentTables,
                 showDeleteDocumentTableDialog:
                     documentTablePath &&
                     !isActionsDataError &&
@@ -504,7 +512,8 @@ export function SchemaTree(props: SchemaTreeProps) {
         handleOpenDeleteDocumentTableDialog,
         activeMenu,
         documentTablePath,
-        mayHaveDocumentTables,
+        showDocumentTableSqlActions,
+        canHaveDocumentTables,
         clusterMonitoring,
         dispatch,
         onActivePathUpdate,
@@ -516,7 +525,7 @@ export function SchemaTree(props: SchemaTreeProps) {
         input,
         isDirty,
         isMultiTabEnabled,
-        actionsSchemaData,
+        resolvedSchema,
         isActionsDataFetching,
         isActionsDataError,
         isV2NavigationEnabled,
@@ -545,7 +554,7 @@ export function SchemaTree(props: SchemaTreeProps) {
                 onSuccess={handleSuccessSubmit}
             />
             <NavigationTree<DropdownItem, TreeNodeMeta>
-                key={schemaTreeKey}
+                key={JSON.stringify([scopeKey, schemaTreeKey])}
                 rootState={{
                     path: databaseFullPath,
                     name: rootName,
