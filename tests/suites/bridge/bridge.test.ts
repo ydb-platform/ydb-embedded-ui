@@ -245,19 +245,32 @@ test.describe('Bridge mode - Storage groups', () => {
     for (const {scenario, version, viewerAllowed, sortable} of [
         {scenario: 'v19 with Viewer access', version: 19, viewerAllowed: true, sortable: true},
         {scenario: 'v18 with Viewer access', version: 18, viewerAllowed: true, sortable: false},
-        {scenario: 'v19 without Viewer access', version: 19, viewerAllowed: false, sortable: false},
+        {
+            scenario: 'v19 with database-only access',
+            version: 19,
+            viewerAllowed: false,
+            sortable: true,
+        },
     ]) {
-        test(`limits Mode sorting to supported groups handlers and Viewer access: ${scenario}`, async ({
-            page,
-        }) => {
+        test(`limits Mode sorting to supported groups handlers: ${scenario}`, async ({page}) => {
             const groupId = '2181038080';
             const poolName = 'bridge-sort-test-pool';
-            await mockCapabilities(page, true, {'/storage/groups': version});
+            const database = viewerAllowed ? undefined : '/local';
+            await page.route(/\/viewer\/capabilities(?:\?|$)/, (route) =>
+                route.fulfill({
+                    json: {
+                        Database: '/local',
+                        Settings: {Cluster: {BridgeModeEnabled: true}},
+                        Capabilities: {'/viewer/cluster': 5, '/storage/groups': version},
+                    },
+                }),
+            );
             await page.route('**/viewer/json/whoami*', (route) =>
                 route.fulfill({
                     json: {
                         UserSID: 'bridge-sort-test',
-                        IsMonitoringAllowed: true,
+                        IsDatabaseAllowed: true,
+                        IsMonitoringAllowed: viewerAllowed,
                         IsViewerAllowed: viewerAllowed,
                     },
                 }),
@@ -265,11 +278,18 @@ test.describe('Bridge mode - Storage groups', () => {
             await mockStorageGroup(page, {GroupId: groupId, PoolName: poolName, BridgeMode: true});
 
             const storage = new StoragePage(page);
-            await storage.goto({type: 'groups', visible: 'all'});
-            const controls = new ClusterStorageTable(page).getControls();
-            await controls.openColumnSetup();
-            await controls.setColumnChecked('BridgeMode');
-            await controls.closeColumnSetup();
+            if (database) {
+                await new PageModel(page, 'database').goto({
+                    database,
+                    schema: database,
+                    databasePage: 'database',
+                    diagnosticsTab: 'storage',
+                    type: 'groups',
+                    visible: 'all',
+                });
+            } else {
+                await storage.goto({type: 'groups', visible: 'all'});
+            }
             await expect(storage.getGroupRow(groupId)).toBeVisible();
 
             const modeHeader = storage.table.getByRole('columnheader', {name: 'Mode', exact: true});
@@ -281,7 +301,11 @@ test.describe('Bridge mode - Storage groups', () => {
             const waitForGroupsRequest = (parameter: string) =>
                 page.waitForRequest((request) => {
                     const {pathname, searchParams} = new URL(request.url());
-                    return pathname.endsWith('/storage/groups') && searchParams.has(parameter);
+                    return (
+                        pathname.endsWith('/storage/groups') &&
+                        searchParams.get('database') === (database ?? null) &&
+                        searchParams.has(parameter)
+                    );
                 });
 
             if (sortable) {
@@ -295,7 +319,7 @@ test.describe('Bridge mode - Storage groups', () => {
             } else {
                 await modeLabel.click();
                 const filteredRequest = waitForGroupsRequest('filter');
-                await controls.search(poolName);
+                await new ClusterStorageTable(page).getControls().search(poolName);
                 expect(new URL((await filteredRequest).url()).searchParams.has('sort')).toBe(false);
             }
         });

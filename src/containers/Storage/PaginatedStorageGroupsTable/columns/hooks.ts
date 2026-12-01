@@ -48,10 +48,7 @@ export function useStorageGroupsSelectedColumns({
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
     const bridgeModeEnabled = usePageBridgeModeEnabled();
     const handlerHasBridgeModeSorting = useStorageGroupsHandlerHasBridgeModeSorting();
-    const bridgeModeSortingAvailable =
-        bridgeModeEnabled &&
-        handlerHasBridgeModeSorting &&
-        Boolean(isViewerUser ?? isUserAllowedToMakeChanges);
+    const bridgeModeSortingAvailable = bridgeModeEnabled && handlerHasBridgeModeSorting;
     const handlerHasBridgeMode = useStorageGroupsHandlerHasBridgeMode();
     const handlerHasBridgeSyncStatus = useStorageGroupsHandlerHasBridgeSyncStatus();
     const isStorageExpertMode = useIsStorageExpertMode();
