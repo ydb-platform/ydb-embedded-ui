@@ -9,6 +9,7 @@ import {tenantPageSchema} from '../../../store/reducers/tenant/types';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
 import {EPathSubType, EPathType} from '../../../types/api/schema';
 import type {ETenantType} from '../../../types/api/tenant';
+import {uiFactory} from '../../../uiFactory/uiFactory';
 import type {TenantQuery} from '../TenantPages';
 import {TenantTabsGroups} from '../TenantPages';
 import {
@@ -29,7 +30,10 @@ export type Page = {
     id: TenantDiagnosticsTab;
     title: string;
     badge?: Badge;
+    tabItem?: React.ComponentType<DiagnosticsTabItemProps>;
 };
+
+export type DiagnosticsTabItemProps = Pick<Page, 'id' | 'title' | 'badge'> & {linkPath: string};
 
 export type DatabasePagesDisplay = 'all' | 'database' | 'diagnostics';
 
@@ -83,6 +87,9 @@ const backups = {
 const replications = {
     id: TENANT_DIAGNOSTICS_TABS_IDS.replications,
     title: i18n('title_replications'),
+    get tabItem() {
+        return uiFactory.replicationsTabItem;
+    },
 };
 
 const nodes = {

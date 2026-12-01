@@ -2,10 +2,8 @@ import {Label, Tab, TabList, TabProvider} from '@gravity-ui/uikit';
 
 import {AutoRefreshControl} from '../../../../components/AutoRefreshControl/AutoRefreshControl';
 import {InternalLink} from '../../../../components/InternalLink';
-import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../../store/reducers/tenant/constants';
-import {uiFactory} from '../../../../uiFactory/uiFactory';
 import {cn} from '../../../../utils/cn';
-import type {Page} from '../DiagnosticsPages';
+import type {DiagnosticsTabItemProps, Page} from '../DiagnosticsPages';
 import {useDiagnosticsPageLinkGetter} from '../DiagnosticsPages';
 
 import './DiagnosticsTabs.scss';
@@ -25,19 +23,15 @@ export function DiagnosticsTabs({activeTab, tabs}: DiagnosticsTabsProps) {
             <div className={b('tabs')}>
                 <TabProvider value={activeTab?.id}>
                     <TabList size="l">
-                        {tabs.map((page) => {
-                            const TabItem =
-                                page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications
-                                    ? (uiFactory.replicationsTabItem ?? DiagnosticsTabItem)
-                                    : DiagnosticsTabItem;
-                            return (
-                                <TabItem
-                                    key={page.id}
-                                    {...page}
-                                    linkPath={getDiagnosticsPageLink(page.id)}
-                                />
-                            );
-                        })}
+                        {tabs.map(({id, title, badge, tabItem: TabItem = DiagnosticsTabItem}) => (
+                            <TabItem
+                                key={id}
+                                id={id}
+                                title={title}
+                                linkPath={getDiagnosticsPageLink(id)}
+                                badge={badge}
+                            />
+                        ))}
                     </TabList>
                 </TabProvider>
                 <AutoRefreshControl />
@@ -46,9 +40,7 @@ export function DiagnosticsTabs({activeTab, tabs}: DiagnosticsTabsProps) {
     );
 }
 
-export interface DiagnosticsTabItemProps extends Page {
-    linkPath: string;
-}
+export type {DiagnosticsTabItemProps} from '../DiagnosticsPages';
 
 export function DiagnosticsTabItem({id, title, linkPath, badge}: DiagnosticsTabItemProps) {
     return (

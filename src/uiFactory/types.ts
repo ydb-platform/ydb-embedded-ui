@@ -3,8 +3,10 @@ import type React from 'react';
 import type {DrawerWrapper} from '../components/Drawer';
 import type {EmptyStateProps} from '../components/EmptyState';
 import type {YDBDefinitionListItem} from '../components/YDBDefinitionList/YDBDefinitionList';
-import type {Page} from '../containers/Tenant/Diagnostics/DiagnosticsPages';
-import type {DiagnosticsTabItemProps} from '../containers/Tenant/Diagnostics/DiagnosticsTabs/DiagnosticsTabs';
+import type {
+    DiagnosticsTabItemProps,
+    Page,
+} from '../containers/Tenant/Diagnostics/DiagnosticsPages';
 import type {
     CommonIssueCategory,
     GetHealthcheckViewTitles,
