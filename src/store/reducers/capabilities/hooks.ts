@@ -1,6 +1,3 @@
-import {useRouteMatch} from 'react-router-dom';
-
-import routes from '../../../routes';
 import type {
     Capability,
     FeatureSetting,
@@ -253,22 +250,8 @@ export const useBridgeModeEnabled = () => {
     return Boolean(enabled);
 };
 
-export const usePageBridgeModeEnabled = () => {
-    const database = useDatabaseFromQuery();
-    const databasePage = useRouteMatch({path: routes.database, exact: true});
-
-    return useTypedSelector((state) => {
-        const databaseFlag =
-            database && databasePage
-                ? selectDatabaseCapabilities(state, database).data?.Settings?.Database
-                      ?.BridgeModeEnabled
-                : undefined;
-        return Boolean(databaseFlag ?? selectBridgeModeEnabled(state, database));
-    });
-};
-
 export const useNodesBridgePileGroupingAvailable = () => {
-    const bridgeModeEnabled = usePageBridgeModeEnabled();
+    const bridgeModeEnabled = useBridgeModeEnabled();
     const viewerNodesVersion = useGetFeatureVersion('/viewer/nodes');
     return bridgeModeEnabled && viewerNodesVersion >= 18;
 };

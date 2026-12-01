@@ -7,7 +7,7 @@ import {
 } from '../../../../components/nodesColumns/constants';
 import {
     useBlobStorageCapacityMetricsEnabled,
-    usePageBridgeModeEnabled,
+    useBridgeModeEnabled,
 } from '../../../../store/reducers/capabilities/hooks';
 import {VISIBLE_ENTITIES} from '../../../../store/reducers/storage/constants';
 import {
@@ -33,7 +33,7 @@ export function useStorageNodesSelectedColumns({
     viewContext,
     columnsSettings,
 }: GetStorageNodesColumnsParams) {
-    const bridgeModeEnabled = usePageBridgeModeEnabled();
+    const bridgeModeEnabled = useBridgeModeEnabled();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
 
     const skippedColumnIds = React.useMemo(() => {

@@ -8,8 +8,8 @@ import {
 import type {NodesColumnId} from '../../components/nodesColumns/constants';
 import type {NodesColumn} from '../../components/nodesColumns/types';
 import {
+    useBridgeModeEnabled,
     useNodesBridgePileGroupingAvailable,
-    usePageBridgeModeEnabled,
 } from '../../store/reducers/capabilities/hooks';
 import type {NodesGroupByField} from '../../types/api/nodes';
 import {
@@ -58,7 +58,7 @@ export function Nodes({
 
     const columns = useGetNodesColumns({columns: externalColumns, database, columnsSettings});
 
-    const bridgeModeEnabled = usePageBridgeModeEnabled();
+    const bridgeModeEnabled = useBridgeModeEnabled();
     const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
 
     const columnsWithPile = React.useMemo(() => {

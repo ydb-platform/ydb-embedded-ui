@@ -8,7 +8,6 @@ export interface CapabilitiesResponse {
         Features?: Partial<Record<FeatureSetting, boolean>>;
         Database?: {
             GraphShardExists?: boolean;
-            BridgeModeEnabled?: boolean;
         };
         Cluster?: {
             BridgeModeEnabled?: boolean;

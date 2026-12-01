@@ -1,10 +1,10 @@
 import {
-    usePageBridgeModeEnabled,
+    useBridgeModeEnabled,
     useStorageGroupsHandlerHasBridgeSyncStatus,
 } from '../../../store/reducers/capabilities/hooks';
 
 export function useStorageGroupsBridgeGrouping() {
-    const bridgeModeEnabled = usePageBridgeModeEnabled();
+    const bridgeModeEnabled = useBridgeModeEnabled();
     const handlerHasBridgeSyncStatus = useStorageGroupsHandlerHasBridgeSyncStatus();
     return {
         bridgeModeEnabled,

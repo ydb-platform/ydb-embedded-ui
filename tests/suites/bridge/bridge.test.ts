@@ -359,9 +359,9 @@ test.describe('Bridge mode - Storage groups', () => {
 });
 
 test.describe('Bridge mode - Database nodes', () => {
-    for (const {scenario, databaseFlag, enabled} of [
-        {scenario: 'uses explicit false', databaseFlag: false, enabled: false},
-        {scenario: 'falls back to the cluster flag', databaseFlag: undefined, enabled: true},
+    for (const {scenario, enabled} of [
+        {scenario: 'Bridge cluster with an ordinary database', enabled: true},
+        {scenario: 'ordinary cluster', enabled: false},
     ]) {
         test(`Bridge pile in both node views: ${scenario}`, async ({page}) => {
             const database = '/local';
@@ -369,8 +369,8 @@ test.describe('Bridge mode - Database nodes', () => {
                 route.fulfill({
                     json: {
                         Settings: {
-                            Database: {BridgeModeEnabled: databaseFlag},
-                            Cluster: {BridgeModeEnabled: true},
+                            Database: {BridgeModeEnabled: false},
+                            Cluster: {BridgeModeEnabled: enabled},
                         },
                         Capabilities: {'/viewer/nodes': 18},
                     },
@@ -442,9 +442,9 @@ test.describe('Bridge mode - Database nodes', () => {
 });
 
 test.describe('Bridge mode - Database storage groups', () => {
-    for (const {scenario, databaseFlag, enabled} of [
-        {scenario: 'uses explicit false', databaseFlag: false, enabled: false},
-        {scenario: 'falls back to the cluster flag', databaseFlag: undefined, enabled: true},
+    for (const {scenario, enabled} of [
+        {scenario: 'Bridge cluster with an ordinary database', enabled: true},
+        {scenario: 'ordinary cluster', enabled: false},
     ]) {
         test(`Bridge columns and grouping: ${scenario}`, async ({page}) => {
             const database = '/local';
@@ -463,8 +463,8 @@ test.describe('Bridge mode - Database storage groups', () => {
                 route.fulfill({
                     json: {
                         Settings: {
-                            Database: {BridgeModeEnabled: databaseFlag},
-                            Cluster: {BridgeModeEnabled: true},
+                            Database: {BridgeModeEnabled: false},
+                            Cluster: {BridgeModeEnabled: enabled},
                         },
                         Capabilities: {'/storage/groups': 19},
                     },
@@ -475,7 +475,7 @@ test.describe('Bridge mode - Database storage groups', () => {
                 const {searchParams} = new URL(route.request().url());
                 const data = searchParams.has('group')
                     ? {StorageGroupGroups: [{GroupName: 'r1', GroupCount: '1'}]}
-                    : {StorageGroups: [{GroupId: '123', PileName: 'r1', BridgeMode: enabled}]};
+                    : {StorageGroups: [{GroupId: '123', PileName: 'r1', BridgeMode: false}]};
                 return route.fulfill({json: {...data, FoundGroups: 1, TotalGroups: 1}});
             });
 
