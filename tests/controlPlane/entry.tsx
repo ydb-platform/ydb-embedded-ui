@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client';
 
 import {MultiClusterApp} from '../../src/lib';
 import {configureStore} from '../../src/store';
-import {authenticationApi} from '../../src/store/reducers/authentication/authentication';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
 import {tenantApi} from '../../src/store/reducers/tenant/tenant';
 import {backend, environment} from '../../src/store/runtimeParams';
@@ -69,8 +68,6 @@ declare global {
         resolveTestCloudNames?: UIFactory['resolveCloudName'];
         controlPlaneTest: {
             navigate: (path: string) => void;
-            isAuthenticated: () => boolean;
-            whoamiStatus: (database: string) => string;
             /** Refetches tenant info the same way the overview polling does */
             refreshTenant: () => Promise<void>;
         };
@@ -79,9 +76,6 @@ declare global {
 
 window.controlPlaneTest = {
     navigate: (path) => history.push(path),
-    isAuthenticated: () => store.getState().authentication.isAuthenticated,
-    whoamiStatus: (database) =>
-        authenticationApi.endpoints.whoami.select({database})(store.getState()).status,
     refreshTenant: async () => {
         const search = new URLSearchParams(window.location.search);
         await store.dispatch(

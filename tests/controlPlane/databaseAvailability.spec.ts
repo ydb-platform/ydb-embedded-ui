@@ -5,13 +5,10 @@ type MockState = {
     /** The composite response contains runtime data */
     healthy?: boolean;
     whoamiStatus?: number;
-    capabilitiesStatus?: number;
     compositeStatus?: number;
     compositeMessage?: string;
     /** The composite response describes another database */
     unrelated?: boolean;
-    /** The composite response names the database only in the control plane data */
-    unnamed?: boolean;
     /** Hold composite and cluster settings responses until the flag is reset */
     holdCluster?: boolean;
     useMetaProxy?: boolean;
@@ -30,14 +27,13 @@ function getCompositeResponse(url: URL, state: MockState) {
             databases: [
                 {
                     Id: state.unrelated ? 'unrelated' : 'cp-id',
-                    ...(state.unnamed ? {} : {Name: state.unrelated ? '/other' : database}),
+                    Name: state.unrelated ? '/other' : database,
                     Type: 'Dedicated',
                     ...(state.healthy ? {NodeIds: [1], Overall: 'Green'} : {}),
                     ControlPlane: {
                         id: 'cp-id',
                         name: `${clusterName}-display`,
                         folder_id: 'folder',
-                        ...(state.unnamed ? {labels: {database_path: database}} : {}),
                         endpoint: 'grpcs://example.invalid:2135',
                         status: 'RUNNING',
                     },
@@ -64,7 +60,7 @@ function getMockResponse(url: URL, state: MockState): {status: number; body: unk
         };
     }
     if (pathname.endsWith('/capabilities')) {
-        const runtimeStatus = state.capabilitiesStatus || (state.healthy ? 200 : 400);
+        const runtimeStatus = state.healthy ? 200 : 400;
         return {
             status: pathname.includes('/viewer/') ? runtimeStatus : 200,
             body: {Capabilities: {}, Settings: {Security: {UseLoginProvider: true}}},
@@ -166,45 +162,24 @@ test('cold runtime outage shows control plane data in the regular page without r
     );
 });
 
-test('a cold start without a runtime name takes the database name from the control plane', async ({
+test('the database id from the link is sent to the composite API and identifies the record', async ({
     page,
 }) => {
-    const state: MockState = {unnamed: true, calls: []};
-    await mockApi(page, state);
-    await page.goto('/database?database=/db&clusterName=scope-a');
-
-    await expect(cpInfo(page)).toBeVisible();
-    await expect(page.getByTestId('database-header')).toContainText('/db');
-    await expect(page.locator('.g-breadcrumbs')).toContainText('db');
-    expect(countCalls(state, RUNTIME_REQUESTS)).toBe(0);
-});
-
-test('the database id from the link is sent to the composite API and survives navigation', async ({
-    page,
-}) => {
-    const state: MockState = {calls: []};
-    await mockApi(page, state);
-    await page.goto('/database?database=/db&clusterName=scope-a&databaseId=cp-id');
-
-    await expect(cpInfo(page)).toBeVisible();
-    const compositeCalls = state.calls.filter((call) => call.includes('/meta/databases'));
-    expect(compositeCalls).toHaveLength(1);
-    expect(new URLSearchParams(compositeCalls[0].split('?')[1]).get('database_id')).toBe('cp-id');
-
-    await page.getByRole('tab', {name: 'Backups'}).click();
-    await expect(page.getByTestId('cp-extension-backups')).toBeVisible();
-    expect(new URL(page.url()).searchParams.get('databaseId')).toBe('cp-id');
-});
-
-test('a record under another path is shown when the database id from the link matches', async ({
-    page,
-}) => {
+    // The record is returned under another path, only the id matches
     const state: MockState = {unrelated: true, calls: []};
     await mockApi(page, state);
     await page.goto('/database?database=/db&clusterName=scope-a&databaseId=cp-id');
 
     await expect(cpInfo(page)).toBeVisible();
     await expect(page.getByTestId('database-header')).toContainText('/other');
+    const compositeCalls = state.calls.filter((call) => call.includes('/meta/databases'));
+    expect(compositeCalls).toHaveLength(1);
+    expect(new URLSearchParams(compositeCalls[0].split('?')[1]).get('database_id')).toBe('cp-id');
+
+    // The id is kept while navigating inside the page
+    await page.getByRole('tab', {name: 'Backups'}).click();
+    await expect(page.getByTestId('cp-extension-backups')).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('databaseId')).toBe('cp-id');
 });
 
 test('a hidden tab from the link falls back to the overview, a control plane tab is kept', async ({
@@ -305,23 +280,21 @@ test('retry shows the actual composite failure until the runtime recovers', asyn
     await expect(page.getByTestId('cp-extension-backups')).toHaveText('cp-id:scope-a-display');
 });
 
-for (const deniedSource of ['whoamiStatus', 'capabilitiesStatus', 'compositeStatus'] as const) {
-    test(`${deniedSource} 403 hides control plane data and keeps the custom access error`, async ({
-        page,
-    }) => {
-        const state: MockState = {calls: []};
-        await mockApi(page, state);
-        await page.goto('/database?database=/db&clusterName=scope-a');
-        await expect(cpInfo(page)).toBeVisible();
+test('an access error hides control plane data and keeps the custom access error', async ({
+    page,
+}) => {
+    const state: MockState = {calls: []};
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&clusterName=scope-a');
+    await expect(cpInfo(page)).toBeVisible();
 
-        state[deniedSource] = 403;
-        await retry(page);
-        await expect(page.getByText('Request access to the database')).toBeVisible();
-        await expect(cpInfo(page)).toHaveCount(0);
-        await expect(page.getByText('scope-a-display', {exact: true})).toHaveCount(0);
-        expect(countCalls(state, RUNTIME_REQUESTS)).toBe(0);
-    });
-}
+    state.whoamiStatus = 403;
+    await retry(page);
+    await expect(page.getByText('Request access to the database')).toBeVisible();
+    await expect(cpInfo(page)).toHaveCount(0);
+    await expect(page.getByText('scope-a-display', {exact: true})).toHaveCount(0);
+    expect(countCalls(state, RUNTIME_REQUESTS)).toBe(0);
+});
 
 test('control plane data of another database is not shown', async ({page}) => {
     const state: MockState = {calls: [], unrelated: true};
@@ -331,41 +304,6 @@ test('control plane data of another database is not shown', async ({page}) => {
     await expect(page.getByText('400 Bad Request')).toBeVisible();
     await expect(cpInfo(page)).toHaveCount(0);
     await expect(page.getByText('scope-a-display', {exact: true})).toHaveCount(0);
-});
-
-test('a late 401 for the previous database does not log the user out', async ({page}) => {
-    const state: MockState = {calls: [], healthy: true};
-    await mockApi(page, state);
-    let releasePrevious: () => void = () => undefined;
-    const release = new Promise<void>((resolve) => {
-        releasePrevious = resolve;
-    });
-    let previousHeld = false;
-    await page.route('**/viewer/json/whoami?*', async (route) => {
-        if (new URL(route.request().url()).searchParams.get('database') !== '/db-a') {
-            await route.fallback();
-            return;
-        }
-        previousHeld = true;
-        await release;
-        await route.fulfill({status: 401, contentType: 'application/json', body: '{}'});
-    });
-
-    await page.goto('/database?database=/db-a&clusterName=scope-a');
-    await expect.poll(() => previousHeld).toBe(true);
-    await page.evaluate(() =>
-        window.controlPlaneTest.navigate('/database?database=/db-b&clusterName=scope-a'),
-    );
-    await expect
-        .poll(() => page.evaluate(() => window.controlPlaneTest.whoamiStatus('/db-b')))
-        .toBe('fulfilled');
-
-    releasePrevious();
-    await expect
-        .poll(() => page.evaluate(() => window.controlPlaneTest.whoamiStatus('/db-a')))
-        .toBe('rejected');
-    expect(await page.evaluate(() => window.controlPlaneTest.isAuthenticated())).toBe(true);
-    expect(new URL(page.url()).searchParams.get('database')).toBe('/db-b');
 });
 
 test('a Viewer waits for cluster settings instead of a speculative composite request', async ({

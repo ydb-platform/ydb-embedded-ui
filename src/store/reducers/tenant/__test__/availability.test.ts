@@ -30,29 +30,32 @@ test('the database name falls back to the control plane path, then to its name',
     expect(getTenantName(undefined)).toBeUndefined();
 });
 
-test('a database without a runtime name is matched by the control plane path only', () => {
-    const tenant = {ControlPlane: {id: 'id', name: 'root/db', labels: {database_path: '/Root/db'}}};
-    expect(matchesDatabase(tenant, '/Root/db')).toBe(true);
-    expect(matchesDatabase(tenant, 'root/db')).toBe(false);
-});
+describe('matchesDatabase', () => {
+    const tenant = {
+        Id: 'viewer-id',
+        Name: '/Root/db',
+        ControlPlane: {id: 'cp-id', name: 'display', labels: {database_path: '/cp/path'}},
+    };
 
-test('the database id from the link identifies the record when the path does not', () => {
-    const tenant = {Id: 'viewer-id', Name: '/Root/db', ControlPlane: {id: 'cp-id', name: 'db'}};
-    expect(matchesDatabase(tenant, '/alias', 'cp-id')).toBe(true);
-    expect(matchesDatabase(tenant, '/alias', 'viewer-id')).toBe(true);
-    expect(matchesDatabase(tenant, '/alias', 'other-id')).toBe(false);
-    expect(matchesDatabase(tenant, '/alias', 'db')).toBe(false);
-    // A wrong id does not hide the record found by its path
-    expect(matchesDatabase(tenant, '/Root/db', 'other-id')).toBe(true);
+    test.each([
+        ['the runtime name', '/Root/db', undefined, true],
+        ['the control plane path', '/cp/path', undefined, true],
+        ['the control plane id in place of the path', 'cp-id', undefined, true],
+        ['the runtime id in place of the path', 'viewer-id', undefined, true],
+        ['the control plane id from the link', '/alias', 'cp-id', true],
+        ['the runtime id from the link', '/alias', 'viewer-id', true],
+        ['a path found despite a wrong id', '/Root/db', 'other-id', true],
+        ['the control plane display name', 'display', 'display', false],
+        ['an unknown path and id', '/alias', 'other-id', false],
+    ])('%s', (_name, database, databaseId, expected) => {
+        expect(matchesDatabase(tenant, database, databaseId)).toBe(expected);
+    });
 
-    const tenantData = {...cp, Name: '/Root/db'};
-    expect(getDatabaseAvailability({...ready, database: '/alias', tenantData}).status).toBe(
-        'unavailable',
-    );
-    expect(
-        getDatabaseAvailability({...ready, database: '/alias', databaseId: 'id', tenantData})
-            .status,
-    ).toBe('control-plane');
+    test('the id from the link is enough to show control plane data', () => {
+        const params = {...ready, database: '/alias', tenantData: cp};
+        expect(getDatabaseAvailability(params).status).toBe('unavailable');
+        expect(getDatabaseAvailability({...params, databaseId: 'id'}).status).toBe('control-plane');
+    });
 });
 
 describe('getDatabaseAvailability', () => {
@@ -61,12 +64,6 @@ describe('getDatabaseAvailability', () => {
             status: 'control-plane',
             tenant: cp,
         });
-    });
-
-    test('matches the CP ID when the Viewer ID differs', () => {
-        const tenant = {...cp, Id: 'viewer-id', ControlPlane: {id: 'cp-id'}};
-        expect(matchesDatabase(tenant, 'cp-id')).toBe(true);
-        expect(matchesDatabase(tenant, 'other-id')).toBe(false);
     });
 
     test('never matches the CP display name and requires a CP identity', () => {
