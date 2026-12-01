@@ -1,6 +1,6 @@
 {
   "name": "ydb-embedded-ui",
-  "version": "22.14.0",
+  "version": "22.14.1",
   "files": [
     "dist",
     "src"
