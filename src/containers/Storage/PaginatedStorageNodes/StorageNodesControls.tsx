@@ -6,8 +6,14 @@ import {EntitiesCount} from '../../../components/EntitiesCount/EntitiesCount';
 import {usePaginatedTableState} from '../../../components/PaginatedTable/PaginatedTableContext';
 import {Search} from '../../../components/Search/Search';
 import {UptimeFilter} from '../../../components/UptimeFIlter';
-import {useBlobStorageCapacityMetricsEnabled} from '../../../store/reducers/capabilities/hooks';
-import {STORAGE_NODES_GROUP_BY_OPTIONS} from '../PaginatedStorageNodesTable/columns/constants';
+import {
+    useBlobStorageCapacityMetricsAvailable,
+    useBlobStorageCapacityMetricsEnabled,
+    useNodesBridgePileGroupingAvailable,
+} from '../../../store/reducers/capabilities/hooks';
+import {useIsUserAllowedToMakeChanges} from '../../../utils/hooks/useIsUserAllowedToMakeChanges';
+import {getStorageNodesGroupByOptions} from '../PaginatedStorageNodesTable/columns/constants';
+import {StorageNodesExpertModePanel} from '../StorageExpertModePanel/StorageNodesExpertModePanel';
 import {StorageTypeFilter} from '../StorageTypeFilter/StorageTypeFilter';
 import {StorageVisibleEntitiesFilter} from '../StorageVisibleEntitiesFilter/StorageVisibleEntitiesFilter';
 import i18n from '../i18n';
@@ -45,16 +51,16 @@ export function StorageNodesControls({
     } = useStorageQueryParams();
 
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
 
-    const nodesGroupByOptions = React.useMemo(() => {
-        const skippedValues: string[] = [];
+    const nodesGroupByOptions = React.useMemo(
+        () => getStorageNodesGroupByOptions(blobMetricsEnabled, bridgePileGroupingAvailable),
+        [blobMetricsEnabled, bridgePileGroupingAvailable],
+    );
 
-        if (!blobMetricsEnabled) {
-            skippedValues.push('CapacityAlert');
-        }
-
-        return STORAGE_NODES_GROUP_BY_OPTIONS.filter((opt) => !skippedValues.includes(opt.value));
-    }, [blobMetricsEnabled]);
+    const selectedGroupBy = nodesGroupByOptions.find(
+        ({value}) => value === storageNodesGroupByParam,
+    );
 
     const handleGroupBySelectUpdate = (value: string[]) => {
         handleStorageNodesGroupByParamChange(value[0]);
@@ -93,7 +99,45 @@ export function StorageNodesControls({
                         onUpdate={handleGroupBySelectUpdate}
                         options={nodesGroupByOptions}
                     />
-                </React.Fragment>
+                )}
+                {withGroupBySelect ? null : (
+                    <UptimeFilter value={nodesUptimeFilter} onChange={handleUptimeFilterChange} />
+                )}
+                {withGroupBySelect ? (
+                    <React.Fragment>
+                        <Text variant="body-2">{i18n('controls_group-by-placeholder')}</Text>
+                        <Select
+                            hasClear
+                            placeholder={'-'}
+                            width={150}
+                            defaultValue={selectedGroupBy ? [selectedGroupBy.value] : undefined}
+                            onUpdate={handleGroupBySelectUpdate}
+                            options={nodesGroupByOptions}
+                        />
+                    </React.Fragment>
+                ) : null}
+                <EntitiesCount
+                    label={i18n('nodes')}
+                    loading={entitiesLoading}
+                    total={entitiesCountTotal}
+                    current={entitiesCountCurrent}
+                />
+                {canUseStorageExpertMode ? (
+                    <Button
+                        selected={isStorageExpertMode}
+                        onClick={() => handleStorageExpertModeChange(!isStorageExpertMode)}
+                    >
+                        <Icon data={ChartTreemap} />
+                        {i18n('controls_expert-mode')}
+                    </Button>
+                ) : null}
+                <HideUnavailableNodesSwitch className={b('hide-unavailable')} />
+                {dataIssuesIndicator ? (
+                    <div className={b('data-issues')}>{dataIssuesIndicator}</div>
+                ) : null}
+            </Flex>
+            {canUseStorageExpertMode && isStorageExpertMode ? (
+                <StorageNodesExpertModePanel />
             ) : null}
             <EntitiesCount
                 label={i18n('nodes')}

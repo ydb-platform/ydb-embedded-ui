@@ -1,0 +1,21 @@
+.ydb-database-bridge-sync {
+    width: min(360px, calc(100vw - 64px));
+
+    &__metric-popover {
+        width: min(300px, calc(100vw - 2 * var(--g-spacing-4)));
+    }
+
+    &__metrics {
+        --g-definition-list-item-gap: var(--g-spacing-2);
+
+        .g-definition-list__term-container {
+            flex-basis: max(96px, calc(100% - 140px));
+        }
+
+        .g-definition-list__definition {
+            min-width: 0;
+
+            overflow-wrap: anywhere;
+        }
+    }
+}

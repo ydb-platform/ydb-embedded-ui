@@ -1,3 +1,6 @@
+import type {TenantQuery} from '../../containers/Tenant/TenantPages';
+import {getTenantPath} from '../../routes';
+import {backend as activeBackend} from '../../store';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
 
@@ -16,4 +19,42 @@ export function getTenantBackend(
         nodeId = nodeIds[index].toString();
     }
     return additionalTenantsProps.prepareTenantBackend(nodeId);
+}
+
+export function getTenantLink({
+    tenant,
+    additionalTenantsProps,
+    externalLink,
+    useDatabaseId,
+    isMetaDatabasesAvailable,
+    settings,
+}: {
+    tenant: PreparedTenant;
+    additionalTenantsProps?: AdditionalTenantsProps;
+    externalLink?: boolean;
+    useDatabaseId?: boolean;
+    isMetaDatabasesAvailable?: boolean;
+    settings?: MetaClusterSettings;
+}) {
+    const backend = getTenantBackend(tenant, additionalTenantsProps);
+    const isExternalLink = Boolean(externalLink || backend);
+    const database = getDatabaseNavigationId(tenant, {
+        useDatabaseId,
+        isMetaDatabasesAvailable,
+        settings,
+        backend: backend ?? activeBackend,
+    });
+
+    const getHref = (query: TenantQuery = {}) =>
+        getTenantPath(
+            {...query, clusterName: tenant.Cluster, database, backend},
+            {withBasename: isExternalLink},
+        );
+
+    return {
+        database,
+        isExternalLink,
+        href: getHref(),
+        getHref,
+    };
 }

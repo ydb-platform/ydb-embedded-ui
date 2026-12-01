@@ -4,6 +4,7 @@ import {
     useBlobStorageCapacityMetricsEnabled,
     useBridgeModeEnabled,
     useStorageGroupsHandlerHasBridgeMode,
+    useStorageGroupsHandlerHasBridgeModeSorting,
     useStorageGroupsHandlerHasBridgeSyncStatus,
 } from '../../../../store/reducers/capabilities/hooks';
 import {VISIBLE_ENTITIES} from '../../../../store/reducers/storage/constants';
@@ -35,6 +36,8 @@ export function useStorageGroupsSelectedColumns({
     const isUserAllowedToMakeChanges = useIsUserAllowedToMakeChanges();
     const isViewerUser = useIsViewerUser();
     const bridgeModeEnabled = useBridgeModeEnabled();
+    const handlerHasBridgeModeSorting = useStorageGroupsHandlerHasBridgeModeSorting();
+    const bridgeModeSortingAvailable = bridgeModeEnabled && handlerHasBridgeModeSorting;
     const handlerHasBridgeMode = useStorageGroupsHandlerHasBridgeMode();
     const handlerHasBridgeSyncStatus = useStorageGroupsHandlerHasBridgeSyncStatus();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
@@ -81,10 +84,35 @@ export function useStorageGroupsSelectedColumns({
     }, [bridgeColumns, blobMetricsEnabled, isUserAllowedToMakeChanges, isViewerUser]);
 
     const columns = React.useMemo(() => {
-        const allColumns = getStorageGroupsColumns({viewContext});
+        const allColumns = getStorageGroupsColumns({
+            viewContext,
+            isAllVDisksLayout,
+            isAllPDisksLayout,
+            bridgeModeSortingAvailable,
+        });
 
         return allColumns.filter((column) => !skippedColumnIds.some((id) => id === column.name));
-    }, [viewContext, skippedColumnIds]);
+    }, [
+        bridgeModeSortingAvailable,
+        isAllPDisksLayout,
+        isAllVDisksLayout,
+        skippedColumnIds,
+        viewContext,
+    ]);
+
+    const stickyColumns = React.useMemo(() => {
+        const sticky = [...REQUIRED_STORAGE_GROUPS_COLUMNS];
+
+        if (visibleEntities === VISIBLE_ENTITIES.missing) {
+            sticky.push(STORAGE_GROUPS_COLUMNS_IDS.Degraded);
+        }
+
+        if (visibleEntities === VISIBLE_ENTITIES.space && !blobMetricsEnabled) {
+            sticky.push(STORAGE_GROUPS_COLUMNS_IDS.DiskSpace);
+        }
+
+        return sticky;
+    }, [blobMetricsEnabled, visibleEntities]);
 
     const requiredColumns = React.useMemo(() => {
         const required = [...REQUIRED_STORAGE_GROUPS_COLUMNS];
