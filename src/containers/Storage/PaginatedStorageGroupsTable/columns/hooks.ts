@@ -2,7 +2,7 @@ import React from 'react';
 
 import {
     useBlobStorageCapacityMetricsEnabled,
-    useStorageGroupsBridgeModeEnabled,
+    usePageBridgeModeEnabled,
     useStorageGroupsHandlerHasBridgeMode,
     useStorageGroupsHandlerHasBridgeModeSorting,
     useStorageGroupsHandlerHasBridgeSyncStatus,
@@ -46,7 +46,7 @@ export function useStorageGroupsSelectedColumns({
     const isUserAllowedToMakeChanges = useIsUserAllowedToMakeChanges();
     const isViewerUser = useIsViewerUser();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
-    const bridgeModeEnabled = useStorageGroupsBridgeModeEnabled();
+    const bridgeModeEnabled = usePageBridgeModeEnabled();
     const handlerHasBridgeModeSorting = useStorageGroupsHandlerHasBridgeModeSorting();
     const bridgeModeSortingAvailable =
         bridgeModeEnabled &&

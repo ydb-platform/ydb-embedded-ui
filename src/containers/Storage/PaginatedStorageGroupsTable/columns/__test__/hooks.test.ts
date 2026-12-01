@@ -14,7 +14,7 @@ import {useStorageGroupsSelectedColumns} from '../hooks';
 
 jest.mock('../../../../../store/reducers/capabilities/hooks', () => ({
     useBlobStorageCapacityMetricsEnabled: jest.fn(),
-    useStorageGroupsBridgeModeEnabled: jest.fn(),
+    usePageBridgeModeEnabled: jest.fn(),
     useStorageGroupsHandlerHasBridgeMode: () => false,
     useStorageGroupsHandlerHasBridgeModeSorting: () => false,
     useStorageGroupsHandlerHasBridgeSyncStatus: () => false,
@@ -35,7 +35,7 @@ jest.mock('../../../useStorageQueryParams', () => ({
     useVDisksGroupByParam: jest.fn(),
 }));
 
-const {useBlobStorageCapacityMetricsEnabled, useStorageGroupsBridgeModeEnabled} = jest.requireMock(
+const {useBlobStorageCapacityMetricsEnabled, usePageBridgeModeEnabled} = jest.requireMock(
     '../../../../../store/reducers/capabilities/hooks',
 );
 const {useIsUserAllowedToMakeChanges, useIsViewerUser} = jest.requireMock(
@@ -72,7 +72,7 @@ describe('useStorageGroupsSelectedColumns', () => {
     beforeEach(() => {
         jest.clearAllMocks();
 
-        useStorageGroupsBridgeModeEnabled.mockReturnValue(false);
+        usePageBridgeModeEnabled.mockReturnValue(false);
         useBlobStorageCapacityMetricsEnabled.mockReturnValue(false);
         useIsUserAllowedToMakeChanges.mockReturnValue(true);
         useIsViewerUser.mockReturnValue(true);

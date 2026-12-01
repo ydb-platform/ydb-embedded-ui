@@ -253,7 +253,7 @@ export const useBridgeModeEnabled = () => {
     return Boolean(enabled);
 };
 
-export const useStorageGroupsBridgeModeEnabled = () => {
+export const usePageBridgeModeEnabled = () => {
     const database = useDatabaseFromQuery();
     const databasePage = useRouteMatch({path: routes.database, exact: true});
 
@@ -268,7 +268,7 @@ export const useStorageGroupsBridgeModeEnabled = () => {
 };
 
 export const useNodesBridgePileGroupingAvailable = () => {
-    const bridgeModeEnabled = useBridgeModeEnabled();
+    const bridgeModeEnabled = usePageBridgeModeEnabled();
     const viewerNodesVersion = useGetFeatureVersion('/viewer/nodes');
     return bridgeModeEnabled && viewerNodesVersion >= 18;
 };

@@ -5,14 +5,14 @@ import {useStorageNodesSelectedColumns} from '../hooks';
 
 jest.mock('../../../../../store/reducers/capabilities/hooks', () => ({
     useBlobStorageCapacityMetricsEnabled: jest.fn(),
-    useBridgeModeEnabled: jest.fn(),
+    usePageBridgeModeEnabled: jest.fn(),
 }));
 
 jest.mock('../../../../../utils/hooks/useSetting', () => ({
     useSetting: jest.fn(),
 }));
 
-const {useBlobStorageCapacityMetricsEnabled, useBridgeModeEnabled} = jest.requireMock(
+const {useBlobStorageCapacityMetricsEnabled, usePageBridgeModeEnabled} = jest.requireMock(
     '../../../../../store/reducers/capabilities/hooks',
 );
 const {useSetting} = jest.requireMock('../../../../../utils/hooks/useSetting');
@@ -32,7 +32,7 @@ describe('useStorageNodesSelectedColumns', () => {
     beforeEach(() => {
         jest.clearAllMocks();
 
-        useBridgeModeEnabled.mockReturnValue(false);
+        usePageBridgeModeEnabled.mockReturnValue(false);
         useBlobStorageCapacityMetricsEnabled.mockReturnValue(false);
         useSetting.mockReturnValue([
             [
