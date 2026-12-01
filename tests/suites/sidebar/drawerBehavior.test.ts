@@ -7,6 +7,8 @@ import {TenantPage} from '../tenant/TenantPage';
 import {Diagnostics} from '../tenant/diagnostics/Diagnostics';
 import {setupTopQueriesMock} from '../tenant/diagnostics/mocks';
 import {QueryTabs} from '../tenant/queryEditor/models/QueryEditor';
+import {ObjectSummary} from '../tenant/summary/ObjectSummary';
+import {RowTableAction} from '../tenant/summary/types';
 
 const TEST_DATABASE = database;
 const GRANT_ACCESS_DRAWER_SELECTOR = '.ydb-grant-access';
@@ -217,7 +219,7 @@ async function mockHealthcheckWithIssue(page: Page) {
 }
 
 test.describe('Drawer behavior', () => {
-    test('grant access drawer stays open on opening and inside clicks, closes on outside click', async ({
+    test('grant access drawer stays open on toast dismissal and closes on outside click', async ({
         page,
     }) => {
         const tenantPage = new TenantPage(page);
@@ -229,6 +231,13 @@ test.describe('Drawer behavior', () => {
             diagnosticsTab: 'access',
         });
 
+        const objectSummary = new ObjectSummary(page);
+        await objectSummary.clickActionMenuItem(TEST_DATABASE.slice(1), RowTableAction.CopyPath);
+        const toast = page.locator('[data-toast]').filter({
+            hasText: 'The path is copied to the clipboard',
+        });
+        await expect(toast).toBeVisible();
+
         const diagnostics = new Diagnostics(page);
         await diagnostics.clickGrantAccessButton();
 
@@ -236,6 +245,10 @@ test.describe('Drawer behavior', () => {
         await expect(grantAccessDrawer).toBeVisible();
 
         await grantAccessDrawer.locator('input[name="subjectInput"]').click();
+        await expect(grantAccessDrawer).toBeVisible();
+
+        await toast.getByRole('button', {name: 'Close', exact: true}).click();
+        await expect(toast).toBeHidden();
         await expect(grantAccessDrawer).toBeVisible();
 
         await clickOutsideDrawerInAside(page);

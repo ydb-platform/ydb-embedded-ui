@@ -124,3 +124,4 @@ export enum AclSyntax {
 
 export const BRAND_BUTTON_CLASS = 'brand-button';
 export const YDB_POPOVER_CLASS_NAME = 'ydb-popover';
+export const YDB_TOASTER_CLASS_NAME = 'ydb-toaster';

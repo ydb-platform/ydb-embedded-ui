@@ -5,6 +5,7 @@ import {ActionTooltip, Button, Flex, Drawer as GravityDrawer, Icon, Text} from '
 import {debounce} from 'lodash';
 
 import {cn} from '../../utils/cn';
+import {YDB_TOASTER_CLASS_NAME} from '../../utils/constants';
 import {useSetting} from '../../utils/hooks/useSetting';
 import {CopyLinkButton} from '../CopyLinkButton/CopyLinkButton';
 
@@ -26,6 +27,15 @@ const b = cn('ydb-drawer');
 type DrawerEvent = MouseEvent & {
     _capturedInsideDrawer?: boolean;
 };
+
+function isToasterClick(event: MouseEvent) {
+    return event
+        .composedPath()
+        .some(
+            (target) =>
+                target instanceof Element && target.classList.contains(YDB_TOASTER_CLASS_NAME),
+        );
+}
 
 interface DrawerPaneContentWrapperProps {
     isVisible: boolean;
@@ -104,6 +114,7 @@ const DrawerPaneContentWrapper = ({
             if (
                 event._capturedInsideDrawer ||
                 !event.isTrusted ||
+                isToasterClick(event) ||
                 isClickInRightInset(event, itemContainerRef?.current ?? null, rightInset)
             ) {
                 return;
