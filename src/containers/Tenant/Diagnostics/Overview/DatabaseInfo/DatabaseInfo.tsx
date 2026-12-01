@@ -3,6 +3,7 @@ import React from 'react';
 import {Alert, Card, Flex, Text} from '@gravity-ui/uikit';
 
 import {SegmentedProgress} from '../../../../../components/SegmentedProgress/SegmentedProgress';
+import {selectMetaCapabilities} from '../../../../../store/reducers/capabilities/capabilities';
 import {selectNodesMap} from '../../../../../store/reducers/nodesList';
 import {useTenantBaseInfo} from '../../../../../store/reducers/tenant/tenant';
 import type {TEvDescribeSchemeResult} from '../../../../../types/api/schema';
@@ -29,6 +30,9 @@ export function DatabaseInfo({data, path, database}: DBInfoProps) {
     const nodes = useTypedSelector((state) => selectNodesMap(state, database));
     const datacenters = React.useMemo(() => countDatacenterNodes(nodes?.values() ?? []), [nodes]);
     const {databaseData} = useTenantBaseInfo(database);
+    const metaCapabilities = useTypedSelector(
+        (state) => selectMetaCapabilities(state).data?.Capabilities,
+    );
     const additionalItems = React.useMemo(
         () => [
             ...(databaseData && databaseData.Type !== 'Serverless'
@@ -39,9 +43,9 @@ export function DatabaseInfo({data, path, database}: DBInfoProps) {
                       },
                   ]
                 : []),
-            ...(prepareAdditionalDatabaseInfoItems(databaseData) ?? []),
+            ...(prepareAdditionalDatabaseInfoItems(databaseData, metaCapabilities) ?? []),
         ],
-        [databaseData, datacenters],
+        [databaseData, datacenters, metaCapabilities],
     );
 
     const {PathsInside, PathsLimit, ShardsInside, ShardsLimit} =

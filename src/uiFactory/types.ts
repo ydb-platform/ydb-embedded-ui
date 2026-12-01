@@ -228,6 +228,8 @@ export type HandleDeleteDB = (params: {
 
 export type GetAdditionalDatabaseInfoItems = (params: {
     databaseData: PreparedTenant;
+    /** Endpoint versions from Meta, when available. */
+    metaCapabilities?: Readonly<Record<string, number | undefined>>;
 }) => YDBDefinitionListItem[];
 
 export type HandleAddCluster = () => Promise<boolean>;
