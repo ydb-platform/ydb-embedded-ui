@@ -54,11 +54,11 @@ export function useDiagnosticsPages({
     const hasTopicData = useTopicDataAvailable();
     const isViewerUser = useIsViewerUser();
     const userPermissions = useUserPermissions();
-    const guardedDeleteAvailable =
-        useGetMetaFeatureVersion('/meta/stop_and_delete_database_replication') >= 1;
+    const listReplicationsAvailable =
+        useGetMetaFeatureVersion('/meta/list_database_replications') >= 1;
     const {replicationsTab} = uiFactory;
     const hasReplications = Boolean(
-        isDatabase && matchedControlPlaneId && replicationsTab && guardedDeleteAvailable,
+        isDatabase && matchedControlPlaneId && replicationsTab && listReplicationsAvailable,
     );
     const showNewReplicationsBadge = replicationsTab?.showNewBadge;
 

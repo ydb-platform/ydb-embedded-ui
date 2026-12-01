@@ -173,7 +173,7 @@ describe('useDiagnosticsPages', () => {
                     databaseType: 'Serverless',
                 });
                 jest.mocked(useGetMetaFeatureVersion).mockImplementation((feature) =>
-                    feature === '/meta/stop_and_delete_database_replication' ? version : 0,
+                    feature === '/meta/list_database_replications' ? version : 0,
                 );
                 const {result} = renderHook(() =>
                     useDiagnosticsPages({

@@ -42,7 +42,7 @@ async function mockApi(
             '/meta/list_operations': 1,
             '/meta/list_resource_presets': 1,
         }),
-        ...(hasReplicationsCapability && {'/meta/stop_and_delete_database_replication': 1}),
+        ...(hasReplicationsCapability && {'/meta/list_database_replications': 1}),
     };
     await page.addInitScript(
         (enabled) => localStorage.setItem('enableTenantNavigationV2', String(enabled)),
