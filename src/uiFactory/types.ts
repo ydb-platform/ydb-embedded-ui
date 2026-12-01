@@ -109,7 +109,8 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getClusterLinks?: GetClusterLinks;
 
     renderBackups?: RenderDatabaseTab;
-    renderReplications?: RenderDatabaseTab;
+    /** The host supplies a renderer for the current database, or undefined to omit the tab. */
+    replicationsTab?: React.Context<ReplicationsTab | undefined>;
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
@@ -265,6 +266,11 @@ export type RenderDatabaseTab = (props: {
 }) => React.ReactNode;
 
 export type RenderBackups = RenderDatabaseTab;
+
+export interface ReplicationsTab {
+    render: RenderDatabaseTab;
+    badge?: Page['badge'];
+}
 
 export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;

@@ -26,6 +26,7 @@ export interface UseDiagnosticsPagesParams {
     databasePagesDisplay?: DatabasePagesDisplay;
     accessTitle?: string;
     accessBadge?: Page['badge'];
+    replicationsTab?: Pick<Page, 'badge'>;
 }
 
 export function useDiagnosticsPages({
@@ -37,6 +38,7 @@ export function useDiagnosticsPages({
     databasePagesDisplay,
     accessTitle,
     accessBadge,
+    replicationsTab,
 }: UseDiagnosticsPagesParams): Page[] {
     const isDatabase = isDatabaseEntityType(type) || path === databaseFullPath;
 
@@ -60,7 +62,7 @@ export function useDiagnosticsPages({
             hasBackups:
                 typeof uiFactory.renderBackups === 'function' &&
                 Boolean(controlPlane || controlPlaneError),
-            hasReplications: isDatabase && typeof uiFactory.renderReplications === 'function',
+            replicationsTab: isDatabase ? replicationsTab : undefined,
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
             hasMonitoring: canShowTenantMonitoringTab(controlPlane, clusterMonitoring),
@@ -84,6 +86,7 @@ export function useDiagnosticsPages({
         databasePagesDisplay,
         accessTitle,
         accessBadge,
+        replicationsTab,
         userPermissions,
     ]);
 }

@@ -31,28 +31,6 @@ export type Page = {
     badge?: Badge;
 };
 
-type DiagnosticsMenuOptions = Partial<
-    Record<TenantDiagnosticsTab, {visible?: boolean; badge?: Badge}>
->;
-
-/** Menu presentation is independent of which pages can be opened by URL. */
-export const DiagnosticsMenuContext = React.createContext<DiagnosticsMenuOptions | undefined>(
-    undefined,
-);
-
-export function getDiagnosticsMenuPages(pages: Page[], options?: DiagnosticsMenuOptions): Page[] {
-    if (!options) {
-        return pages;
-    }
-    return pages.flatMap((page) => {
-        const item = options[page.id];
-        if (item?.visible === false) {
-            return [];
-        }
-        return item?.badge ? {...page, badge: item.badge} : page;
-    });
-}
-
 export type DatabasePagesDisplay = 'all' | 'database' | 'diagnostics';
 
 interface GetPagesOptions {
@@ -60,7 +38,7 @@ interface GetPagesOptions {
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
-    hasReplications?: boolean;
+    replicationsTab?: Pick<Page, 'badge'>;
     hasConfigs?: boolean;
     hasAccess?: boolean;
     hasMonitoring?: boolean;
@@ -365,7 +343,7 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     if (!options.hasBackups) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.backups);
     }
-    if (!options.hasReplications) {
+    if (!options.replicationsTab) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.replications);
     }
     if (!options.hasConfigs) {
@@ -383,11 +361,22 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
 
     return result
         .filter((p) => !removals.includes(p.id))
-        .map((page) =>
-            page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)
-                ? {...page, title: accessTitle ?? page.title, badge: accessBadge ?? page.badge}
-                : page,
-        );
+        .map((page) => {
+            if (page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)) {
+                return {
+                    ...page,
+                    title: accessTitle ?? page.title,
+                    badge: accessBadge ?? page.badge,
+                };
+            }
+            if (
+                page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications &&
+                options.replicationsTab?.badge
+            ) {
+                return {...page, badge: options.replicationsTab.badge};
+            }
+            return page;
+        });
 }
 
 export const getPagesByType = (

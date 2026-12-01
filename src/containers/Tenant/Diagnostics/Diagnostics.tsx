@@ -10,12 +10,12 @@ import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/consta
 import {setDiagnosticsTab, useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
+import type {ReplicationsTab} from '../../../uiFactory/types';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 import {useScrollPosition, useTypedDispatch, useTypedSelector} from '../../../utils/hooks';
 import i18n from '../i18n';
 import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
 
-import {DiagnosticsMenuContext, getDiagnosticsMenuPages} from './DiagnosticsPages';
 import type {DatabasePagesDisplay} from './DiagnosticsPages';
 import {DiagnosticsTabs} from './DiagnosticsTabs/DiagnosticsTabs';
 import {b} from './shared';
@@ -35,6 +35,8 @@ interface DiagnosticsProps {
     additionalTenantProps?: AdditionalTenantsProps;
 }
 
+const noReplicationsTab = React.createContext<ReplicationsTab | undefined>(undefined);
+
 function Diagnostics({
     path,
     database,
@@ -45,7 +47,7 @@ function Diagnostics({
     additionalTenantProps,
 }: DiagnosticsProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
-    const menuOptions = React.useContext(DiagnosticsMenuContext);
+    const replicationsTab = React.useContext(uiFactory.replicationsTab ?? noReplicationsTab);
     const dispatch = useTypedDispatch();
     const {diagnosticsTab = TENANT_DIAGNOSTICS_TABS_IDS.overview} = useTypedSelector(
         (state) => state.tenant,
@@ -68,6 +70,7 @@ function Diagnostics({
         databasePagesDisplay,
         accessTitle: uiFactory.access?.getTabTitle?.({capabilities}),
         accessBadge: uiFactory.access?.getTabBadge?.({capabilities}),
+        replicationsTab,
     });
 
     const activeTab = React.useMemo(() => {
@@ -93,6 +96,7 @@ function Diagnostics({
             path,
             databaseFullPath,
             additionalTenantProps,
+            renderReplications: replicationsTab?.render,
             scrollContainerRef: containerRef,
         });
     };
@@ -136,10 +140,7 @@ function Diagnostics({
                 </Helmet>
             ) : null}
             {renderDBName()}
-            <DiagnosticsTabs
-                activeTab={activeTab}
-                tabs={getDiagnosticsMenuPages(pages, menuOptions)}
-            />
+            <DiagnosticsTabs activeTab={activeTab} tabs={pages} />
             <DrawerContextProvider>
                 <div className={b('page-wrapper')} ref={containerRef}>
                     {renderTabContent()}

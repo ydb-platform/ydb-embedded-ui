@@ -5,7 +5,6 @@ export {
     ErrorBoundaryFallback,
 } from './components/ErrorBoundary/ErrorBoundary';
 export {AsideNavigation} from './containers/AsideNavigation/AsideNavigation';
-export {DiagnosticsMenuContext} from './containers/Tenant/Diagnostics/DiagnosticsPages';
 export {useOpenExternalQueryInEditor} from './containers/Tenant/Query/hooks/useOpenExternalQueryInEditor';
 export {getQueryTextTabTitle} from './containers/Tenant/Query/utils/queryTabTitles';
 export {useDrawerContext} from './components/Drawer';

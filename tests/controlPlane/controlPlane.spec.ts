@@ -87,11 +87,12 @@ for (const navigationV2 of [false, true]) {
         const path = `/database?database=/db&clusterName=scope-a&databasePage=${databasePage}`;
         const link = page.locator('a[data-tab="replications"]');
 
-        await page.goto(path);
+        await page.goto(path + '&diagnosticsTab=replications');
         await expect(
             page.getByRole('tab', {name: navigationV2 ? 'Overview' : 'Info', selected: true}),
         ).toBeVisible();
         await expect(link).toHaveCount(0);
+        await expect(page.getByText('Replications for /db', {exact: true})).toHaveCount(0);
 
         await page.goto(path + '&replicationsFixture');
         await link.click();

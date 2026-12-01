@@ -1,9 +1,11 @@
+import React from 'react';
+
 import {Link} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
 import {MultiClusterApp} from '../../src/lib';
 import {configureStore} from '../../src/store';
-import type {UIFactory} from '../../src/uiFactory/types';
+import type {ReplicationsTab, UIFactory} from '../../src/uiFactory/types';
 import {configureUIFactory} from '../../src/uiFactory/uiFactory';
 
 import '../../src/styles/index.scss';
@@ -17,8 +19,10 @@ configureUIFactory({
         ? window.resolveTestCloudNames
         : undefined,
     emMetaAvailable: true,
-    renderReplications: databasesFixture.has('replicationsFixture')
-        ? ({database}) => `Replications for ${database}`
+    replicationsTab: databasesFixture.has('replicationsFixture')
+        ? React.createContext<ReplicationsTab | undefined>({
+              render: ({database}) => `Replications for ${database}`,
+          })
         : undefined,
     resolveUser: databasesFixture.has('resolveUsers')
         ? ({userId}) => <Link href={`/accounts/${userId}`}>user@example.test</Link>

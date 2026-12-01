@@ -1,7 +1,7 @@
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../../store/reducers/tenant/constants';
 import {EPathType} from '../../../../types/api/schema';
 import type {Page} from '../DiagnosticsPages';
-import {getDiagnosticsMenuPages, getPagesByType} from '../DiagnosticsPages';
+import {getPagesByType} from '../DiagnosticsPages';
 
 const BASE_OPTIONS = {
     hasTopicData: true,
@@ -12,24 +12,22 @@ const BASE_OPTIONS = {
 };
 
 describe('DiagnosticsPages', () => {
-    test('applies menu visibility and badges without changing the routable pages', () => {
-        const pages: Page[] = [
-            {id: 'backups', title: 'Backups'},
-            {id: 'replications', title: 'Replications'},
-        ];
-        const badge = {text: 'New', size: 'xs', theme: 'info'} as const;
-        expect(getDiagnosticsMenuPages(pages, {replications: {visible: false}})).toEqual([
-            pages[0],
-        ]);
-        expect(getDiagnosticsMenuPages(pages, {replications: {badge}})).toEqual([
-            pages[0],
-            {...pages[1], badge},
-        ]);
-        expect(getDiagnosticsMenuPages(pages)).toEqual([
-            {id: 'backups', title: 'Backups'},
-            {id: 'replications', title: 'Replications'},
-        ]);
-    });
+    test.each(['all', 'database'] as const)(
+        'includes Replications in the routable %s pages only when supplied by the host',
+        (databasePagesDisplay) => {
+            const options = {...BASE_OPTIONS, isDatabase: true, databasePagesDisplay};
+            const id = TENANT_DIAGNOSTICS_TABS_IDS.replications;
+            const badge = {text: 'New', size: 'xs', theme: 'info'} as const;
+            expect(
+                getPagesByType(undefined, undefined, options).find((page) => page.id === id),
+            ).toBeUndefined();
+            expect(
+                getPagesByType(undefined, undefined, {...options, replicationsTab: {badge}}).find(
+                    (page) => page.id === id,
+                ),
+            ).toEqual({id, title: 'Replications', badge});
+        },
+    );
 
     test('customizes the access title and badge while preserving the default tab', () => {
         const getAccessPage = (accessTitle?: string, accessBadge?: Page['badge']) =>
