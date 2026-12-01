@@ -165,7 +165,7 @@ export function useTenantBaseInfo(
         name: Name,
         id: Id,
         databaseType: Type,
-        isLoading: isFetching && !currentData,
+        isLoading: isFetching && !currentData && !error,
         isError,
         error,
     };

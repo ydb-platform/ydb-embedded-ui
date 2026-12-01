@@ -13,6 +13,13 @@ interface MockOptions {
     nextPageError?: {active: boolean};
 }
 
+function isReplicationsTableDescription(url: URL) {
+    return (
+        url.pathname.includes('/describe') &&
+        ['path', 'schema_path'].some((param) => url.searchParams.get(param) === '/db/table')
+    );
+}
+
 async function mockApi(
     page: Page,
     {
@@ -79,7 +86,13 @@ async function mockApi(
                 clusters: [{name: url.searchParams.get('name'), settings: {use_meta_proxy: true}}],
             };
         } else if (pathname.includes('/describe')) {
-            body = {PathDescription: {Self: {PathType: 'Dir', Name: 'db'}}};
+            body = {
+                PathDescription: {
+                    Self: isReplicationsTableDescription(url)
+                        ? {PathType: 'Table', Name: 'table'}
+                        : {PathType: 'Dir', Name: 'db'},
+                },
+            };
         }
         await route.fulfill({
             status: 200,
@@ -122,6 +135,46 @@ test.describe('Replications', () => {
         );
     });
 
+    test('a V2 Replications link copied after viewing a table opens the database root in V1', async ({
+        page,
+        context,
+    }) => {
+        await mockApi(page, {hasReplicationsCapability: true});
+        const [tableDescription] = await Promise.all([
+            page.waitForResponse((response) =>
+                isReplicationsTableDescription(new URL(response.url())),
+            ),
+            page.goto(
+                '/database?database=/db&schema=/db/table&clusterName=scope-a&databasePage=diagnostics&diagnosticsTab=overview&marker=keep',
+            ),
+        ]);
+        expect(await tableDescription.json()).toMatchObject({
+            PathDescription: {Self: {PathType: 'Table', Name: 'table'}},
+        });
+        await page.getByRole('tab', {name: 'Info', selected: true}).waitFor();
+        await page.getByRole('link', {name: 'Database', exact: true}).click();
+        const replications = page.getByRole('link', {name: 'Replications', exact: true});
+        await replications.click();
+        await expect(page.getByTestId('replications-panel')).toHaveText('/db');
+        const href = await replications.evaluate((link: HTMLAnchorElement) => link.href);
+        expect(new URL(href).searchParams.get('schema')).toBe('/db/table');
+
+        const receiver = await context.newPage();
+        await mockApi(receiver, {navigationV2: false, hasReplicationsCapability: true});
+        await receiver.goto(href);
+        await expect(receiver).toHaveURL(
+            (url) =>
+                url.searchParams.get('databasePage') === 'diagnostics' &&
+                url.searchParams.get('diagnosticsTab') === 'replications' &&
+                url.searchParams.get('database') === '/db' &&
+                url.searchParams.get('clusterName') === 'scope-a' &&
+                url.searchParams.get('marker') === 'keep' &&
+                !url.searchParams.has('schema'),
+        );
+        await expect(receiver.getByRole('radio', {name: 'Diagnostics', exact: true})).toBeChecked();
+        await expect(receiver.getByTestId('replications-panel')).toHaveText('/db');
+    });
+
     for (const navigationV2 of [false, true]) {
         const layout = navigationV2 ? 'V2' : 'V1';
         const pageId = navigationV2 ? 'database' : 'diagnostics';
@@ -151,10 +204,20 @@ test.describe('Replications', () => {
                     url.searchParams.get('clusterName') === 'scope-a' &&
                     url.searchParams.get('diagnosticsTab') === 'replications' &&
                     url.searchParams.get('marker') === 'keep' &&
-                    (navigationV2 || url.searchParams.get('databasePage') === 'database'),
+                    url.searchParams.get('databasePage') ===
+                        (navigationV2 ? 'diagnostics' : 'database'),
             );
 
-            if (!navigationV2) {
+            if (navigationV2) {
+                await expect(
+                    receiver.getByRole('radio', {name: 'Diagnostics', exact: true}),
+                ).toBeChecked();
+                await receiver.getByRole('radio', {name: 'Query', exact: true}).click();
+                await expect(receiver).toHaveURL(
+                    (url) => url.searchParams.get('databasePage') === 'query',
+                );
+                await expect(receiver.locator('.ydb-query')).toBeVisible();
+            } else {
                 const diagnostics = receiver.getByRole('link', {name: 'Diagnostics', exact: true});
                 await expect(diagnostics).toHaveAttribute('href', /diagnosticsTab=overview/);
                 await diagnostics.click();

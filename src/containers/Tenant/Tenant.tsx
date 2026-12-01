@@ -97,14 +97,21 @@ export function Tenant({additionalTenantProps}: TenantProps) {
 
     const search = new URLSearchParams(location.search);
     const tab = search.get('diagnosticsTab');
-    if (
+    const openV2LinkInV1 = !isV2Enabled && tenantPage === TENANT_PAGES_IDS.database;
+    const openRootV1LinkInV2 =
         isV2Enabled &&
         tenantPage === TENANT_PAGES_IDS.diagnostics &&
+        (!schema || schema === database || schema === databaseName);
+    if (
         tab === TENANT_DIAGNOSTICS_TABS_IDS.replications &&
-        (!schema || schema === database || schema === databaseName)
+        (openV2LinkInV1 || openRootV1LinkInV2)
     ) {
         search.set(TENANT_PAGE, getTenantPageForDiagnosticsTab(tab, isV2Enabled));
         search.delete(LEGACY_TENANT_PAGE);
+        if (openV2LinkInV1) {
+            // The V2 Database page can retain the previously selected schema object.
+            search.delete('schema');
+        }
         return <Redirect to={{...location, search: search.toString()}} />;
     }
 
