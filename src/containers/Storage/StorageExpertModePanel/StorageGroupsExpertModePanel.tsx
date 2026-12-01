@@ -13,18 +13,19 @@ interface StorageGroupsExpertModePanelProps {
 
 function getVDiskOptions(): ExpertModeOption<VDisksGroupByValue>[] {
     return [
+        {value: VDisksGroupBy.All, content: i18n('value_all')},
         {value: VDisksGroupBy.State, content: i18n('value_state')},
         {value: VDisksGroupBy.Space, content: i18n('value_space')},
         {value: VDisksGroupBy.FrontQueues, content: i18n('value_front-queues')},
         {value: VDisksGroupBy.Compaction, content: i18n('value_compaction')},
         {value: VDisksGroupBy.DriveType, content: i18n('value_drive-type')},
         {value: VDisksGroupBy.Datacenter, content: i18n('value_datacenter')},
-        {value: VDisksGroupBy.All, content: i18n('value_all')},
     ];
 }
 
 function getPDiskOptions(): ExpertModeOption<PDisksGroupByValue>[] {
     return [
+        {value: PDisksGroupBy.All, content: i18n('value_pdisks-all')},
         {value: PDisksGroupBy.State, content: i18n('value_pdisks-state')},
         {value: PDisksGroupBy.Space, content: i18n('value_pdisks-space')},
         {value: PDisksGroupBy.Drive, content: i18n('value_pdisks-drive')},
@@ -33,7 +34,6 @@ function getPDiskOptions(): ExpertModeOption<PDisksGroupByValue>[] {
         {value: PDisksGroupBy.Device, content: i18n('value_pdisks-device')},
         {value: PDisksGroupBy.DriveType, content: i18n('value_drive-type')},
         {value: PDisksGroupBy.Datacenter, content: i18n('value_datacenter')},
-        {value: PDisksGroupBy.All, content: i18n('value_pdisks-all')},
     ];
 }
 

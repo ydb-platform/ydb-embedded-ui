@@ -12,16 +12,18 @@ import {
 } from '@gravity-ui/uikit';
 import type {TableColumnConfig} from '@gravity-ui/uikit';
 
+import {BridgeSyncStatusLabel} from '../../../components/BridgeSyncStatusLabel';
 import {CellWithPopover} from '../../../components/CellWithPopover/CellWithPopover';
 import {InternalLink} from '../../../components/InternalLink';
 import {useStorageGroupPath} from '../../../routes';
+import {useStorageGroupsHandlerHasBridgeSyncDetails} from '../../../store/reducers/capabilities/hooks';
 import type {PreparedStorageGroup} from '../../../store/reducers/storage/types';
 import type {TBridgeGroupLink} from '../../../types/api/storage';
 import {cn} from '../../../utils/cn';
 import {EMPTY_DATA_PLACEHOLDER} from '../../../utils/constants';
 import {formatDateTime} from '../../../utils/dataFormatters/dataFormatters';
 import {formatMetricBytes} from '../../../utils/storageMetrics';
-import {parseUsToMs} from '../../../utils/timeParsers';
+import {formatDurationToShortTimeFormat, parseUsToMs} from '../../../utils/timeParsers';
 import {parseOptionalNonNegativeNumber} from '../../../utils/utils';
 
 import i18n from './i18n';
@@ -30,6 +32,8 @@ import './StorageGroupSyncDetails.scss';
 
 const b = cn('ydb-storage-group-sync-details');
 
+const metricPopoverProps = {className: b('metric-popover')};
+
 export function StorageGroupSyncDetails({
     group,
     layout = 'popover',
@@ -37,9 +41,11 @@ export function StorageGroupSyncDetails({
     group: PreparedStorageGroup;
     layout?: 'popover' | 'page';
 }) {
+    const metricId = React.useId();
     const isPage = layout === 'page';
     const stage = group.BridgeSyncStage?.trim();
     const getGroupPath = useStorageGroupPath();
+    const bridgeSyncDetailsAvailable = useStorageGroupsHandlerHasBridgeSyncDetails();
     const {BridgeGroups: bridgeGroups, GroupId: groupId} = group;
     const partners = React.useMemo(
         () =>
@@ -50,6 +56,7 @@ export function StorageGroupSyncDetails({
     );
     const remaining = parseOptionalNonNegativeNumber(group.BridgeSyncRemainingBytes);
     const rate = parseOptionalNonNegativeNumber(group.BridgeSyncCopyBytesPerSecond);
+    const secondsLeft = parseOptionalNonNegativeNumber(group.BridgeSyncSecondsLeft);
     const lastProgress = parseUsToMs(
         parseOptionalNonNegativeNumber(group.BridgeSyncLastProgressTimestamp),
         3,
@@ -97,7 +104,6 @@ export function StorageGroupSyncDetails({
                         content={PileName}
                         disabled={!PileName}
                         placement={['top', 'bottom']}
-                        fullWidth
                     >
                         <span tabIndex={PileName ? 0 : undefined}>
                             {PileName || EMPTY_DATA_PLACEHOLDER}
@@ -105,8 +111,24 @@ export function StorageGroupSyncDetails({
                     </CellWithPopover>
                 ),
             },
+            ...(bridgeSyncDetailsAvailable
+                ? [
+                      {
+                          id: 'BridgeSyncStatus',
+                          name: () => (
+                              <Text variant="body-1" color="secondary">
+                                  {i18n('field_sync-status')}
+                              </Text>
+                          ),
+                          className: b('partner-cell', {status: true}),
+                          template: ({BridgeSyncStatus}: TBridgeGroupLink) => (
+                              <BridgeSyncStatusLabel status={BridgeSyncStatus} />
+                          ),
+                      },
+                  ]
+                : []),
         ],
-        [getGroupPath],
+        [bridgeSyncDetailsAvailable, getGroupPath],
     );
 
     return (
@@ -138,16 +160,43 @@ export function StorageGroupSyncDetails({
                     </DefinitionList.Item>
                 )}
                 <DefinitionList.Item
-                    name={i18n('field_remaining')}
-                    note={i18n('context_remaining')}
+                    name={<span id={`${metricId}-remaining`}>{i18n('field_remaining')}</span>}
+                    note={{
+                        'aria-labelledby': `${metricId}-remaining`,
+                        children: i18n('context_remaining'),
+                        popoverProps: metricPopoverProps,
+                    }}
                 >
                     {formatMetricBytes(remaining)}
                 </DefinitionList.Item>
-                <DefinitionList.Item name={i18n('field_rate')}>
+                <DefinitionList.Item
+                    name={<span id={`${metricId}-rate`}>{i18n('field_rate')}</span>}
+                    note={{
+                        'aria-labelledby': `${metricId}-rate`,
+                        children: i18n('context_rate'),
+                        popoverProps: metricPopoverProps,
+                    }}
+                >
                     {rate === undefined
                         ? EMPTY_DATA_PLACEHOLDER
                         : i18n('value_rate', {size: formatMetricBytes(rate)})}
                 </DefinitionList.Item>
+                {bridgeSyncDetailsAvailable && (
+                    <DefinitionList.Item
+                        name={<span id={`${metricId}-eta`}>{i18n('field_eta')}</span>}
+                        note={{
+                            'aria-labelledby': `${metricId}-eta`,
+                            children: i18n('context_eta'),
+                            popoverProps: metricPopoverProps,
+                        }}
+                    >
+                        {secondsLeft === undefined
+                            ? EMPTY_DATA_PLACEHOLDER
+                            : formatDurationToShortTimeFormat(secondsLeft * 1000, 2, {
+                                  compact: true,
+                              })}
+                    </DefinitionList.Item>
+                )}
                 <DefinitionList.Item name={i18n('field_last-progress')}>
                     {formattedLastProgress ? (
                         <Tooltip content={formattedLastProgress}>
@@ -159,7 +208,11 @@ export function StorageGroupSyncDetails({
                 </DefinitionList.Item>
             </DefinitionList>
             {partners.length > 0 && (
-                <Flex direction="column" gap={2} className={b('partners-section')}>
+                <Flex
+                    direction="column"
+                    gap={2}
+                    className={b('partners-section', {'with-status': bridgeSyncDetailsAvailable})}
+                >
                     <Text variant="body-1" className={b('section-title')}>
                         {i18n('title_partners')} <Text color="hint">{partners.length}</Text>
                     </Text>

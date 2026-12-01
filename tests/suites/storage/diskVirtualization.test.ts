@@ -17,7 +17,6 @@ async function openGroups(
 ) {
     await page.setViewportSize(viewport);
     await page.addInitScript((expert) => {
-        localStorage.setItem('enableStorageExpertMode', 'true');
         localStorage.setItem('storageExpertMode', JSON.stringify(expert));
         localStorage.setItem('storageVDisksGroupBy', JSON.stringify('All'));
         localStorage.setItem('storagePDisksGroupBy', JSON.stringify('All'));

@@ -4,6 +4,7 @@ import {
     useBlobStorageCapacityMetricsEnabled,
     useBridgeModeEnabled,
     useStorageGroupsHandlerHasBridgeMode,
+    useStorageGroupsHandlerHasBridgeModeSorting,
     useStorageGroupsHandlerHasBridgeSyncStatus,
 } from '../../../../store/reducers/capabilities/hooks';
 import {VISIBLE_ENTITIES} from '../../../../store/reducers/storage/constants';
@@ -15,6 +16,7 @@ import {
 import {
     mergeColumnsPreservingHiddenPositions,
     useSelectedColumns,
+    useSelectedColumnsReplacement,
 } from '../../../../utils/hooks/useSelectedColumns';
 import {PDisksGroupBy} from '../../StorageExpertModePanel/constants';
 import {
@@ -33,6 +35,7 @@ import {
     STORAGE_GROUPS_COLUMNS_IDS,
     STORAGE_GROUPS_COLUMNS_TITLES,
     STORAGE_GROUPS_LEGACY_CAPACITY_COLUMN_IDS,
+    STORAGE_GROUPS_LEGACY_CAPACITY_COLUMN_REPLACEMENTS,
     STORAGE_GROUPS_SELECTED_COLUMNS_LS_KEY,
     VIEWER_USER_COLUMNS_IDS,
 } from './constants';
@@ -46,6 +49,8 @@ export function useStorageGroupsSelectedColumns({
     const isViewerUser = useIsViewerUser();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
     const bridgeModeEnabled = useBridgeModeEnabled();
+    const handlerHasBridgeModeSorting = useStorageGroupsHandlerHasBridgeModeSorting();
+    const bridgeModeSortingAvailable = bridgeModeEnabled && handlerHasBridgeModeSorting;
     const handlerHasBridgeMode = useStorageGroupsHandlerHasBridgeMode();
     const handlerHasBridgeSyncStatus = useStorageGroupsHandlerHasBridgeSyncStatus();
     const isStorageExpertMode = useIsStorageExpertMode();
@@ -91,10 +96,17 @@ export function useStorageGroupsSelectedColumns({
             viewContext,
             isAllVDisksLayout,
             isAllPDisksLayout,
+            bridgeModeSortingAvailable,
         });
 
         return allColumns.filter((column) => !skippedColumnIds.some((id) => id === column.name));
-    }, [isAllPDisksLayout, isAllVDisksLayout, skippedColumnIds, viewContext]);
+    }, [
+        bridgeModeSortingAvailable,
+        isAllPDisksLayout,
+        isAllVDisksLayout,
+        skippedColumnIds,
+        viewContext,
+    ]);
 
     const stickyColumns = React.useMemo(() => {
         const sticky = [...REQUIRED_STORAGE_GROUPS_COLUMNS];
@@ -127,13 +139,18 @@ export function useStorageGroupsSelectedColumns({
         ];
     }, [bridgeColumns, isStorageExpertMode]);
 
-    const selectedColumns = useSelectedColumns(
+    const savedSelectedColumns = useSelectedColumns(
         columns,
         STORAGE_GROUPS_SELECTED_COLUMNS_LS_KEY,
         STORAGE_GROUPS_COLUMNS_TITLES,
         defaultColumns,
         requiredColumns,
         stickyColumns,
+    );
+    const selectedColumns = useSelectedColumnsReplacement(
+        savedSelectedColumns,
+        STORAGE_GROUPS_LEGACY_CAPACITY_COLUMN_REPLACEMENTS,
+        blobMetricsEnabled,
     );
 
     const shouldUseExpertDisksColumn =

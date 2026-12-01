@@ -11,9 +11,8 @@ import {UptimeFilter} from '../../../components/UptimeFIlter';
 import {
     useBlobStorageCapacityMetricsAvailable,
     useBlobStorageCapacityMetricsEnabled,
+    useNodesBridgePileGroupingAvailable,
 } from '../../../store/reducers/capabilities/hooks';
-import {SETTING_KEYS} from '../../../store/reducers/settings/constants';
-import {useSetting} from '../../../utils/hooks';
 import {useIsUserAllowedToMakeChanges} from '../../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {getStorageNodesGroupByOptions} from '../PaginatedStorageNodesTable/columns/constants';
 import {StorageNodesExpertModePanel} from '../StorageExpertModePanel/StorageNodesExpertModePanel';
@@ -60,16 +59,18 @@ export function StorageNodesControls({
     } = useStorageQueryParams();
 
     const isUserAllowedToMakeChanges = useIsUserAllowedToMakeChanges();
-    const [storageExpertModeSettingEnabled] = useSetting<boolean>(
-        SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE,
-    );
     const isStorageExpertMode = useIsStorageExpertMode();
     const storageExpertModeAvailable = useBlobStorageCapacityMetricsAvailable();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
 
     const nodesGroupByOptions = React.useMemo(
-        () => getStorageNodesGroupByOptions(blobMetricsEnabled),
-        [blobMetricsEnabled],
+        () => getStorageNodesGroupByOptions(blobMetricsEnabled, bridgePileGroupingAvailable),
+        [blobMetricsEnabled, bridgePileGroupingAvailable],
+    );
+
+    const selectedGroupBy = nodesGroupByOptions.find(
+        ({value}) => value === storageNodesGroupByParam,
     );
 
     const handleGroupBySelectUpdate = (value: string[]) => {
@@ -77,9 +78,7 @@ export function StorageNodesControls({
     };
 
     const canUseStorageExpertMode =
-        storageExpertModeAvailable &&
-        storageExpertModeSettingEnabled &&
-        Boolean(isUserAllowedToMakeChanges);
+        storageExpertModeAvailable && Boolean(isUserAllowedToMakeChanges);
     const isExpertModePanelVisible = canUseStorageExpertMode && isStorageExpertMode;
 
     return (
@@ -111,9 +110,7 @@ export function StorageNodesControls({
                             hasClear
                             placeholder={'-'}
                             width={150}
-                            defaultValue={
-                                storageNodesGroupByParam ? [storageNodesGroupByParam] : undefined
-                            }
+                            defaultValue={selectedGroupBy ? [selectedGroupBy.value] : undefined}
                             onUpdate={handleGroupBySelectUpdate}
                             options={nodesGroupByOptions}
                         />

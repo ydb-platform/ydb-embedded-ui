@@ -45,12 +45,14 @@ export function getBridgeSyncStatusPresentation(status?: BridgeSyncStatus) {
 export function BridgeSyncStatusLabel({
     status,
     size = 'xs',
+    width,
     plainTextColor = 'hint',
     withInfo = false,
     interactive = false,
 }: {
     status?: BridgeSyncStatus;
     size?: 'xs' | 's';
+    width?: LabelProps['width'];
     plainTextColor?: 'hint' | 'primary';
     withInfo?: boolean;
     interactive?: boolean;
@@ -59,10 +61,11 @@ export function BridgeSyncStatusLabel({
     if (!presentation) {
         return EMPTY_DATA_PLACEHOLDER;
     }
+    const label = presentation.label();
     if (!presentation.icon) {
         return (
             <Text variant={size === 's' ? 'body-1' : 'inherit'} color={plainTextColor}>
-                {presentation.label()}
+                {label}
             </Text>
         );
     }
@@ -72,10 +75,12 @@ export function BridgeSyncStatusLabel({
             type={withInfo ? 'info' : 'default'}
             interactive={interactive}
             size={size}
+            width={width}
+            title={width ? label : undefined}
             theme={presentation.theme}
             icon={<Icon data={presentation.icon} size={size === 's' ? 14 : 12} />}
         >
-            {presentation.label()}
+            {label}
         </Label>
     );
 }

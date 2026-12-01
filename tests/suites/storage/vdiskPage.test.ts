@@ -41,6 +41,12 @@ async function enableBlobStorageCapacityMetrics(page: Page) {
     });
 }
 
+async function disableBlobStorageCapacityMetrics(page: Page) {
+    await page.addInitScript(() => {
+        localStorage.setItem('blobStorageCapacityMetrics', JSON.stringify(false));
+    });
+}
+
 async function enableStorageNodesCapacityColumns(page: Page) {
     await page.addInitScript(() => {
         localStorage.setItem(
@@ -377,6 +383,7 @@ async function expectVDiskDetailsOrder(page: Page, capacityLabels: string[]) {
 
 test.describe('VDisk page storage details', () => {
     test('shows Rack and PDisk Path with the experiment on and off', async ({page}) => {
+        await disableBlobStorageCapacityMetrics(page);
         await setupVDiskPageMocks(page, {
             withCapacityMetrics: true,
             datacenter: LONG_DATACENTER,
@@ -838,6 +845,7 @@ test.describe('PDisk page storage details', () => {
 
 test.describe('Storage disk popup snapshots', () => {
     test.beforeEach(async ({page}) => {
+        await disableBlobStorageCapacityMetrics(page);
         await enableNewStorageView(page);
         await enableStorageDisksColumn(page);
     });
@@ -1505,6 +1513,8 @@ test.describe('Blob storage capacity metrics integration', () => {
             await enableNewStorageView(page);
             if (scenario.enableSetting) {
                 await enableBlobStorageCapacityMetrics(page);
+            } else {
+                await disableBlobStorageCapacityMetrics(page);
             }
             await setupVDiskPageMocks(page, {
                 capacityVersions: scenario.capacityVersions,
@@ -1819,6 +1829,7 @@ test.describe('Blob storage capacity metrics integration', () => {
     });
 
     test('removes enabled Groups legacy columns and legacy group-by state', async ({page}) => {
+        await disableBlobStorageCapacityMetrics(page);
         await enableStorageGroupsLegacyCapacityColumns(page);
         await setupVDiskPageMocks(page, {withCapacityMetrics: true});
 
@@ -1846,6 +1857,8 @@ test.describe('Blob storage capacity metrics integration', () => {
             await expect(table.getByText(legacyHeader, {exact: true})).toHaveCount(0);
         }
         await expect(table.getByText('VDisk Slot Usage', {exact: true})).toBeVisible();
+        // The selected legacy Disk usage column is replaced with PDisk Usage
+        await expect(table.getByText('PDisk Usage', {exact: true})).toBeVisible();
 
         await storageTable.getControls().openColumnSetup();
         const columnSetup = page.locator('.g-popup.g-tree-select__popup');

@@ -114,6 +114,14 @@ export const useStorageGroupsHandlerHasBridgeMode = () => {
     return useGetFeatureVersion('/storage/groups') >= 18;
 };
 
+const useStorageGroupsHandlerV19 = () => {
+    return useGetFeatureVersion('/storage/groups') >= 19;
+};
+
+export const useStorageGroupsHandlerHasBridgeModeSorting = useStorageGroupsHandlerV19;
+
+export const useStorageGroupsHandlerHasBridgeSyncDetails = useStorageGroupsHandlerV19;
+
 export const useViewerTenantInfoHasBridgeFields = () => {
     return useGetFeatureVersion('/viewer/tenantinfo') >= 7;
 };
@@ -242,6 +250,12 @@ export const useBridgeModeEnabled = () => {
     return Boolean(enabled);
 };
 
+export const useNodesBridgePileGroupingAvailable = () => {
+    const bridgeModeEnabled = useBridgeModeEnabled();
+    const viewerNodesVersion = useGetFeatureVersion('/viewer/nodes');
+    return bridgeModeEnabled && viewerNodesVersion >= 18;
+};
+
 export const useClusterWithoutAuthInUI = () => {
     return useGetSecuritySetting('UseLoginProvider') === false;
 };
@@ -283,7 +297,7 @@ export const useBlobStorageCapacityMetricsAvailable = () => {
 
 export const useBlobStorageCapacityMetricsEnabled = () => {
     const available = useBlobStorageCapacityMetricsAvailable();
-    const [enabled] = useSetting(SETTING_KEYS.ENABLE_BLOB_STORAGE_CAPACITY_METRICS, false);
+    const [enabled] = useSetting(SETTING_KEYS.ENABLE_BLOB_STORAGE_CAPACITY_METRICS, true);
 
     return enabled && available;
 };

@@ -1,4 +1,4 @@
-import type {BridgeSyncStatus} from './cluster';
+import type {BridgeDatabaseCounts, BridgeSyncStatus} from './cluster';
 import type {EFlag} from './enums';
 import type {MetaTenants} from './meta';
 import type {TMemoryStats, TPoolStats} from './nodes';
@@ -25,6 +25,14 @@ export interface TTenantInfo {
     errors?: MetaTenants['errors'];
 }
 
+export interface TBridgeDatabaseSyncInfo {
+    GroupCountsBySyncStatus?: BridgeDatabaseCounts;
+    BytesRemaining?: string;
+    BytesRemainingComplete?: boolean;
+    BytesPerSecond?: string;
+    SecondsLeft?: string;
+}
+
 export interface TTenant {
     Name?: string;
     Id?: string;
@@ -32,6 +40,7 @@ export interface TTenant {
     Type?: ETenantType;
     BridgeMode?: boolean;
     BridgeSyncStatus?: BridgeSyncStatus;
+    BridgeSync?: TBridgeDatabaseSyncInfo;
     State?: State;
     StateStats?: THiveDomainStatsStateCount[];
     Metrics?: TMetrics;

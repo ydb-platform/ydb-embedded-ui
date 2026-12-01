@@ -13,6 +13,7 @@ import {VISIBLE_ENTITIES} from '../../../../store/reducers/storage/constants';
 import {
     mergeColumnsPreservingHiddenPositions,
     useSelectedColumns,
+    useSelectedColumnsReplacement,
 } from '../../../../utils/hooks/useSelectedColumns';
 
 import {getStorageNodesColumns} from './columns';
@@ -25,6 +26,10 @@ import {
 import type {GetStorageNodesColumnsParams} from './types';
 
 const LEGACY_CAPACITY_COLUMN_IDS: NodesColumnId[] = [NODES_COLUMNS_IDS.DiskSpaceUsage];
+// Legacy columns selected by the user are replaced with these ones when capacity metrics are enabled
+const LEGACY_CAPACITY_COLUMN_REPLACEMENTS: Partial<Record<NodesColumnId, NodesColumnId>> = {
+    [NODES_COLUMNS_IDS.DiskSpaceUsage]: NODES_COLUMNS_IDS.PDiskUsage,
+};
 const EXPERT_MODE_ONLY_COLUMN_IDS: NodesColumnId[] = [NODES_COLUMNS_IDS.Roles];
 
 export function useStorageNodesSelectedColumns({
@@ -74,13 +79,18 @@ export function useStorageNodesSelectedColumns({
             : [...DEFAULT_STORAGE_NODES_COLUMNS, NODES_COLUMNS_IDS.PileName];
     }, [bridgeModeEnabled]);
 
-    const selectedColumns = useSelectedColumns(
+    const savedSelectedColumns = useSelectedColumns(
         columns,
         STORAGE_NODES_SELECTED_COLUMNS_LS_KEY,
         NODES_COLUMNS_TITLES,
         defaultColumns,
         requiredColumns,
         stickyColumns,
+    );
+    const selectedColumns = useSelectedColumnsReplacement(
+        savedSelectedColumns,
+        LEGACY_CAPACITY_COLUMN_REPLACEMENTS,
+        blobMetricsEnabled,
     );
 
     // Hidden columns stay in saved settings, so their selection and position survive mode switches
