@@ -1,5 +1,12 @@
 # Changelog
 
+## [22.14.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.14.0...v22.14.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **drawer:** keep drawers open when dismissing toasts ([#4666](https://github.com/ydb-platform/ydb-embedded-ui/issues/4666)) ([027f9a9](https://github.com/ydb-platform/ydb-embedded-ui/commit/027f9a9448891d0ae2530a7655679f76002e3d5d))
+
 ## [22.14.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.13.0...v22.14.0) (2026-12-01)
 
 
