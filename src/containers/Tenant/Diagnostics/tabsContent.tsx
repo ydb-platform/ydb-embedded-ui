@@ -9,7 +9,6 @@ import {Nodes} from '../../Nodes/Nodes';
 import {Operations} from '../../Operations/Operations';
 import {PaginatedStorage} from '../../Storage/PaginatedStorage';
 import {Tablets} from '../../Tablets/Tablets';
-import {ControlPlaneInfo} from '../DatabaseAvailability/ControlPlaneInfo';
 import {useDatabaseRuntimeState} from '../DatabaseAvailability/useDatabaseAvailability';
 import {SchemaViewer} from '../Schema/SchemaViewer/SchemaViewer';
 
@@ -22,7 +21,7 @@ import {NetworkWrapper} from './Network/NetworkWrapper';
 import {Partitions} from './Partitions/Partitions';
 import {StorageUsage} from './StorageUsage/StorageUsage';
 import {StreamingQueryGraph} from './StreamingQueryGraph';
-import {TenantOverview} from './TenantOverview/TenantOverview';
+import {DatabaseOverview} from './TenantOverview/DatabaseOverview';
 import {TopQueries} from './TopQueries/TopQueries';
 import {TopShards} from './TopShards/TopShards';
 import {TopicData} from './TopicData/TopicData';
@@ -43,15 +42,6 @@ interface DiagnosticsTabContentOptions {
 type DiagnosticsTabRenderer = (
     options: Omit<DiagnosticsTabContentOptions, 'activeTabId'>,
 ) => React.ReactNode;
-
-function DatabaseOverview(props: React.ComponentProps<typeof TenantOverview>) {
-    const {coldStart} = useDatabaseRuntimeState();
-    return coldStart ? (
-        <ControlPlaneInfo database={props.database} />
-    ) : (
-        <TenantOverview {...props} />
-    );
-}
 
 function DatabaseOperations(props: React.ComponentProps<typeof Operations>) {
     const {coldStart} = useDatabaseRuntimeState();

@@ -1,0 +1,18 @@
+{
+  "title": "Managed replication",
+  "role_source": "Source",
+  "role_destination": "Destination",
+  "phase_creating": "Setting up",
+  "phase_configured": "Configured",
+  "phase_switching": "Switch in progress",
+  "phase_switched": "Switch completed",
+  "phase_deleting": "Deleting",
+  "phase_needs-attention": "Needs attention",
+  "phase_unknown": "Unknown phase",
+  "label_confirmed-route": "Confirmed route",
+  "route_from": "After the switch, new connections using this database’s previous address and path were confirmed to reach the destination database.",
+  "route_to": "After the switch, new connections using the other database’s previous address and path were confirmed to reach this database.",
+  "route_checked": "Checked on {{time}}",
+  "error_loading": "Could not load replication details",
+  "action_retry": "Retry"
+}

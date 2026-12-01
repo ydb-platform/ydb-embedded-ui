@@ -5,6 +5,7 @@ import type {
 } from '../../types/api/controlPlaneOperations';
 import type {MetaEnvironmentsResponse} from '../../types/api/environments';
 import type {HealthCheckAPIResponse} from '../../types/api/healthcheck';
+import {managedReplicationOverviewSchema} from '../../types/api/managedReplicationOverview';
 import type {
     MetaBaseClusterInfo,
     MetaBaseClusters,
@@ -53,6 +54,18 @@ export class MetaAPI extends BaseMetaAPI {
             {},
             {requestConfig: {signal}},
         );
+    }
+
+    getManagedReplicationOverview(
+        {clusterName, databaseId}: {clusterName: string; databaseId: string},
+        {signal}: AxiosOptions = {},
+    ) {
+        return this.post<unknown>(
+            this.getPath('/meta/database_replication_overview', clusterName),
+            {cluster_name: clusterName, database_id: databaseId},
+            {},
+            {requestConfig: {signal}},
+        ).then((data) => managedReplicationOverviewSchema.parse(data));
     }
 
     metaAuthenticate(params: {user: string; password: string}) {

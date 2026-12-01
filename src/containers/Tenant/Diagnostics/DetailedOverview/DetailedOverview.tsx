@@ -3,7 +3,7 @@ import type {EPathType} from '../../../../types/api/schema';
 import {cn} from '../../../../utils/cn';
 import {useNavigationV2Enabled} from '../../utils/useNavigationV2Enabled';
 import Overview from '../Overview/Overview';
-import {TenantOverview} from '../TenantOverview/TenantOverview';
+import {DatabaseOverview} from '../TenantOverview/DatabaseOverview';
 
 import './DetailedOverview.scss';
 
@@ -31,7 +31,7 @@ function DetailedOverview({
     const renderContent = () => {
         if (isTenant && !isV2Enabled) {
             return (
-                <TenantOverview
+                <DatabaseOverview
                     database={database}
                     databaseFullPath={databaseFullPath}
                     additionalTenantProps={additionalTenantProps}

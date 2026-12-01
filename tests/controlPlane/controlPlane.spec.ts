@@ -9,11 +9,19 @@ interface MockOptions {
     distinctCpIds?: boolean;
     cpStatus?: number;
     nextPageError?: {active: boolean};
+    hasReplicationCapability?: boolean;
+    runtimeUnavailable?: boolean;
 }
 
 async function mockApi(
     page: Page,
-    {hasCp = true, hasOperationsCapability = true, distinctCpIds}: MockOptions,
+    {
+        hasCp = true,
+        hasOperationsCapability = true,
+        distinctCpIds,
+        hasReplicationCapability = false,
+        runtimeUnavailable = false,
+    }: MockOptions = {},
 ) {
     await page.addInitScript(() => localStorage.setItem('enableTenantNavigationV2', 'true'));
     await page.route('**/*', async (route) => {
@@ -26,6 +34,7 @@ async function mockApi(
         const scope =
             distinctCpIds && new URL(page.url()).pathname.startsWith('/env-b/') ? '-b' : '';
         let body: unknown = {};
+        let status = 200;
         if (pathname.endsWith('/meta/databases') || pathname.endsWith('/meta/cp_databases')) {
             body = {
                 databases: [
@@ -33,8 +42,7 @@ async function mockApi(
                         Id: `cp-id${scope}`,
                         Name: url.searchParams.get('database') || '/db',
                         Type: 'Dedicated',
-                        NodeIds: [1],
-                        Overall: 'Green',
+                        ...(runtimeUnavailable ? {} : {NodeIds: [1], Overall: 'Green'}),
                         ...(hasCp
                             ? {
                                   ControlPlane: {
@@ -42,21 +50,33 @@ async function mockApi(
                                       name: 'test-database',
                                       folder_id: `folder${scope}`,
                                       endpoint: 'grpcs://example.invalid:2135',
-                                      status: 'RUNNING',
+                                      status: runtimeUnavailable ? 'STOPPED' : 'RUNNING',
                                   },
                               }
                             : {}),
                     },
                 ],
+                ...(runtimeUnavailable ? {errors: {viewer: 'Runtime unavailable'}} : {}),
             };
         } else if (pathname.endsWith('/whoami')) {
-            body = {UserSID: 'test', IsViewerAllowed: true, IsMonitoringAllowed: true};
+            if (runtimeUnavailable) {
+                status = 503;
+                body = {message: 'Runtime unavailable'};
+            } else {
+                body = {UserSID: 'test', IsViewerAllowed: true, IsMonitoringAllowed: true};
+            }
         } else if (pathname.endsWith('/capabilities')) {
             body = {
-                Capabilities:
-                    pathname.includes('/viewer/') || !hasOperationsCapability
-                        ? {}
-                        : {'/meta/list_operations': 1, '/meta/list_resource_presets': 1},
+                Capabilities: pathname.includes('/viewer/')
+                    ? {}
+                    : {
+                          ...(hasOperationsCapability
+                              ? {'/meta/list_operations': 1, '/meta/list_resource_presets': 1}
+                              : {}),
+                          ...(hasReplicationCapability
+                              ? {'/meta/database_replication_overview': 1}
+                              : {}),
+                      },
                 Settings: {Security: {UseLoginProvider: true}},
             };
         } else if (pathname.endsWith('/meta/db_clusters')) {
@@ -67,7 +87,7 @@ async function mockApi(
             body = {PathDescription: {Self: {PathType: 'Dir', Name: 'db'}}};
         }
         await route.fulfill({
-            status: 200,
+            status,
             contentType: 'application/json',
             body: JSON.stringify(body),
         });
@@ -1049,4 +1069,90 @@ test('My databases keeps a row selected from the keyboard visible between groups
             await expect.poll(covered, {message: `${key} ${step}`}).toBeLessThan(2);
         }
     }
+});
+
+test.describe('Managed replication overview', () => {
+    const path = '/database?database=/db&clusterName=scope-a&databasePage=database';
+
+    test('shows a stopped source directly from the control plane', async ({page}) => {
+        await mockApi(page, {runtimeUnavailable: true, hasReplicationCapability: true});
+        await page.route('**/meta/database_replication_overview', async (route) => {
+            expect(route.request().postDataJSON()).toEqual({
+                cluster_name: 'scope-a',
+                database_id: 'cp-id',
+            });
+            await route.fulfill({
+                json: {
+                    replication: {
+                        role: 'SOURCE',
+                        phase: 'SWITCHED',
+                        confirmed_route: {
+                            relation: 'FROM_THIS_DATABASE',
+                            observed_at: '2026-11-30T11:32:08Z',
+                        },
+                    },
+                },
+            });
+        });
+
+        await page.goto(path);
+        await expect(page.getByTestId('runtime-unavailable-label')).toBeVisible();
+        await expect(page.getByTestId('control-plane-info')).toContainText('STOPPED');
+        const overview = page.getByTestId('managed-replication');
+        await expect(overview).toContainText('Source');
+        await expect(overview).toContainText('Switch completed');
+        await expect(overview).toContainText('confirmed to reach the destination database');
+        await expect(page.getByText('Queries Activity', {exact: true})).toHaveCount(0);
+    });
+
+    test('retries an invalid response and hides the block for an empty list', async ({page}) => {
+        await mockApi(page, {hasReplicationCapability: true});
+        let response: object = {error: 'Invalid control plane response'};
+        await page.route('**/meta/database_replication_overview', (route) =>
+            route.fulfill({json: response}),
+        );
+
+        await page.goto(path);
+        const overview = page.getByTestId('managed-replication');
+        await expect(overview).toContainText('Could not load replication details');
+        response = {};
+        const refreshed = page.waitForResponse('**/meta/database_replication_overview');
+        await overview.getByRole('button', {name: 'Retry'}).click();
+        await refreshed;
+        await expect(overview).toHaveCount(0);
+        await expect(page.getByText('Queries Activity', {exact: true})).toBeVisible();
+    });
+
+    test('loads the destination when the Overview is refreshed', async ({page}) => {
+        await mockApi(page, {hasReplicationCapability: true});
+        let response: object = {};
+        await page.route('**/meta/database_replication_overview', (route) =>
+            route.fulfill({json: response}),
+        );
+        const loaded = page.waitForResponse('**/meta/database_replication_overview');
+        await page.goto(path);
+        await loaded;
+        const overview = page.getByTestId('managed-replication');
+        await expect(overview).toHaveCount(0);
+        response = {replication: {role: 'DESTINATION', phase: 'SWITCHED'}};
+        await page.getByRole('button', {name: 'Refresh', exact: true}).click();
+        await expect(overview).toContainText('Destination');
+        await expect(overview).toContainText('Switch completed');
+        await expect(overview).not.toContainText('Confirmed route');
+        await expect(page.getByText('Queries Activity', {exact: true})).toBeVisible();
+    });
+
+    test('does not request the overview without the Meta capability', async ({page}) => {
+        await mockApi(page);
+        let requested = false;
+        page.on('request', (request) => {
+            if (new URL(request.url()).pathname.endsWith('/meta/database_replication_overview')) {
+                requested = true;
+            }
+        });
+        await page.goto(path);
+        await expect(page.getByText('Queries Activity', {exact: true})).toBeVisible();
+        await expect(page.getByTestId('managed-replication')).toHaveCount(0);
+        expect(requested).toBe(false);
+    });
 });
