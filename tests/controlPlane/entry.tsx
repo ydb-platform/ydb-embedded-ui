@@ -7,12 +7,20 @@ import {MultiClusterApp} from '../../src/lib';
 import type {ReplicationsTabProps} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {selectActiveTabId, setQueryResult} from '../../src/store/reducers/query/query';
+import {useTenantBaseInfo} from '../../src/store/reducers/tenant/tenant';
 import type {UIFactory} from '../../src/uiFactory/types';
 import {configureUIFactory} from '../../src/uiFactory/uiFactory';
+import {useClusterNameFromQuery} from '../../src/utils/hooks/useDatabaseFromQuery';
 
 import '../../src/styles/index.scss';
 
-function ReplicationsPanel({database, databaseId, clusterName}: ReplicationsTabProps) {
+interface TestPanelProps {
+    database: string;
+    databaseId: string;
+    clusterName?: string;
+}
+
+function ReplicationsPanel({database, databaseId, clusterName}: TestPanelProps) {
     const [rows, setRows] = React.useState<string[]>();
     React.useEffect(() => {
         let current = true;
@@ -29,6 +37,34 @@ function ReplicationsPanel({database, databaseId, clusterName}: ReplicationsTabP
     return <div data-qa="replications-panel">{rows?.join(', ') ?? database}</div>;
 }
 
+function TestReplicationsTab({database, children}: ReplicationsTabProps) {
+    const clusterName = useClusterNameFromQuery();
+    const {databaseData, error} = useTenantBaseInfo(database ?? '');
+    if (!database) {
+        return children(null);
+    }
+    if (!databaseData && !error) {
+        return children('loading');
+    }
+    if (!databaseData?.Id || error) {
+        return children(null);
+    }
+    const params = new URLSearchParams(window.location.search);
+    return children({
+        title: params.get('replicationsTitle') ?? 'Replications',
+        showInNavigation: !params.has('hideReplicationsMenu'),
+        badge: params.has('showNewBadge') ? {text: 'New', size: 'xs', theme: 'info'} : undefined,
+        content: (
+            <ReplicationsPanel
+                key={JSON.stringify([clusterName, databaseData.Id])}
+                database={database}
+                databaseId={databaseData.Id}
+                clusterName={clusterName}
+            />
+        ),
+    });
+}
+
 const databasesFixture = new URLSearchParams(window.location.search);
 configureUIFactory({
     databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
@@ -38,9 +74,8 @@ configureUIFactory({
         ? window.resolveTestCloudNames
         : undefined,
     emMetaAvailable: true,
-    replicationsTab: {
-        render: (props) => <ReplicationsPanel {...props} />,
-    },
+    replicationsTab:
+        sessionStorage.getItem('testReplicationsTab') === 'true' ? TestReplicationsTab : undefined,
     resolveUser: databasesFixture.has('resolveUsers')
         ? ({userId}) => <Link href={`/accounts/${userId}`}>user@example.test</Link>
         : undefined,

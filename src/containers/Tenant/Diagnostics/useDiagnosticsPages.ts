@@ -2,7 +2,6 @@ import React from 'react';
 
 import {
     useConfigAvailable,
-    useGetMetaFeatureVersion,
     useNewStorageViewEnabled,
     useStorageStatsAvailable,
     useTopicDataAvailable,
@@ -41,9 +40,7 @@ export function useDiagnosticsPages({
 }: UseDiagnosticsPagesParams): Page[] {
     const isDatabase = isDatabaseEntityType(type) || path === databaseFullPath;
 
-    const {controlPlane, matchedControlPlaneId, databaseType, metaErrors} = useTenantBaseInfo(
-        isDatabase ? database : '',
-    );
+    const {controlPlane, databaseType, metaErrors} = useTenantBaseInfo(isDatabase ? database : '');
     const controlPlaneError = metaErrors?.control_plane;
     const {monitoring: clusterMonitoring} = useClusterBaseInfo();
 
@@ -54,13 +51,6 @@ export function useDiagnosticsPages({
     const hasTopicData = useTopicDataAvailable();
     const isViewerUser = useIsViewerUser();
     const userPermissions = useUserPermissions();
-    const listReplicationsAvailable =
-        useGetMetaFeatureVersion('/meta/list_database_replications') >= 1;
-    const {replicationsTab} = uiFactory;
-    const hasReplications = Boolean(
-        isDatabase && matchedControlPlaneId && replicationsTab && listReplicationsAvailable,
-    );
-    const showNewReplicationsBadge = replicationsTab?.showNewBadge;
 
     return React.useMemo(() => {
         return getPagesByType(type, subType, {
@@ -70,8 +60,6 @@ export function useDiagnosticsPages({
             hasBackups:
                 typeof uiFactory.renderBackups === 'function' &&
                 Boolean(controlPlane || controlPlaneError),
-            hasReplications,
-            showNewReplicationsBadge,
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
             hasMonitoring: canShowTenantMonitoringTab(controlPlane, clusterMonitoring),
@@ -88,8 +76,6 @@ export function useDiagnosticsPages({
         hasStorageUsage,
         controlPlane,
         controlPlaneError,
-        hasReplications,
-        showNewReplicationsBadge,
         isViewerUser,
         hasConfigs,
         clusterMonitoring,

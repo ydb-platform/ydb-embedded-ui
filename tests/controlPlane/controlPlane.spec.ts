@@ -6,7 +6,7 @@ import type {TTenant} from '../../src/types/api/tenant';
 interface MockOptions {
     hasCp?: boolean;
     hasOperationsCapability?: boolean;
-    hasReplicationsCapability?: boolean;
+    enableReplicationsTab?: boolean;
     navigationV2?: boolean;
     distinctCpIds?: boolean;
     cpStatus?: number;
@@ -27,12 +27,18 @@ function isTenantInfoRequest(url: URL, cluster: string) {
     );
 }
 
+function isConnectedAfterPaint(node: Element) {
+    return new Promise<boolean>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(node.isConnected))),
+    );
+}
+
 async function mockApi(
     page: Page,
     {
         hasCp = true,
         hasOperationsCapability = true,
-        hasReplicationsCapability,
+        enableReplicationsTab = false,
         navigationV2 = true,
         distinctCpIds,
     }: MockOptions,
@@ -42,11 +48,13 @@ async function mockApi(
             '/meta/list_operations': 1,
             '/meta/list_resource_presets': 1,
         }),
-        ...(hasReplicationsCapability && {'/meta/list_database_replications': 1}),
     };
     await page.addInitScript(
-        (enabled) => localStorage.setItem('enableTenantNavigationV2', String(enabled)),
-        navigationV2,
+        (settings) => {
+            localStorage.setItem('enableTenantNavigationV2', String(settings.navigationV2));
+            sessionStorage.setItem('testReplicationsTab', String(settings.enableReplicationsTab));
+        },
+        {navigationV2, enableReplicationsTab},
     );
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
@@ -126,7 +134,7 @@ test.describe('Replications', () => {
                     ControlPlane: {id: 'cp-id', folder_id: 'folder'},
                 },
             ],
-            {hasReplicationsCapability: true},
+            {enableReplicationsTab: true},
         );
         await openReplications(
             page,
@@ -146,7 +154,7 @@ test.describe('Replications', () => {
         page,
         context,
     }) => {
-        await mockApi(page, {hasReplicationsCapability: true});
+        await mockApi(page, {enableReplicationsTab: true});
         const [tableDescription] = await Promise.all([
             page.waitForResponse((response) =>
                 isReplicationsTableDescription(new URL(response.url())),
@@ -167,7 +175,7 @@ test.describe('Replications', () => {
         expect(new URL(href).searchParams.get('schema')).toBe('/db/table');
 
         const receiver = await context.newPage();
-        await mockApi(receiver, {navigationV2: false, hasReplicationsCapability: true});
+        await mockApi(receiver, {navigationV2: false, enableReplicationsTab: true});
         await receiver.goto(href);
         await expect(receiver).toHaveURL(
             (url) =>
@@ -190,19 +198,16 @@ test.describe('Replications', () => {
             : {id: 'overview', title: 'Info'};
         const replicationsPath = (clusterName: string) =>
             `/database?database=/db&clusterName=${clusterName}&databasePage=${pageId}&diagnosticsTab=replications`;
-        const options = {navigationV2, hasReplicationsCapability: true};
+        const options = {navigationV2, enableReplicationsTab: true};
 
-        test(`${layout} hides Replications when Meta returns only another database`, async ({
-            page,
-        }) => {
+        test(`${layout} falls back when the host returns an unavailable tab`, async ({page}) => {
             await mockDatabases(
                 page,
                 [
                     {
-                        Id: 'viewer-unrelated',
-                        Name: '/unrelated',
+                        Name: '/db',
                         Type: 'Dedicated',
-                        ControlPlane: {id: 'cp-unrelated', folder_id: 'folder-a'},
+                        ControlPlane: {id: 'cp-id', folder_id: 'folder-a'},
                     },
                 ],
                 options,
@@ -216,9 +221,7 @@ test.describe('Replications', () => {
                 },
             );
 
-            await page.goto(
-                replicationsPath('scope-a').replace('database=/db', 'database=/requested'),
-            );
+            await page.goto(replicationsPath('scope-a'));
             await expect(
                 page.getByRole('tab', {name: fallbackTab.title, selected: true}),
             ).toBeVisible();
@@ -227,12 +230,71 @@ test.describe('Replications', () => {
             expect(listRequests).toEqual([]);
         });
 
+        test(`${layout} can open a direct link when the host hides the menu item`, async ({
+            page,
+        }) => {
+            await mockApi(page, options);
+            await page.goto(
+                replicationsPath('scope-a') +
+                    '&hideReplicationsMenu&replicationsTitle=Custom+title',
+            );
+            await expect(page.getByTestId('replications-panel')).toHaveText('/db');
+            await expect(page.getByRole('tab', {name: 'Custom title'})).toHaveCount(0);
+            await expect(page).toHaveTitle(/Custom title/);
+            await expect(page).toHaveURL(
+                (url) => url.searchParams.get('diagnosticsTab') === 'replications',
+            );
+        });
+
+        test(`${layout} keeps table diagnostics mounted while resolving another environment`, async ({
+            page,
+        }) => {
+            await mockApi(page, options);
+            const path =
+                '/database?database=/db&schema=/db/table&clusterName=scope-a&databasePage=diagnostics&diagnosticsTab=overview';
+            await page.goto('/env-a' + path);
+            const info = page.getByRole('tab', {name: 'Info', selected: true});
+            await expect(info).toBeVisible();
+            const initialTab = await info.evaluateHandle((node) => node);
+
+            const destination = (url: URL) =>
+                new URL(page.url()).pathname.startsWith('/env-b/') &&
+                isTenantInfoRequest(url, 'scope-a');
+            const release = Promise.withResolvers<void>();
+            await page.route(destination, async (route) => {
+                await release.promise;
+                await route.fallback();
+            });
+            try {
+                await Promise.all([
+                    page.waitForRequest((request) => destination(new URL(request.url()))),
+                    page.evaluate(
+                        (target) => window.controlPlaneTest.navigate(target),
+                        '/env-b' + path,
+                    ),
+                ]);
+                expect(await initialTab.evaluate(isConnectedAfterPaint)).toBe(true);
+                const response = page.waitForResponse((result) =>
+                    destination(new URL(result.url())),
+                );
+                release.resolve();
+                await (await response).finished();
+            } finally {
+                release.resolve();
+            }
+            await expect(info).toBeVisible();
+            expect(await initialTab.evaluate(isConnectedAfterPaint)).toBe(true);
+        });
+
         test(`a link copied from ${layout} opens Replications in the other layout`, async ({
             page,
             context,
         }) => {
             await mockApi(page, options);
-            await openReplications(page, replicationsPath('scope-a') + '&marker=keep');
+            await openReplications(page, replicationsPath('scope-a') + '&marker=keep&showNewBadge');
+            await expect(
+                page.getByRole('tab', {name: 'Replications'}).getByText('New'),
+            ).toBeVisible();
             const href = await page
                 .locator('a[data-tab="replications"]')
                 .evaluate((link: HTMLAnchorElement) => link.href);
@@ -269,8 +331,8 @@ test.describe('Replications', () => {
             }
         });
 
-        for (const hasCp of [true, false]) {
-            test(`${layout} keeps Replications scoped to the database during history navigation (CP ID: ${hasCp})`, async ({
+        for (const available of [true, false]) {
+            test(`${layout} honors the host's decision after history navigation (available: ${available})`, async ({
                 page,
             }) => {
                 await mockApi(page, options);
@@ -289,10 +351,9 @@ test.describe('Replications', () => {
                 await expect(panel).toHaveText('Replication for cp-id');
 
                 const destination: TTenant = {
-                    Id: 'viewer-b',
                     Name: '/db',
                     Type: 'Dedicated',
-                    ...(hasCp && {ControlPlane: {id: 'cp-b', folder_id: 'folder-b'}}),
+                    ...(available && {Id: 'resource-b'}),
                 };
                 const isDestinationRequest = (url: URL) => isTenantInfoRequest(url, 'scope-b');
                 const release = Promise.withResolvers<void>();
@@ -322,7 +383,7 @@ test.describe('Replications', () => {
                     release.resolve();
                 }
 
-                const selectedTab = hasCp
+                const selectedTab = available
                     ? {id: 'replications', title: 'Replications'}
                     : fallbackTab;
                 await expect(
@@ -331,8 +392,8 @@ test.describe('Replications', () => {
                 await expect(page).toHaveURL(
                     (url) => url.searchParams.get('diagnosticsTab') === selectedTab.id,
                 );
-                if (hasCp) {
-                    await expect(panel).toHaveText('Replication for cp-b');
+                if (available) {
+                    await expect(panel).toHaveText('Replication for resource-b');
 
                     // Both tenants are cached. Hold all new responses while going Back.
                     const resume = Promise.withResolvers<void>();
@@ -351,7 +412,7 @@ test.describe('Replications', () => {
                         );
                         await expect
                             .poll(() => listRequests)
-                            .toEqual(['scope-a/cp-id', 'scope-b/cp-b', 'scope-a/cp-id']);
+                            .toEqual(['scope-a/cp-id', 'scope-b/resource-b', 'scope-a/cp-id']);
                         await expect(panel).toHaveText('/db');
                     } finally {
                         resume.resolve();
@@ -400,17 +461,7 @@ for (const navigationV2 of [false, true]) {
                     queryPath('scope-b'),
                 ),
             ]);
-            // Wait for React to render the pending request state before releasing Meta.
-            expect(
-                await editorNode.evaluate(
-                    (node) =>
-                        new Promise<boolean>((resolve) =>
-                            requestAnimationFrame(() =>
-                                requestAnimationFrame(() => resolve(node.isConnected)),
-                            ),
-                        ),
-                ),
-            ).toBe(true);
+            expect(await editorNode.evaluate(isConnectedAfterPaint)).toBe(true);
             await expect(secondResult).toHaveAttribute('aria-selected', 'true');
             await expect(fullscreen).toBeVisible();
 

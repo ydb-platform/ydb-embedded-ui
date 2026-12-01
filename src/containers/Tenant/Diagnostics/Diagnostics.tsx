@@ -11,9 +11,11 @@ import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/consta
 import {setDiagnosticsTab, useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
+import type {ReplicationsTabState} from '../../../uiFactory/types';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 import {useScrollPosition, useTypedDispatch, useTypedSelector} from '../../../utils/hooks';
 import i18n from '../i18n';
+import {isDatabaseEntityType} from '../utils/schema';
 import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
 
 import type {DatabasePagesDisplay} from './DiagnosticsPages';
@@ -35,7 +37,7 @@ interface DiagnosticsProps {
     additionalTenantProps?: AdditionalTenantsProps;
 }
 
-function Diagnostics({
+function DiagnosticsContent({
     path,
     database,
     databaseFullPath,
@@ -43,8 +45,12 @@ function Diagnostics({
     subType,
     databasePagesDisplay,
     additionalTenantProps,
-}: DiagnosticsProps) {
-    const containerRef = React.useRef<HTMLDivElement>(null);
+    containerRef,
+    replications,
+}: DiagnosticsProps & {
+    containerRef: React.RefObject<HTMLDivElement>;
+    replications: ReplicationsTabState;
+}) {
     const dispatch = useTypedDispatch();
     const {diagnosticsTab = TENANT_DIAGNOSTICS_TABS_IDS.overview} = useTypedSelector(
         (state) => state.tenant,
@@ -55,13 +61,13 @@ function Diagnostics({
         (state) => selectDatabaseCapabilities(state, database).data,
     );
 
-    const {name, id, clusterName, controlPlane, matchedControlPlaneId, metaErrors, isLoading} =
-        useTenantBaseInfo(database);
+    const {name, id, controlPlane, metaErrors} = useTenantBaseInfo(database);
     const showDatabaseId = Boolean(id && (controlPlane || metaErrors?.control_plane));
+    const replicationsTab = replications === 'loading' ? null : replications;
     const waitingForReplications =
-        diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.replications && isLoading;
+        diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.replications && replications === 'loading';
 
-    const pages = useDiagnosticsPages({
+    const builtInPages = useDiagnosticsPages({
         path,
         database,
         databaseFullPath,
@@ -71,14 +77,19 @@ function Diagnostics({
         accessTitle: uiFactory.access?.getTabTitle?.({capabilities}),
         accessBadge: uiFactory.access?.getTabBadge?.({capabilities}),
     });
-
-    const activeTab = React.useMemo(() => {
-        if (waitingForReplications) {
-            return undefined;
-        }
-
-        return pages.find((el) => el.id === diagnosticsTab) ?? pages[0];
-    }, [diagnosticsTab, pages, waitingForReplications]);
+    const pages = replicationsTab
+        ? [
+              ...builtInPages,
+              {
+                  id: TENANT_DIAGNOSTICS_TABS_IDS.replications,
+                  title: replicationsTab.title,
+                  badge: replicationsTab.badge,
+              },
+          ]
+        : builtInPages;
+    const activeTab = waitingForReplications
+        ? undefined
+        : (pages.find((page) => page.id === diagnosticsTab) ?? pages[0]);
 
     React.useEffect(() => {
         if (activeTab && activeTab.id !== diagnosticsTab) {
@@ -101,8 +112,7 @@ function Diagnostics({
             activeTabId: activeTab.id,
             type,
             database,
-            databaseId: matchedControlPlaneId,
-            clusterName,
+            replicationsContent: replicationsTab?.content,
             path,
             databaseFullPath,
             additionalTenantProps,
@@ -141,7 +151,10 @@ function Diagnostics({
                 <title>{activeTab.title}</title>
             </Helmet>
             {renderDBName()}
-            <DiagnosticsTabs activeTab={activeTab} tabs={pages} />
+            <DiagnosticsTabs
+                activeTab={activeTab}
+                tabs={replicationsTab?.showInNavigation === false ? builtInPages : pages}
+            />
             <DrawerContextProvider>
                 <div className={b('page-wrapper')} ref={containerRef}>
                     {renderTabContent()}
@@ -149,6 +162,34 @@ function Diagnostics({
             </DrawerContextProvider>
         </div>
     );
+}
+
+function Diagnostics(props: DiagnosticsProps) {
+    const containerRef = React.useRef<HTMLDivElement>(null);
+    const ReplicationsTab = uiFactory.replicationsTab;
+    const databasePage =
+        props.databasePagesDisplay !== 'diagnostics' &&
+        (isDatabaseEntityType(props.type) || props.path === props.databaseFullPath);
+    // A legacy root link can carry a schema path before the database name is known.
+    const resolvingRoot = !props.databaseFullPath;
+    const render = (tab: ReplicationsTabState) => (
+        <DiagnosticsContent
+            {...props}
+            containerRef={containerRef}
+            replications={databasePage || (resolvingRoot && tab === 'loading') ? tab : null}
+        />
+    );
+    if (ReplicationsTab) {
+        return (
+            <ReplicationsTab
+                database={databasePage || resolvingRoot ? props.database : undefined}
+                scrollContainerRef={containerRef}
+            >
+                {render}
+            </ReplicationsTab>
+        );
+    }
+    return render(null);
 }
 
 export default Diagnostics;

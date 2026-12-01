@@ -109,10 +109,8 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getClusterLinks?: GetClusterLinks;
 
     renderBackups?: RenderBackups;
-    replicationsTab?: {
-        render: (props: ReplicationsTabProps) => React.ReactNode;
-        showNewBadge?: boolean;
-    };
+    /** The host renders its children with the tab state for the requested database. */
+    replicationsTab?: React.ComponentType<ReplicationsTabProps>;
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
@@ -262,18 +260,27 @@ export type HasAccess = (params: {
 
 export type IsDetailedStorageViewAvailable = (params: {clusterInfo: ClusterInfo}) => boolean;
 
-interface DatabaseTabProps {
+/** Loading keeps a direct link pending. Null makes the tab unavailable. */
+export type ReplicationsTabState =
+    | 'loading'
+    | null
+    | (Pick<Page, 'title' | 'badge'> & {
+          content: React.ReactNode;
+          /** A host may support direct links while hiding the menu item. Defaults to true. */
+          showInNavigation?: boolean;
+      });
+
+export interface ReplicationsTabProps {
+    /** Undefined on routes where the host can skip database-tab lookups. */
+    database: string | undefined;
+    scrollContainerRef: React.RefObject<HTMLDivElement>;
+    children: (tab: ReplicationsTabState) => React.ReactNode;
+}
+
+export type RenderBackups = (props: {
     database: string;
     scrollContainerRef: React.RefObject<HTMLDivElement>;
-}
-
-export interface ReplicationsTabProps extends DatabaseTabProps {
-    /** Control-plane ID of the current database, including when the URL contains its path. */
-    databaseId: string;
-    clusterName?: string;
-}
-
-export type RenderBackups = (props: DatabaseTabProps) => React.ReactNode;
+}) => React.ReactNode;
 
 export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;

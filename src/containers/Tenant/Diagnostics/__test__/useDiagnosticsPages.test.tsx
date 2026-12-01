@@ -3,7 +3,6 @@ import {renderHook} from '@testing-library/react';
 import {
     useCapabilitiesLoaded,
     useConfigAvailable,
-    useGetMetaFeatureVersion,
     useNewStorageViewEnabled,
     useStorageStatsAvailable,
     useTopicDataAvailable,
@@ -20,7 +19,6 @@ import {useDiagnosticsPages} from '../useDiagnosticsPages';
 jest.mock('../../../../store/reducers/capabilities/hooks', () => ({
     useCapabilitiesLoaded: jest.fn(),
     useConfigAvailable: jest.fn(),
-    useGetMetaFeatureVersion: jest.fn(),
     useNewStorageViewEnabled: jest.fn(),
     useStorageStatsAvailable: jest.fn(),
     useTopicDataAvailable: jest.fn(),
@@ -50,13 +48,9 @@ jest.mock('../../../../utils/monitoringVisibility', () => ({
 
 describe('useDiagnosticsPages', () => {
     const originalRenderBackups = uiFactory.renderBackups;
-    const originalReplicationsTab = uiFactory.replicationsTab;
 
     afterEach(() => {
-        configureUIFactory({
-            renderBackups: originalRenderBackups,
-            replicationsTab: originalReplicationsTab,
-        });
+        configureUIFactory({renderBackups: originalRenderBackups});
     });
 
     beforeEach(() => {
@@ -64,7 +58,6 @@ describe('useDiagnosticsPages', () => {
 
         (useCapabilitiesLoaded as jest.Mock).mockReturnValue(true);
         (useConfigAvailable as jest.Mock).mockReturnValue(true);
-        (useGetMetaFeatureVersion as jest.Mock).mockReturnValue(0);
         (useNewStorageViewEnabled as jest.Mock).mockReturnValue(true);
         (useStorageStatsAvailable as jest.Mock).mockReturnValue(true);
         (useTopicDataAvailable as jest.Mock).mockReturnValue(true);
@@ -133,65 +126,6 @@ describe('useDiagnosticsPages', () => {
             TENANT_DIAGNOSTICS_TABS_IDS.backups,
         );
     });
-
-    describe.each(['all', 'database'] as const)(
-        'Replications in %s navigation',
-        (databasePagesDisplay) => {
-            const render = () => null;
-            const supported = {
-                replicationsTab: {render, showNewBadge: true},
-                matchedControlPlaneId: 'database-id',
-                version: 1,
-            };
-
-            test.each([
-                ['Serverless with all conditions met', {}, true, 'New'],
-                ['missing renderer', {replicationsTab: undefined}, false, undefined],
-                [
-                    'missing matched control-plane ID',
-                    {matchedControlPlaneId: undefined},
-                    false,
-                    undefined,
-                ],
-                ['unsupported Meta', {version: 0}, false, undefined],
-                [
-                    'badge disabled',
-                    {replicationsTab: {render, showNewBadge: false}},
-                    true,
-                    undefined,
-                ],
-                ['badge omitted', {replicationsTab: {render}}, true, undefined],
-            ] as const)('%s', (_name, overrides, visible, badge) => {
-                const {replicationsTab, matchedControlPlaneId, version} = {
-                    ...supported,
-                    ...overrides,
-                };
-                configureUIFactory({replicationsTab});
-                (useTenantBaseInfo as jest.Mock).mockReturnValue({
-                    controlPlane: {id: 'database-id'},
-                    matchedControlPlaneId,
-                    databaseType: 'Serverless',
-                });
-                jest.mocked(useGetMetaFeatureVersion).mockImplementation((feature) =>
-                    feature === '/meta/list_database_replications' ? version : 0,
-                );
-                const {result} = renderHook(() =>
-                    useDiagnosticsPages({
-                        path: '/local',
-                        database: '/local',
-                        databaseFullPath: '/local',
-                        type: EPathType.EPathTypeSubDomain,
-                        databasePagesDisplay,
-                    }),
-                );
-                const tab = result.current.find(
-                    ({id}) => id === TENANT_DIAGNOSTICS_TABS_IDS.replications,
-                );
-                expect(Boolean(tab)).toBe(visible);
-                expect(tab?.badge?.text).toBe(badge);
-            });
-        },
-    );
 
     test('hides storage usage tab when storage stats capability is unavailable', () => {
         (useCapabilitiesLoaded as jest.Mock).mockReturnValue(false);

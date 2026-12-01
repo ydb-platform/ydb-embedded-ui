@@ -1,7 +1,7 @@
 import {createSlice} from '@reduxjs/toolkit';
 import type {PayloadAction} from '@reduxjs/toolkit';
 
-import type {TTenant, TTenantInfo} from '../../../types/api/tenant';
+import type {TTenantInfo} from '../../../types/api/tenant';
 import {useClusterNameFromQuery} from '../../../utils/hooks/useDatabaseFromQuery';
 import {useDatabasesV2} from '../../../utils/hooks/useDatabasesV2';
 import {backend, environment} from '../../runtimeParams';
@@ -48,12 +48,6 @@ const slice = createSlice({
 export default slice.reducer;
 export const {setQueryTab, setDiagnosticsTab, setSummaryTab, setMetricsTab} = slice.actions;
 
-function matchesDatabase(tenant: TTenant, database: string) {
-    return (
-        tenant.Name === database || tenant.Id === database || tenant.ControlPlane?.id === database
-    );
-}
-
 export const tenantApi = api.injectEndpoints({
     endpoints: (builder) => ({
         getTenantInfo: builder.query({
@@ -92,8 +86,12 @@ export const tenantApi = api.injectEndpoints({
                     );
                     // previous meta versions do not support filtering databases by name
                     const data =
-                        databases.find((tenant) => matchesDatabase(tenant, database)) ??
-                        databases[0];
+                        databases.find(
+                            (tenant) =>
+                                tenant.Name === database ||
+                                tenant.Id === database ||
+                                tenant.ControlPlane?.id === database,
+                        ) ?? databases[0];
                     if (!data) {
                         return {
                             error: {
@@ -147,14 +145,14 @@ export function useTenantBaseInfo(
     const clusterName = clusterNameOverride ?? clusterNameFromQuery;
     const isMetaDatabasesAvailable = useDatabasesV2();
 
-    const {
-        currentData,
-        isLoading: isInitialLoading,
-        isFetching,
-        isError,
-        error,
-    } = tenantApi.useGetTenantInfoQuery(
-        {database, clusterName, isMetaDatabasesAvailable, environment, backend},
+    const {currentData, isLoading, isError, error} = tenantApi.useGetTenantInfoQuery(
+        {
+            database,
+            clusterName,
+            isMetaDatabasesAvailable,
+            environment,
+            backend,
+        },
         {skip: skip || !database},
     );
 
@@ -162,16 +160,12 @@ export function useTenantBaseInfo(
 
     return {
         databaseData: currentData,
-        clusterName,
         controlPlane: ControlPlane,
-        matchedControlPlaneId:
-            currentData && matchesDatabase(currentData, database) ? ControlPlane?.id : undefined,
         metaErrors: currentData?.metaErrors,
         name: Name,
         id: Id,
         databaseType: Type,
-        isInitialLoading: isInitialLoading && !error,
-        isLoading: isFetching && !currentData && !error,
+        isLoading,
         isError,
         error,
     };

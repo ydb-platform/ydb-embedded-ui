@@ -49,7 +49,6 @@ export type MetaCapability =
     | '/meta/get_config'
     | '/meta/get_operation'
     | '/meta/list_operations'
-    | '/meta/list_database_replications'
     | '/meta/list_storage_types'
     | '/meta/list_resource_presets'
     | '/meta/create_database'
