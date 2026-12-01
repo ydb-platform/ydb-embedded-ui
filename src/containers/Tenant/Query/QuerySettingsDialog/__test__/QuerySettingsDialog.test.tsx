@@ -64,8 +64,8 @@ async function renderSettingsDialog(
     return store;
 }
 
-async function renderDialogWithPoolReset() {
-    const store = await renderSettingsDialog({resourcePool: 'old-pool'}, [
+async function renderDialogWithPoolReset(settings: Partial<QuerySettings>) {
+    const store = await renderSettingsDialog({...settings, resourcePool: 'old-pool'}, [
         'old-pool',
         'available-pool',
     ]);
@@ -91,6 +91,12 @@ afterEach(() => {
     window.matchMedia = originalMatchMedia;
     localStorage.removeItem(SETTING_KEYS.QUERY_EXECUTION_SETTINGS);
 });
+
+function reopenSettings(store: ReturnType<typeof configureStore>['store']) {
+    act(() => {
+        store.dispatch(setQueryAction('settings'));
+    });
+}
 
 async function applySettings() {
     fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
@@ -144,16 +150,8 @@ async function openAfterFailedProfileRead(settings?: Partial<QuerySettings>) {
             settingsApi.endpoints.getSingleSetting.select({name})(store.getState()).isError,
         ).toBe(true),
     );
-    return {name, read, write};
+    return {name, read, write, store};
 }
-
-test('Apply without edits closes after a failed profile read without saving fallback settings', async () => {
-    const {name, write} = await openAfterFailedProfileRead();
-    await applySettings();
-    expect(localStorage.getItem(name)).toBeNull();
-    expect(write).not.toHaveBeenCalled();
-    expectApplyEvent([]);
-});
 
 test('a confirmed missing remote profile receives one write with the edited local settings', async () => {
     const local = {
@@ -173,8 +171,14 @@ test('a confirmed missing remote profile receives one write with the edited loca
     expect(JSON.parse(saved.value)).toEqual({...local, limitRows: 49});
 });
 
-test('Apply keeps the draft on read failure and retries with only the edited fields', async () => {
-    const {name, read, write} = await openAfterFailedProfileRead();
+test('a failed profile read allows closing without a write and retrying an edit', async () => {
+    const {name, read, write, store} = await openAfterFailedProfileRead();
+    await applySettings();
+    expect(localStorage.getItem(name)).toBeNull();
+    expect(write).not.toHaveBeenCalled();
+    expectApplyEvent([]);
+
+    reopenSettings(store);
     const limit = screen.getByRole('spinbutton', {name: 'Limit rows'});
     fireEvent.change(limit, {target: {value: '49'}});
     fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
@@ -235,67 +239,12 @@ test.each([undefined, 49])(
     },
 );
 
-test('Apply without edits sends no event after an automatic pool reset', async () => {
-    await renderDialogWithPoolReset();
-    await applySettings();
-
-    expectApplyEvent([]);
-    expect(readSettingValueFromLS(SETTING_KEYS.QUERY_EXECUTION_SETTINGS)).toMatchObject({
-        resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE,
-    });
-});
-
-test('Apply tracks only the edited limit after a pool reset and saves it if analytics throws', async () => {
-    await renderDialogWithPoolReset();
-    jest.mocked(metrica.reachMetricaGoal).mockImplementationOnce(() => {
-        throw new Error('Counter unavailable');
-    });
-    fireEvent.change(screen.getByRole('spinbutton', {name: 'Limit rows'}), {
-        target: {value: '50000'},
-    });
-    await applySettings();
-
-    expect(readSettingValueFromLS(SETTING_KEYS.QUERY_EXECUTION_SETTINGS)).toMatchObject({
-        limitRows: 50000,
-    });
-    expectApplyEvent(['limitRowsChanged'], {limitRows: 50000, resourcePoolOverride: false});
-});
-
-test.each([
-    ['query', null, 'scan', undefined, ['queryModeChanged']],
-    ['scan', undefined, 'query', undefined, ['queryModeChanged']],
-    ['scan', 30, 'query', undefined, ['queryModeChanged']],
-    ['query', null, 'scan', 45, ['queryModeChanged', 'timeoutChanged']],
-] as const)(
-    'Apply after %s (timeout %s) → %s with manual seconds %s tracks %j',
-    async (initialMode, timeout, nextMode, manualSeconds, expectedChanges) => {
-        await renderSettingsDialog({queryMode: initialMode, timeout});
-        fireEvent.click(screen.getByRole('button', {name: 'Advanced settings'}));
-        await selectQueryType(nextMode === 'scan' ? /^Scan Legacy$/ : /^YQL — QueryService/);
-        if (manualSeconds !== undefined) {
-            fireEvent.change(screen.getByRole('spinbutton', {name: 'Timeout in seconds'}), {
-                target: {value: String(manualSeconds)},
-            });
-        }
-        await applySettings();
-
-        expectApplyEvent(expectedChanges, {
-            queryMode: nextMode,
-            timeoutSeconds: manualSeconds ?? null,
-        });
-    },
-);
-
-test.each([
-    {limitRows: undefined, expectedChanges: []},
-    {limitRows: 50000, expectedChanges: ['limitRowsChanged']},
-])(
-    'Apply tracks $expectedChanges after restoring the saved query type and timeout',
-    async ({limitRows, expectedChanges}) => {
-        await renderSettingsDialog({queryMode: 'scan', timeout: 30});
-        const settingsKey = SETTING_KEYS.QUERY_EXECUTION_SETTINGS;
-        const initial = readSettingValueFromLS<QuerySettings>(settingsKey);
-
+test.each([undefined, 50000])(
+    'Apply ignores the automatic pool reset and restored timeout (limit edit: %s)',
+    async (limitRows) => {
+        await renderDialogWithPoolReset({queryMode: 'scan', timeout: 30});
+        const key = SETTING_KEYS.QUERY_EXECUTION_SETTINGS;
+        const initial = readSettingValueFromLS<QuerySettings>(key);
         fireEvent.click(screen.getByRole('button', {name: 'Advanced settings'}));
         await selectQueryType(/^YQL — QueryService/);
         await selectQueryType(/^Scan Legacy$/);
@@ -303,16 +252,57 @@ test.each([
             target: {value: '30'},
         });
         if (limitRows !== undefined) {
+            jest.mocked(metrica.reachMetricaGoal).mockImplementationOnce(() => {
+                throw new Error('Counter unavailable');
+            });
             fireEvent.change(screen.getByRole('spinbutton', {name: 'Limit rows'}), {
                 target: {value: String(limitRows)},
             });
         }
         await applySettings();
 
-        expect(readSettingValueFromLS(settingsKey)).toStrictEqual({
+        expect(readSettingValueFromLS(key)).toStrictEqual({
             ...initial,
+            resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE,
             limitRows: limitRows ?? initial?.limitRows,
         });
-        expectApplyEvent(expectedChanges, {limitRows, queryMode: 'scan', timeoutSeconds: 30});
+        expectApplyEvent(limitRows === undefined ? [] : ['limitRowsChanged'], {
+            limitRows,
+            queryMode: 'scan',
+            timeoutSeconds: 30,
+            resourcePoolOverride: false,
+        });
+    },
+);
+
+test.each([undefined, 45])(
+    'tracks automatic and manual timeout changes when switching query types (seconds: %s)',
+    async (seconds) => {
+        const store = await renderSettingsDialog({queryMode: 'query', timeout: null});
+        fireEvent.click(screen.getByRole('button', {name: 'Advanced settings'}));
+        await selectQueryType(/^Scan Legacy$/);
+        if (seconds !== undefined) {
+            fireEvent.change(screen.getByRole('spinbutton', {name: 'Timeout in seconds'}), {
+                target: {value: String(seconds)},
+            });
+        }
+        await applySettings();
+        expectApplyEvent(
+            seconds === undefined ? ['queryModeChanged'] : ['queryModeChanged', 'timeoutChanged'],
+            {
+                queryMode: 'scan',
+                timeoutSeconds: seconds ?? null,
+            },
+        );
+
+        jest.mocked(metrica.reachMetricaGoal).mockClear();
+        reopenSettings(store);
+        fireEvent.click(screen.getByRole('button', {name: 'Advanced settings'}));
+        expect(screen.getByRole('spinbutton', {name: 'Timeout in seconds'})).toHaveValue(
+            seconds ?? null,
+        );
+        await selectQueryType(/^YQL — QueryService/);
+        await applySettings();
+        expectApplyEvent(['queryModeChanged'], {queryMode: 'query', timeoutSeconds: null});
     },
 );

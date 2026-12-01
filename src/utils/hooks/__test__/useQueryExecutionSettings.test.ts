@@ -31,39 +31,28 @@ const savedSettings = {
 };
 const mockUseSetting = jest.mocked(useSetting);
 
-describe('useQueryExecutionSettings', () => {
-    test('uses the supported transaction mode for execution and preserves the saved mode on a pool edit', () => {
-        const saveValue = jest.fn(() => true);
-        const capability = jest.mocked(useSnapshotReadWriteAvailable);
-        capability.mockReturnValue(false);
-        mockUseSetting.mockReturnValue({value: savedSettings, saveValue, isLoading: false});
-        const {result, rerender} = renderHook(() => useQueryExecutionSettings());
+test('a pool reset waits for confirmation and preserves the saved transaction mode across viewers', () => {
+    const saveValue = jest.fn(() => true);
+    const value = {...savedSettings, resourcePool: 'retired'};
+    const setting = {value, saveValue, isLoading: false};
+    const capability = jest.mocked(useSnapshotReadWriteAvailable);
+    capability.mockReturnValue(false);
+    mockUseSetting.mockReturnValue({...setting, readBeforeWrite: jest.fn()});
+    const {result, rerender} = renderHook(() => useQueryExecutionSettings());
+    const changes = {resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE};
 
-        expect(result.current[0].transactionMode).toBe(DEFAULT_QUERY_SETTINGS.transactionMode);
-        result.current[1]({resourcePool: 'batch'});
-        expect(saveValue).toHaveBeenCalledWith({...savedSettings, resourcePool: 'batch'});
+    expect(result.current[0].transactionMode).toBe(DEFAULT_QUERY_SETTINGS.transactionMode);
+    expect(result.current[2]).toBe(false);
+    result.current[1](changes);
+    expect(saveValue).not.toHaveBeenCalled();
 
-        capability.mockReturnValue(true);
-        rerender();
-        expect(result.current[0].transactionMode).toBe(TRANSACTION_MODES.snapshotrw);
-    });
+    mockUseSetting.mockReturnValue(setting);
+    rerender();
+    expect(result.current[2]).toBe(true);
+    result.current[1](changes);
+    expect(saveValue).toHaveBeenCalledWith({...value, ...changes});
 
-    test('waits for a confirmed profile before saving an automatic pool reset', () => {
-        const saveValue = jest.fn(() => true);
-        const value = {...savedSettings, resourcePool: 'retired'};
-        const setting = {value, saveValue, isLoading: false};
-        mockUseSetting.mockReturnValue({...setting, readBeforeWrite: jest.fn()});
-        const {result, rerender} = renderHook(() => useQueryExecutionSettings());
-        const changes = {resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE};
-
-        expect(result.current[2]).toBe(false);
-        result.current[1](changes);
-        expect(saveValue).not.toHaveBeenCalled();
-
-        mockUseSetting.mockReturnValue(setting);
-        rerender();
-        expect(result.current[2]).toBe(true);
-        result.current[1](changes);
-        expect(saveValue).toHaveBeenCalledWith({...value, ...changes});
-    });
+    capability.mockReturnValue(true);
+    rerender();
+    expect(result.current[0].transactionMode).toBe(TRANSACTION_MODES.snapshotrw);
 });

@@ -43,6 +43,33 @@ async function setupResourcePoolMock(page: Page, pools: string[] = ['default', '
     });
 }
 
+async function mockQueryRuns(page: Page, editor: QueryEditor, paths: string[]) {
+    const urls = paths.map((path) => backend + path);
+    const matchesEndpoint = (url: URL) => urls.includes(url.origin + url.pathname);
+    await page.route(matchesEndpoint, (route) => {
+        const body = route.request().postData();
+        if (!body || body.includes('.sys/resource_pools')) {
+            return route.fallback();
+        }
+        return route.fulfill({json: {version: 8, result: [{rows: [], columns: []}]}});
+    });
+
+    return async (query: string) => {
+        await editor.setQuery(query);
+        const [request] = await Promise.all([
+            page.waitForRequest(
+                (req) =>
+                    matchesEndpoint(new URL(req.url())) &&
+                    req.method() === 'POST' &&
+                    req.postDataJSON()?.query?.includes(query),
+                {timeout: VISIBILITY_TIMEOUT},
+            ),
+            editor.clickRunButton(),
+        ]);
+        return request.postDataJSON();
+    };
+}
+
 test.describe('Test Query Settings', async () => {
     const testQuery = 'SELECT 1, 2, 3, 4, 5;';
 
@@ -100,12 +127,19 @@ test.describe('Test Query Settings', async () => {
             await expect(option).toHaveAccessibleName(/\S/);
         }
         await page.getByRole('option', {name: 'Scan Legacy', exact: true}).click();
+        await expect(page.getByTestId('select-popup')).toHaveCount(0);
+        await queryEditor.settingsDialog.changeTransactionMode(TRANSACTION_MODES.snapshot);
         await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
+        await expect
+            .poll(() => queryEditor.gearButtonText(), {timeout: VISIBILITY_TIMEOUT})
+            .toContain('(2)');
 
-        await expect(async () => {
-            const text = await queryEditor.gearButtonText();
-            expect(text).toContain('(1)');
-        }).toPass({timeout: VISIBILITY_TIMEOUT});
+        await queryEditor.clickGearButton();
+        await queryEditor.settingsDialog.changeTransactionMode(TRANSACTION_MODES.implicit);
+        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
+        await expect
+            .poll(() => queryEditor.gearButtonText(), {timeout: VISIBILITY_TIMEOUT})
+            .toContain('(1)');
         await queryEditor.hoverGearButton();
 
         const settingsActionTooltip = page
@@ -151,20 +185,6 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.isBannerHidden()).resolves.toBe(true);
     });
 
-    test('Gear button shows number of changed settings', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        await queryEditor.clickGearButton();
-
-        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.scan);
-        await queryEditor.settingsDialog.changeTransactionMode(TRANSACTION_MODES.snapshot);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-
-        await expect(async () => {
-            const text = await queryEditor.gearButtonText();
-            expect(text).toContain('(2)');
-        }).toPass({timeout: VISIBILITY_TIMEOUT});
-    });
-
     test('Banner does not appear when executing script with default settings', async ({page}) => {
         const queryEditor = new QueryEditor(page);
 
@@ -174,30 +194,27 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.isBannerHidden()).resolves.toBe(true);
     });
 
-    test('Shows error for limit rows > 100000', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        await queryEditor.clickGearButton();
+    test('Limit rows reports both bounds and accepts an empty value', async ({page}) => {
+        const editor = new QueryEditor(page);
+        const {settingsDialog} = editor;
+        await editor.clickGearButton();
 
-        await queryEditor.settingsDialog.changeLimitRows(100001);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
+        await settingsDialog.changeLimitRows(100001);
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        const upperBound = 'Too big: expected number to be <=100000';
+        await expect(settingsDialog.limitRowsInput).toHaveAccessibleDescription(upperBound);
+        await expect(page.getByText(upperBound, {exact: true})).toBeVisible();
 
-        const message = 'Too big: expected number to be <=100000';
-        await expect(queryEditor.settingsDialog.limitRowsInput).toHaveAccessibleDescription(
-            message,
-        );
-        await expect(page.getByText(message, {exact: true})).toBeVisible();
-    });
-
-    test('Shows error for negative limit rows', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        await queryEditor.clickGearButton();
-
-        await queryEditor.settingsDialog.changeLimitRows(-1);
+        await settingsDialog.changeLimitRows(-1);
         await page.getByRole('button', {name: ButtonNames.Apply, exact: true}).press('Enter');
-        await expect(queryEditor.settingsDialog.limitRowsInput).toBeFocused();
-        await expect(queryEditor.settingsDialog.limitRowsInput).toHaveAccessibleDescription(
+        await expect(settingsDialog.limitRowsInput).toBeFocused();
+        await expect(settingsDialog.limitRowsInput).toHaveAccessibleDescription(
             'Too small: expected number to be >0',
         );
+
+        await settingsDialog.clearLimitRows();
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        await expect(settingsDialog.isHidden()).resolves.toBe(true);
     });
 
     test.describe('Saved Snapshot Read-Write', () => {
@@ -265,53 +282,6 @@ test.describe('Test Query Settings', async () => {
         });
     });
 
-    test('Allows empty limit rows value', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-
-        await queryEditor.clickGearButton();
-        await queryEditor.settingsDialog.clearLimitRows();
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-    });
-
-    test('Timeout input is invisible by default', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-
-        // Open settings dialog
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
-
-        // Check that timeout input is invisible
-        await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(false);
-
-        // Close dialog
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-    });
-
-    test('Clicking timeout switch makes timeout input visible', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-
-        // Open settings dialog
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
-
-        // Initially timeout input should be invisible
-        await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(false);
-
-        // Click the timeout switch
-        await queryEditor.settingsDialog.clickTimeoutSwitch();
-
-        // Check that timeout input is now visible
-        await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(true);
-        await expect(queryEditor.settingsDialog.isTimeoutSwitchChecked()).resolves.toBe(true);
-
-        // Close dialog
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-    });
-
     test('Timeout switch is checked, disabled, and has hint when non-query mode is selected', async ({
         page,
     }) => {
@@ -348,32 +318,46 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
     });
 
-    test('Shows error for timeout exceeding maximum', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
+    test('Timeout validates manual seconds and persists the maximum on Apply', async ({page}) => {
+        const editor = new QueryEditor(page);
+        const {settingsDialog} = editor;
+        await editor.clickGearButton();
+        await settingsDialog.expandAdvanced();
+        const input = settingsDialog.timeoutInput;
+        await expect(input).toBeHidden();
+        await settingsDialog.clickTimeoutSwitch();
+        await expect(input).toBeVisible();
+        await expect(settingsDialog.isTimeoutSwitchChecked()).resolves.toBe(true);
 
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
+        await settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS + 1);
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        const upperBound = `Too big: expected number to be <=${MAX_QUERY_TIMEOUT_SECONDS}`;
+        await expect(input).toHaveAccessibleDescription(upperBound);
+        await expect(page.getByText(upperBound, {exact: true})).toBeVisible();
 
-        // Enable timeout
-        await queryEditor.settingsDialog.clickTimeoutSwitch();
-        await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(true);
+        await settingsDialog.changeTimeout(-10);
+        await page.getByRole('button', {name: ButtonNames.Apply, exact: true}).press('Enter');
+        await expect(input).toBeFocused();
+        await expect(input).toHaveAccessibleDescription('Too small: expected number to be >0');
 
-        // Enter a value exceeding MAX_QUERY_TIMEOUT_SECONDS
-        await queryEditor.settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS + 1);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-
-        const message = `Too big: expected number to be <=${MAX_QUERY_TIMEOUT_SECONDS}`;
-        await expect(queryEditor.settingsDialog.timeoutInput).toHaveAccessibleDescription(message);
-        await expect(page.getByText(message, {exact: true})).toBeVisible();
-
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
+        await settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS);
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        await expect(settingsDialog.isHidden()).resolves.toBe(true);
+        await editor.clickGearButton();
+        await expect(settingsDialog.getTimeoutValue()).resolves.toBe(
+            String(MAX_QUERY_TIMEOUT_SECONDS),
+        );
     });
 
-    test('Apply reveals and focuses an invalid field in collapsed advanced settings', async ({
+    test('At 320px Apply fits and focuses an invalid field in collapsed advanced settings', async ({
         page,
     }) => {
+        await page.setViewportSize({width: 320, height: 900});
         const queryEditor = new QueryEditor(page);
         await queryEditor.clickGearButton();
+        const dialog = page.locator('.ydb-query-settings-dialog');
+        await expect(dialog.getByRole('button', {name: 'Apply'})).toBeInViewport({ratio: 1});
+        await expect.poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
         await queryEditor.settingsDialog.expandAdvanced();
         const chunkSize = page.getByRole('spinbutton', {name: 'Output chunk max size'});
         await chunkSize.pressSequentially('1e');
@@ -390,164 +374,20 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
     });
 
-    test('Footer buttons fit in the dialog at 320px', async ({page}) => {
-        await page.setViewportSize({width: 320, height: 900});
-        await new QueryEditor(page).clickGearButton();
-        const dialog = page.locator('.ydb-query-settings-dialog');
-        await expect(dialog.getByRole('button', {name: 'Apply'})).toBeInViewport({ratio: 1});
-        await expect.poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-    });
+    test('Scan sends timeout in milliseconds and omits it when cleared', async ({page}) => {
+        const editor = new QueryEditor(page);
+        const {settingsDialog} = editor;
+        const run = await mockQueryRuns(page, editor, ['/viewer/json/query']);
+        await editor.clickGearButton();
+        await settingsDialog.changeQueryMode(QUERY_MODES.scan);
+        await settingsDialog.changeTimeout(120);
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        expect(await run('SELECT 1;')).toHaveProperty('timeout', 120000);
 
-    test('Shows error for negative timeout', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
-
-        // Enable timeout
-        await queryEditor.settingsDialog.clickTimeoutSwitch();
-        await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(true);
-
-        // Enter a negative value
-        await queryEditor.settingsDialog.changeTimeout(-10);
-        await page.getByRole('button', {name: ButtonNames.Apply, exact: true}).press('Enter');
-        await expect(queryEditor.settingsDialog.timeoutInput).toBeFocused();
-        await expect(queryEditor.settingsDialog.timeoutInput).toHaveAccessibleDescription(
-            'Too small: expected number to be >0',
-        );
-
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
-    });
-
-    test('Accepts timeout at exactly MAX_QUERY_TIMEOUT_SECONDS', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
-
-        // Enable timeout
-        await queryEditor.settingsDialog.clickTimeoutSwitch();
-        await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(true);
-
-        // Enter exactly the max value
-        await queryEditor.settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-
-        // Dialog should close (no error)
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-
-        // Reopen and verify value persisted
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.getTimeoutValue()).resolves.toBe(
-            MAX_QUERY_TIMEOUT_SECONDS.toString(),
-        );
-
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
-    });
-
-    test('Persists valid timeout value', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        const validTimeout = 300;
-
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
-
-        // Enable timeout and set value
-        await queryEditor.settingsDialog.clickTimeoutSwitch();
-        await queryEditor.settingsDialog.changeTimeout(validTimeout);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-
-        // Reopen and verify
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.getTimeoutValue()).resolves.toBe(
-            validTimeout.toString(),
-        );
-
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
-    });
-
-    test('Timeout in seconds is sent as milliseconds in API request and omitted when disabled', async ({
-        page,
-    }) => {
-        const capturedBodies: Array<Record<string, unknown>> = [];
-
-        await page.route(`${backend}/viewer/json/query?*`, async (route: Route) => {
-            const request = route.request();
-            const postData = request.postData();
-
-            if (!postData) {
-                await route.continue();
-                return;
-            }
-
-            if (postData.includes('.sys/resource_pools')) {
-                await route.continue();
-                return;
-            }
-
-            const body = JSON.parse(postData) as Record<string, unknown>;
-            capturedBodies.push(body);
-
-            await route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify({
-                    version: 8,
-                    result: [
-                        {
-                            rows: [],
-                            columns: [],
-                        },
-                    ],
-                }),
-            });
-        });
-
-        const queryEditor = new QueryEditor(page);
-        const timeoutSeconds = 120;
-
-        // Switch to scan mode (non-streaming, timeout always enabled) and set timeout
-        await queryEditor.clickGearButton();
-        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.scan);
-        await queryEditor.settingsDialog.changeTimeout(timeoutSeconds);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-
-        // Run a query
-        await queryEditor.setQuery('SELECT 1;');
-        await queryEditor.clickRunButton();
-
-        // Verify timeout is sent as milliseconds
-        await expect(async () => {
-            expect(capturedBodies.length).toBeGreaterThan(0);
-
-            const lastBody = capturedBodies[capturedBodies.length - 1] as {
-                query?: string;
-                timeout?: number;
-            };
-
-            expect(lastBody.query).toContain('SELECT 1;');
-            expect(lastBody.timeout).toBe(timeoutSeconds * 1000);
-        }).toPass({timeout: VISIBILITY_TIMEOUT});
-
-        // Clear timeout and run another query
-        await queryEditor.clickGearButton();
-        await queryEditor.settingsDialog.clearTimeout();
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-
-        await queryEditor.setQuery('SELECT 2;');
-        await queryEditor.clickRunButton();
-
-        // Verify timeout is omitted from the request
-        await expect(async () => {
-            const lastBody = capturedBodies[capturedBodies.length - 1] as {
-                query?: string;
-                timeout?: number;
-            };
-
-            expect(lastBody.query).toContain('SELECT 2;');
-            expect(lastBody.timeout).toBeUndefined();
-        }).toPass({timeout: VISIBILITY_TIMEOUT});
+        await editor.clickGearButton();
+        await settingsDialog.clearTimeout();
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        expect(await run('SELECT 2;')).not.toHaveProperty('timeout');
     });
 
     test('When Query Streaming is off, timeout has label and input is visible by default', async ({
@@ -576,133 +416,22 @@ test.describe('Test Query Settings', async () => {
         await toggleEditorSetting(page, 'on', 'Query Streaming');
     });
 
-    test('Resource pool dropdown is populated from system view', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        await queryEditor.clickGearButton();
+    test('Resource pool selection persists and controls the outgoing query', async ({page}) => {
+        const editor = new QueryEditor(page);
+        const {settingsDialog} = editor;
+        const run = await mockQueryRuns(page, editor, ['/viewer/json/query', '/viewer/query']);
+        await editor.clickGearButton();
+        expect(await settingsDialog.getResourcePoolOptions()).toEqual(
+            expect.arrayContaining(['No pool override', 'default', 'olap']),
+        );
+        await settingsDialog.changeResourcePool('olap');
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        expect(await run('SELECT 1;')).toHaveProperty('resource_pool', 'olap');
 
-        const options = await queryEditor.settingsDialog.getResourcePoolOptions();
-
-        expect(options).toContain('No pool override');
-        expect(options).toContain('default');
-        expect(options).toContain('olap');
-    });
-
-    test('Resource pool selection is persisted between dialog opens', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        await queryEditor.clickGearButton();
-
-        await queryEditor.settingsDialog.changeResourcePool('olap');
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-
-        await queryEditor.clickGearButton();
-        const value = await queryEditor.settingsDialog.getResourcePoolValue();
-
-        expect(value).toBe('olap');
-    });
-
-    test('Selected resource pool is sent in API requests and no override omits parameter', async ({
-        page,
-    }) => {
-        const capturedBodies: Array<Record<string, unknown>> = [];
-
-        await page.route(`${backend}/viewer/json/query?*`, async (route: Route) => {
-            const request = route.request();
-            const postData = request.postData();
-
-            if (!postData) {
-                await route.continue();
-                return;
-            }
-
-            if (postData.includes('.sys/resource_pools')) {
-                await fulfillResourcePools(route, ['default', 'olap']);
-                return;
-            }
-
-            const body = JSON.parse(postData) as Record<string, unknown>;
-            capturedBodies.push(body);
-
-            await route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify({
-                    version: 8,
-                    result: [
-                        {
-                            rows: [],
-                            columns: [],
-                        },
-                    ],
-                }),
-            });
-        });
-
-        await page.route(`${backend}/viewer/query?*`, async (route: Route) => {
-            const request = route.request();
-            const postData = request.postData();
-
-            if (!postData) {
-                await route.continue();
-                return;
-            }
-
-            const body = JSON.parse(postData) as Record<string, unknown>;
-            capturedBodies.push(body);
-
-            await route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify({
-                    version: 8,
-                    result: [
-                        {
-                            rows: [],
-                            columns: [],
-                        },
-                    ],
-                }),
-            });
-        });
-
-        const queryEditor = new QueryEditor(page);
-
-        // Select a concrete resource pool and run a query
-        await queryEditor.clickGearButton();
-        await queryEditor.settingsDialog.changeResourcePool('olap');
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await queryEditor.setQuery('SELECT 1;');
-        await queryEditor.clickRunButton();
-
-        await expect(async () => {
-            expect(capturedBodies.length).toBeGreaterThan(0);
-
-            const lastBody = capturedBodies[capturedBodies.length - 1] as {
-                query?: string;
-                resource_pool?: string;
-            };
-
-            expect(lastBody.query).toContain('SELECT 1;');
-            expect(lastBody.resource_pool).toBe('olap');
-        }).toPass({timeout: VISIBILITY_TIMEOUT});
-
-        // Now switch to "No pool override" and ensure resource_pool is omitted
-        await queryEditor.clickGearButton();
-        await queryEditor.settingsDialog.changeResourcePool('No pool override');
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await queryEditor.setQuery('SELECT 2;');
-        await queryEditor.clickRunButton();
-
-        await expect(async () => {
-            expect(capturedBodies.length).toBeGreaterThan(0);
-
-            const lastBody = capturedBodies[capturedBodies.length - 1] as {
-                query?: string;
-                resource_pool?: string;
-            };
-
-            expect(lastBody.query).toContain('SELECT 2;');
-            expect(lastBody.resource_pool).toBeUndefined();
-        }).toPass({timeout: VISIBILITY_TIMEOUT});
+        await editor.clickGearButton();
+        await expect(settingsDialog.getResourcePoolValue()).resolves.toBe('olap');
+        await settingsDialog.changeResourcePool('No pool override');
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        expect(await run('SELECT 2;')).not.toHaveProperty('resource_pool');
     });
 });
