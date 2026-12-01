@@ -26,15 +26,6 @@
         @include mixins.sticky-top(var(--data-table-start, 0px));
     }
 
-    // The controls stay stuck to the left edge while the table is scrolled horizontally.
-    // A sticky box cannot leave its container, so at the end of the scroll this area pulls
-    // the controls that do not fit into view, and they stop right before the extra controls.
-    &__controls-area {
-        flex: 1 0 auto;
-
-        padding-inline-end: var(--extra-controls-right, 0);
-    }
-
     &__controls {
         z-index: 3;
 
@@ -47,23 +38,11 @@
         @include mixins.sticky-top();
     }
 
-    // Extra controls (column setup) must always stay visible. When the controls do not fit
-    // (narrow window, many filters, a wide panel below the controls row), the controls block
-    // spreads under the sticky extra controls, so they are drawn above it with their own background.
     &__extra-controls {
         position: sticky;
-        z-index: 4;
         right: var(--extra-controls-right, 0);
 
         margin: 0 0 0 auto;
-
-        background-color: var(--g-color-base-background);
-        // Also cover the gap between the sticky extra controls and the edge of the scroll container
-        box-shadow: var(--extra-controls-right, 0) 0 0 0 var(--g-color-base-background);
-
-        &:not(:empty) {
-            padding-inline-start: var(--g-spacing-2);
-        }
     }
 
     &__table {
