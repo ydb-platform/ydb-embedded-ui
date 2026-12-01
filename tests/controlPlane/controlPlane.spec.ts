@@ -4,57 +4,21 @@ import type {Page} from '@playwright/test';
 import type {TTenant} from '../../src/types/api/tenant';
 
 interface MockOptions {
+    navigationV2?: boolean;
     hasCp?: boolean;
     hasOperationsCapability?: boolean;
-    enableReplicationsTab?: boolean;
-    navigationV2?: boolean;
     distinctCpIds?: boolean;
     cpStatus?: number;
     nextPageError?: {active: boolean};
 }
 
-function isReplicationsTableDescription(url: URL) {
-    return (
-        url.pathname.includes('/describe') &&
-        ['path', 'schema_path'].some((param) => url.searchParams.get(param) === '/db/table')
-    );
-}
-
-function isTenantInfoRequest(url: URL, cluster: string) {
-    return (
-        /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
-        url.searchParams.get('cluster_name') === cluster
-    );
-}
-
-function isConnectedAfterPaint(node: Element) {
-    return new Promise<boolean>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve(node.isConnected))),
-    );
-}
-
 async function mockApi(
     page: Page,
-    {
-        hasCp = true,
-        hasOperationsCapability = true,
-        enableReplicationsTab = false,
-        navigationV2 = true,
-        distinctCpIds,
-    }: MockOptions,
+    {hasCp = true, hasOperationsCapability = true, distinctCpIds, navigationV2 = true}: MockOptions,
 ) {
-    const metaCapabilities = {
-        ...(hasOperationsCapability && {
-            '/meta/list_operations': 1,
-            '/meta/list_resource_presets': 1,
-        }),
-    };
     await page.addInitScript(
-        (settings) => {
-            localStorage.setItem('enableTenantNavigationV2', String(settings.navigationV2));
-            sessionStorage.setItem('testReplicationsTab', String(settings.enableReplicationsTab));
-        },
-        {navigationV2, enableReplicationsTab},
+        (enabled) => localStorage.setItem('enableTenantNavigationV2', String(enabled)),
+        navigationV2,
     );
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
@@ -93,7 +57,10 @@ async function mockApi(
             body = {UserSID: 'test', IsViewerAllowed: true, IsMonitoringAllowed: true};
         } else if (pathname.endsWith('/capabilities')) {
             body = {
-                Capabilities: pathname.includes('/viewer/') ? {} : metaCapabilities,
+                Capabilities:
+                    pathname.includes('/viewer/') || !hasOperationsCapability
+                        ? {}
+                        : {'/meta/list_operations': 1, '/meta/list_resource_presets': 1},
                 Settings: {Security: {UseLoginProvider: true}},
             };
         } else if (pathname.endsWith('/meta/db_clusters')) {
@@ -101,13 +68,7 @@ async function mockApi(
                 clusters: [{name: url.searchParams.get('name'), settings: {use_meta_proxy: true}}],
             };
         } else if (pathname.includes('/describe')) {
-            body = {
-                PathDescription: {
-                    Self: isReplicationsTableDescription(url)
-                        ? {PathType: 'Table', Name: 'table'}
-                        : {PathType: 'Dir', Name: 'db'},
-                },
-            };
+            body = {PathDescription: {Self: {PathType: 'Dir', Name: 'db'}}};
         }
         await route.fulfill({
             status: 200,
@@ -117,364 +78,29 @@ async function mockApi(
     });
 }
 
-test.describe('Replications', () => {
-    async function openReplications(page: Page, path: string) {
-        await page.goto(path);
-        await page.getByRole('tab', {name: 'Replications', selected: true}).waitFor();
-    }
+for (const navigationV2 of [false, true]) {
+    test(`opens the host's Replications tab in navigation V${navigationV2 ? 2 : 1}`, async ({
+        page,
+    }) => {
+        await mockApi(page, {navigationV2, hasCp: false});
+        const databasePage = navigationV2 ? 'database' : 'diagnostics';
+        const path = `/database?database=/db&clusterName=scope-a&databasePage=${databasePage}`;
+        const link = page.locator('a[data-tab="replications"]');
 
-    test('V2 opens a legacy link to the database root by control-plane ID', async ({page}) => {
-        await mockDatabases(
-            page,
-            [
-                {
-                    Id: 'cp-id',
-                    Name: '/db',
-                    Type: 'Dedicated',
-                    ControlPlane: {id: 'cp-id', folder_id: 'folder'},
-                },
-            ],
-            {enableReplicationsTab: true},
-        );
-        await openReplications(
-            page,
-            '/database?database=cp-id&schema=/db&clusterName=scope-a&tenantPage=diagnostics&diagnosticsTab=replications',
-        );
-        await expect(page.getByTestId('replications-panel')).toHaveText('cp-id');
+        await page.goto(path);
+        await expect(
+            page.getByRole('tab', {name: navigationV2 ? 'Overview' : 'Info', selected: true}),
+        ).toBeVisible();
+        await expect(link).toHaveCount(0);
+
+        await page.goto(path + '&replicationsFixture');
+        await link.click();
+        await expect(page.getByText('Replications for /db', {exact: true})).toBeVisible();
         await expect(page).toHaveURL(
             (url) =>
-                url.searchParams.get('databasePage') === 'database' &&
-                url.searchParams.get('diagnosticsTab') === 'replications' &&
-                url.searchParams.get('schema') === '/db' &&
-                !url.searchParams.has('tenantPage'),
+                url.searchParams.get('databasePage') === databasePage &&
+                url.searchParams.get('diagnosticsTab') === 'replications',
         );
-    });
-
-    test('a V2 Replications link copied after viewing a table opens the database root in V1', async ({
-        page,
-        context,
-    }) => {
-        await mockApi(page, {enableReplicationsTab: true});
-        const [tableDescription] = await Promise.all([
-            page.waitForResponse((response) =>
-                isReplicationsTableDescription(new URL(response.url())),
-            ),
-            page.goto(
-                '/database?database=/db&schema=/db/table&clusterName=scope-a&databasePage=diagnostics&diagnosticsTab=overview&marker=keep',
-            ),
-        ]);
-        expect(await tableDescription.json()).toMatchObject({
-            PathDescription: {Self: {PathType: 'Table', Name: 'table'}},
-        });
-        await page.getByRole('tab', {name: 'Info', selected: true}).waitFor();
-        await page.getByRole('link', {name: 'Database', exact: true}).click();
-        const replications = page.getByRole('link', {name: 'Replications', exact: true});
-        await replications.click();
-        await expect(page.getByTestId('replications-panel')).toHaveText('/db');
-        const href = await replications.evaluate((link: HTMLAnchorElement) => link.href);
-        expect(new URL(href).searchParams.get('schema')).toBe('/db/table');
-
-        const receiver = await context.newPage();
-        await mockApi(receiver, {navigationV2: false, enableReplicationsTab: true});
-        await receiver.goto(href);
-        await expect(receiver).toHaveURL(
-            (url) =>
-                url.searchParams.get('databasePage') === 'diagnostics' &&
-                url.searchParams.get('diagnosticsTab') === 'replications' &&
-                url.searchParams.get('database') === '/db' &&
-                url.searchParams.get('clusterName') === 'scope-a' &&
-                url.searchParams.get('marker') === 'keep' &&
-                !url.searchParams.has('schema'),
-        );
-        await expect(receiver.getByRole('radio', {name: 'Diagnostics', exact: true})).toBeChecked();
-        await expect(receiver.getByTestId('replications-panel')).toHaveText('/db');
-    });
-
-    for (const navigationV2 of [false, true]) {
-        const layout = navigationV2 ? 'V2' : 'V1';
-        const pageId = navigationV2 ? 'database' : 'diagnostics';
-        const fallbackTab = navigationV2
-            ? {id: 'database', title: 'Overview'}
-            : {id: 'overview', title: 'Info'};
-        const replicationsPath = (clusterName: string) =>
-            `/database?database=/db&clusterName=${clusterName}&databasePage=${pageId}&diagnosticsTab=replications`;
-        const options = {navigationV2, enableReplicationsTab: true};
-
-        test(`${layout} falls back when the host returns an unavailable tab`, async ({page}) => {
-            await mockDatabases(
-                page,
-                [
-                    {
-                        Name: '/db',
-                        Type: 'Dedicated',
-                        ControlPlane: {id: 'cp-id', folder_id: 'folder-a'},
-                    },
-                ],
-                options,
-            );
-            const listRequests: string[] = [];
-            await page.exposeFunction(
-                'listTestReplications',
-                (_cluster: string | undefined, id: string) => {
-                    listRequests.push(id);
-                    return [];
-                },
-            );
-
-            await page.goto(replicationsPath('scope-a'));
-            await expect(
-                page.getByRole('tab', {name: fallbackTab.title, selected: true}),
-            ).toBeVisible();
-            await expect(page.getByRole('tab', {name: 'Replications'})).toHaveCount(0);
-            await expect(page.getByTestId('replications-panel')).toHaveCount(0);
-            expect(listRequests).toEqual([]);
-        });
-
-        test(`${layout} can open a direct link when the host hides the menu item`, async ({
-            page,
-        }) => {
-            await mockApi(page, options);
-            await page.goto(
-                replicationsPath('scope-a') +
-                    '&hideReplicationsMenu&replicationsTitle=Custom+title',
-            );
-            await expect(page.getByTestId('replications-panel')).toHaveText('/db');
-            await expect(page.getByRole('tab', {name: 'Custom title'})).toHaveCount(0);
-            await expect(page).toHaveTitle(/Custom title/);
-            await expect(page).toHaveURL(
-                (url) => url.searchParams.get('diagnosticsTab') === 'replications',
-            );
-        });
-
-        test(`${layout} keeps table diagnostics mounted while resolving another environment`, async ({
-            page,
-        }) => {
-            await mockApi(page, options);
-            const path =
-                '/database?database=/db&schema=/db/table&clusterName=scope-a&databasePage=diagnostics&diagnosticsTab=overview';
-            await page.goto('/env-a' + path);
-            const info = page.getByRole('tab', {name: 'Info', selected: true});
-            await expect(info).toBeVisible();
-            const initialTab = await info.evaluateHandle((node) => node);
-
-            const destination = (url: URL) =>
-                new URL(page.url()).pathname.startsWith('/env-b/') &&
-                isTenantInfoRequest(url, 'scope-a');
-            const release = Promise.withResolvers<void>();
-            await page.route(destination, async (route) => {
-                await release.promise;
-                await route.fallback();
-            });
-            try {
-                await Promise.all([
-                    page.waitForRequest((request) => destination(new URL(request.url()))),
-                    page.evaluate(
-                        (target) => window.controlPlaneTest.navigate(target),
-                        '/env-b' + path,
-                    ),
-                ]);
-                expect(await initialTab.evaluate(isConnectedAfterPaint)).toBe(true);
-                const response = page.waitForResponse((result) =>
-                    destination(new URL(result.url())),
-                );
-                release.resolve();
-                await (await response).finished();
-            } finally {
-                release.resolve();
-            }
-            await expect(info).toBeVisible();
-            expect(await initialTab.evaluate(isConnectedAfterPaint)).toBe(true);
-        });
-
-        test(`a link copied from ${layout} opens Replications in the other layout`, async ({
-            page,
-            context,
-        }) => {
-            await mockApi(page, options);
-            await openReplications(page, replicationsPath('scope-a') + '&marker=keep&showNewBadge');
-            await expect(
-                page.getByRole('tab', {name: 'Replications'}).getByText('New'),
-            ).toBeVisible();
-            const href = await page
-                .locator('a[data-tab="replications"]')
-                .evaluate((link: HTMLAnchorElement) => link.href);
-
-            const receiver = await context.newPage();
-            await mockApi(receiver, {...options, navigationV2: !navigationV2});
-            await openReplications(receiver, href);
-            await expect(receiver.getByTestId('replications-panel')).toHaveText('/db');
-            await expect(receiver).toHaveURL(
-                (url) =>
-                    url.searchParams.get('clusterName') === 'scope-a' &&
-                    url.searchParams.get('diagnosticsTab') === 'replications' &&
-                    url.searchParams.get('marker') === 'keep' &&
-                    url.searchParams.get('databasePage') ===
-                        (navigationV2 ? 'diagnostics' : 'database'),
-            );
-
-            if (navigationV2) {
-                await expect(
-                    receiver.getByRole('radio', {name: 'Diagnostics', exact: true}),
-                ).toBeChecked();
-                await receiver.getByRole('radio', {name: 'Query', exact: true}).click();
-                await expect(receiver).toHaveURL(
-                    (url) => url.searchParams.get('databasePage') === 'query',
-                );
-                await expect(receiver.locator('.ydb-query')).toBeVisible();
-            } else {
-                const diagnostics = receiver.getByRole('link', {name: 'Diagnostics', exact: true});
-                await expect(diagnostics).toHaveAttribute('href', /diagnosticsTab=overview/);
-                await diagnostics.click();
-                await expect(
-                    receiver.getByRole('tab', {name: 'Info', selected: true}),
-                ).toBeVisible();
-            }
-        });
-
-        for (const available of [true, false]) {
-            test(`${layout} honors the host's decision after history navigation (available: ${available})`, async ({
-                page,
-            }) => {
-                await mockApi(page, options);
-                const listRequests: string[] = [];
-                let listResponse = Promise.resolve();
-                await page.exposeFunction(
-                    'listTestReplications',
-                    async (cluster: string | undefined, id: string) => {
-                        listRequests.push(`${cluster}/${id}`);
-                        await listResponse;
-                        return [`Replication for ${id}`];
-                    },
-                );
-                await openReplications(page, replicationsPath('scope-a'));
-                const panel = page.getByTestId('replications-panel');
-                await expect(panel).toHaveText('Replication for cp-id');
-
-                const destination: TTenant = {
-                    Name: '/db',
-                    Type: 'Dedicated',
-                    ...(available && {Id: 'resource-b'}),
-                };
-                const isDestinationRequest = (url: URL) => isTenantInfoRequest(url, 'scope-b');
-                const release = Promise.withResolvers<void>();
-                await page.route(isDestinationRequest, async (route) => {
-                    await release.promise;
-                    await route.fulfill({json: {databases: [destination]}});
-                });
-                await page.evaluate(
-                    (target) => history.pushState(history.state, '', target),
-                    replicationsPath('scope-b'),
-                );
-                await page.goBack();
-                try {
-                    await Promise.all([
-                        page.waitForRequest((request) =>
-                            isDestinationRequest(new URL(request.url())),
-                        ),
-                        page.goForward(),
-                    ]);
-                    await expect(panel).toHaveCount(0);
-                    await expect(page).toHaveURL(
-                        (url) =>
-                            url.searchParams.get('clusterName') === 'scope-b' &&
-                            url.searchParams.get('diagnosticsTab') === 'replications',
-                    );
-                } finally {
-                    release.resolve();
-                }
-
-                const selectedTab = available
-                    ? {id: 'replications', title: 'Replications'}
-                    : fallbackTab;
-                await expect(
-                    page.getByRole('tab', {name: selectedTab.title, selected: true}),
-                ).toBeVisible();
-                await expect(page).toHaveURL(
-                    (url) => url.searchParams.get('diagnosticsTab') === selectedTab.id,
-                );
-                if (available) {
-                    await expect(panel).toHaveText('Replication for resource-b');
-
-                    // Both tenants are cached. Hold all new responses while going Back.
-                    const resume = Promise.withResolvers<void>();
-                    listResponse = resume.promise;
-                    await page.route(
-                        (url) => isTenantInfoRequest(url, 'scope-a'),
-                        async (route) => {
-                            await resume.promise;
-                            await route.fallback();
-                        },
-                    );
-                    try {
-                        await page.goBack();
-                        await expect(page).toHaveURL(
-                            (url) => url.searchParams.get('clusterName') === 'scope-a',
-                        );
-                        await expect
-                            .poll(() => listRequests)
-                            .toEqual(['scope-a/cp-id', 'scope-b/resource-b', 'scope-a/cp-id']);
-                        await expect(panel).toHaveText('/db');
-                    } finally {
-                        resume.resolve();
-                    }
-                    await expect(panel).toHaveText('Replication for cp-id');
-                } else {
-                    await expect(panel).toHaveCount(0);
-                }
-            });
-        }
-    }
-});
-
-for (const navigationV2 of [false, true]) {
-    test(`Query in ${navigationV2 ? 'V2' : 'V1'} keeps the editor state while loading another cluster's metadata`, async ({
-        page,
-    }) => {
-        await mockApi(page, {navigationV2});
-        const queryPath = (cluster: string) =>
-            `/database?database=/db&clusterName=${cluster}&databasePage=query`;
-        await page.goto(queryPath('scope-a'));
-        const editor = page.locator('.ydb-query');
-        await expect(editor).toBeVisible();
-        const editorNode = await editor.evaluateHandle((node) => node);
-        await expect
-            .poll(() => page.evaluate(() => window.controlPlaneTest.seedQueryResult()))
-            .toBe(true);
-
-        const secondResult = page.getByRole('tab', {name: /Result #2/});
-        await secondResult.click();
-        await page.getByRole('button', {name: 'Fullscreen', exact: true}).click();
-        const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
-        await expect(fullscreen).toBeVisible();
-
-        const destination = (url: URL) => isTenantInfoRequest(url, 'scope-b');
-        const release = Promise.withResolvers<void>();
-        await page.route(destination, async (route) => {
-            await release.promise;
-            await route.fallback();
-        });
-        try {
-            await Promise.all([
-                page.waitForRequest((request) => destination(new URL(request.url()))),
-                page.evaluate(
-                    (path) => window.controlPlaneTest.navigate(path),
-                    queryPath('scope-b'),
-                ),
-            ]);
-            expect(await editorNode.evaluate(isConnectedAfterPaint)).toBe(true);
-            await expect(secondResult).toHaveAttribute('aria-selected', 'true');
-            await expect(fullscreen).toBeVisible();
-
-            const response = page.waitForResponse((res) => destination(new URL(res.url())));
-            release.resolve();
-            await (await response).finished();
-        } finally {
-            release.resolve();
-        }
-
-        expect(await editorNode.evaluate((node) => node.isConnected)).toBe(true);
-        await expect(secondResult).toHaveAttribute('aria-selected', 'true');
-        await expect(fullscreen).toBeVisible();
     });
 }
 

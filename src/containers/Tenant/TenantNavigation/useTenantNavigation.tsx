@@ -9,12 +9,11 @@ import routes, {getTenantPath, parseQuery} from '../../../routes';
 import {DEFAULT_USER_SETTINGS, SETTING_KEYS} from '../../../store/reducers/settings/constants';
 import {
     LEGACY_TENANT_PAGE,
-    TENANT_DIAGNOSTICS_TABS_IDS,
     TENANT_PAGE,
     TENANT_PAGES_IDS,
 } from '../../../store/reducers/tenant/constants';
 import {tenantPageSchema} from '../../../store/reducers/tenant/types';
-import type {TenantDiagnosticsTab, TenantPage} from '../../../store/reducers/tenant/types';
+import type {TenantPage} from '../../../store/reducers/tenant/types';
 import {useSetting} from '../../../utils/hooks';
 import i18n from '../i18n';
 import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
@@ -80,14 +79,8 @@ export function useTenantNavigation(): TenantNavigationItem[] {
 
         const items = pages.map((key) => {
             const pageId = TENANT_PAGES_IDS[key];
-            const tabParams =
-                isV2Enabled &&
-                pageId === TENANT_PAGES_IDS.diagnostics &&
-                queryParams.diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.replications
-                    ? {diagnosticsTab: TENANT_DIAGNOSTICS_TABS_IDS.overview}
-                    : undefined;
             const pagePath = getTenantPath(
-                {...queryParams, [TENANT_PAGE]: pageId, ...tabParams},
+                {...queryParams, [TENANT_PAGE]: pageId},
                 {withBasename: true},
             );
             const icon = isV2Enabled ? mapPageToIcon2[key] : mapPageToIcon[key];
@@ -100,7 +93,7 @@ export function useTenantNavigation(): TenantNavigationItem[] {
                 path: pagePath,
                 current: tenantPage === pageId,
                 onForward: () => {
-                    handleTenantPageChange(pageId, tabParams);
+                    handleTenantPageChange(pageId);
                 },
             };
 
@@ -120,7 +113,6 @@ export function useTenantPage() {
     ] = useQueryParams({
         [TENANT_PAGE]: StringParam,
         [LEGACY_TENANT_PAGE]: StringParam,
-        diagnosticsTab: StringParam,
     });
 
     // Backward compatibility: prefer the new `databasePage` param, but fall back to
@@ -132,8 +124,8 @@ export function useTenantPage() {
     );
 
     const handleTenantPageChange = React.useCallback(
-        (value?: TenantPage, tabParams?: {diagnosticsTab: TenantDiagnosticsTab}) => {
-            setQueryParams({[TENANT_PAGE]: value, [LEGACY_TENANT_PAGE]: undefined, ...tabParams});
+        (value?: TenantPage) => {
+            setQueryParams({[TENANT_PAGE]: value, [LEGACY_TENANT_PAGE]: undefined});
             setInitialTenantPage(value);
         },
         [setQueryParams, setInitialTenantPage],
