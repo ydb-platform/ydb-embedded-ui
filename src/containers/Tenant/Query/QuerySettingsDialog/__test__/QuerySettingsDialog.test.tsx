@@ -199,6 +199,42 @@ test('Apply keeps the draft on read failure and retries with only the edited fie
     });
 });
 
+test.each([undefined, 49])(
+    'Apply saves the cleared Scan timeout after profile recovery (limit edit: %s)',
+    async (limitRows) => {
+        const profile = {
+            ...DEFAULT_QUERY_SETTINGS,
+            queryMode: 'scan',
+            timeout: 30,
+            futureField: true,
+        } as const;
+        const {name, read, write} = await openAfterFailedProfileRead(profile);
+        fireEvent.click(screen.getByRole('button', {name: 'Advanced settings'}));
+        expect(screen.getByRole('spinbutton', {name: 'Timeout in seconds'})).toHaveValue(30);
+        await selectQueryType(/^YQL — QueryService/);
+        await selectQueryType(/^Scan Legacy$/);
+        expect(screen.getByRole('spinbutton', {name: 'Timeout in seconds'})).toHaveValue(null);
+        if (limitRows !== undefined) {
+            fireEvent.change(screen.getByRole('spinbutton', {name: 'Limit rows'}), {
+                target: {value: String(limitRows)},
+            });
+        }
+
+        read.mockClear().mockResolvedValue({[name]: JSON.stringify(profile)});
+        await applySettings();
+        await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+        expect(read).toHaveBeenCalledWith({name: [name]});
+        const [saved] = write.mock.calls[0];
+        expect(saved.name).toBe(name);
+        expect(JSON.parse(saved.value)).toEqual({
+            ...profile,
+            timeout: undefined,
+            limitRows: limitRows ?? profile.limitRows,
+        });
+        expectApplyEvent(limitRows === undefined ? [] : ['limitRowsChanged']);
+    },
+);
+
 test('Apply without edits sends no event after an automatic pool reset', async () => {
     await renderDialogWithPoolReset();
     await applySettings();

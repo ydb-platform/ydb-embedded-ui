@@ -221,11 +221,15 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         let initial = baselineSettings;
         let applied = data;
         if (recovery.read) {
+            const initialTimeoutInDraftMode = getEffectiveQueryTimeout(
+                {...initial, queryMode: data.queryMode},
+                isQueryStreamingEnabled,
+            );
             const {changed} = getQuerySettingsChanges(
                 initial,
                 data,
                 isQueryStreamingEnabled,
-                automaticTimeoutFor(initial, data.queryMode),
+                initialTimeoutInDraftMode,
             );
             if (!changed.length) {
                 onClose();

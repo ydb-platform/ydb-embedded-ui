@@ -17,11 +17,11 @@ export function getQuerySettingsChanges(
     initial: QuerySettings,
     draft: QuerySettings,
     streamingEnabled: boolean,
-    automaticTimeout: QuerySettings['timeout'],
+    baselineTimeout: QuerySettings['timeout'],
 ) {
     const applied = {...draft, timeout: getEffectiveQueryTimeout(draft, streamingEnabled)};
     const timeoutChanged =
-        applied.timeout !== automaticTimeout &&
+        applied.timeout !== baselineTimeout &&
         (applied.queryMode !== initial.queryMode || applied.timeout !== initial.timeout);
     const changed = settingKeys.filter((key) =>
         key === 'timeout' ? timeoutChanged : initial[key] !== applied[key],
