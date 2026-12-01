@@ -81,10 +81,26 @@ const PDISK_ALL_MODE_MAINTENANCE_SLOT_SELECTOR =
 const PDISK_ALL_MODE_DEVICE_SLOT_SELECTOR =
     '.storage-disk-progress-bar__pdisk-all-mode-device-indicator-slot';
 
+// These tests were written for the State grouping, while the default one is All.
+// Values are set only when missing, so that a selection made during a test survives reloads.
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        for (const key of [
+            'storageVDisksGroupBy',
+            'storagePDisksGroupBy',
+            'storageNodesVDisksGroupBy',
+            'storageNodesPDisksGroupBy',
+        ]) {
+            if (localStorage.getItem(key) === null) {
+                localStorage.setItem(key, JSON.stringify('State'));
+            }
+        }
+    });
+});
+
 async function enableExpertMode(page: Page, vdisksGroupBy: VDisksGroupByValue, expertMode = true) {
     await page.addInitScript(
         ({groupByValue, expertModeEnabled}) => {
-            localStorage.setItem('enableStorageExpertMode', JSON.stringify(true));
             localStorage.setItem('storageExpertMode', JSON.stringify(expertModeEnabled));
             localStorage.setItem('storageVDisksGroupBy', JSON.stringify(groupByValue));
             localStorage.setItem(
@@ -962,7 +978,6 @@ test.describe('Datacenter storage screenshots', () => {
             );
             await page.addInitScript((value) => {
                 localStorage.setItem('theme', value);
-                localStorage.setItem('enableStorageExpertMode', 'true');
                 localStorage.setItem('storageExpertMode', 'true');
                 localStorage.setItem('storagePDisksGroupBy', JSON.stringify('DC'));
                 localStorage.setItem(
@@ -1067,7 +1082,6 @@ test.describe('Drive type - groups expert mode', () => {
         }, testInfo) => {
             await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
             await page.addInitScript(() => {
-                localStorage.setItem('enableStorageExpertMode', 'true');
                 localStorage.setItem('storageExpertMode', 'true');
                 localStorage.setItem(
                     'storageGroupsSelectedColumns',

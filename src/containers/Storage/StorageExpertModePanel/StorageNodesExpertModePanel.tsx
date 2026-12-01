@@ -13,23 +13,23 @@ interface StorageNodesExpertModePanelProps {
 
 function getVDiskOptions(): ExpertModeOption<NodesVDisksGroupByValue>[] {
     return [
+        {value: VDisksGroupBy.All, content: i18n('value_all')},
         {value: VDisksGroupBy.State, content: i18n('value_state')},
         {value: VDisksGroupBy.Space, content: i18n('value_space')},
         {value: VDisksGroupBy.FrontQueues, content: i18n('value_front-queues')},
         {value: VDisksGroupBy.Compaction, content: i18n('value_compaction')},
-        {value: VDisksGroupBy.All, content: i18n('value_all')},
     ];
 }
 
 function getPDiskOptions(): ExpertModeOption<NodesPDisksGroupByValue>[] {
     return [
+        {value: PDisksGroupBy.All, content: i18n('value_pdisks-all')},
         {value: PDisksGroupBy.State, content: i18n('value_pdisks-state')},
         {value: PDisksGroupBy.Space, content: i18n('value_pdisks-space')},
         {value: PDisksGroupBy.Drive, content: i18n('value_pdisks-drive')},
         {value: PDisksGroupBy.Decommit, content: i18n('value_pdisks-decommit')},
         {value: PDisksGroupBy.Maintenance, content: i18n('value_pdisks-maintenance')},
         {value: PDisksGroupBy.Device, content: i18n('value_pdisks-device')},
-        {value: PDisksGroupBy.All, content: i18n('value_pdisks-all')},
     ];
 }
 

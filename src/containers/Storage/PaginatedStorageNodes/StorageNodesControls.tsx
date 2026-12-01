@@ -12,8 +12,6 @@ import {
     useBlobStorageCapacityMetricsAvailable,
     useBlobStorageCapacityMetricsEnabled,
 } from '../../../store/reducers/capabilities/hooks';
-import {SETTING_KEYS} from '../../../store/reducers/settings/constants';
-import {useSetting} from '../../../utils/hooks';
 import {useIsUserAllowedToMakeChanges} from '../../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {getStorageNodesGroupByOptions} from '../PaginatedStorageNodesTable/columns/constants';
 import {StorageNodesExpertModePanel} from '../StorageExpertModePanel/StorageNodesExpertModePanel';
@@ -60,9 +58,6 @@ export function StorageNodesControls({
     } = useStorageQueryParams();
 
     const isUserAllowedToMakeChanges = useIsUserAllowedToMakeChanges();
-    const [storageExpertModeSettingEnabled] = useSetting<boolean>(
-        SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE,
-    );
     const isStorageExpertMode = useIsStorageExpertMode();
     const storageExpertModeAvailable = useBlobStorageCapacityMetricsAvailable();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
@@ -77,9 +72,7 @@ export function StorageNodesControls({
     };
 
     const canUseStorageExpertMode =
-        storageExpertModeAvailable &&
-        storageExpertModeSettingEnabled &&
-        Boolean(isUserAllowedToMakeChanges);
+        storageExpertModeAvailable && Boolean(isUserAllowedToMakeChanges);
 
     return (
         <Flex direction="column" gap={2} width="100%">

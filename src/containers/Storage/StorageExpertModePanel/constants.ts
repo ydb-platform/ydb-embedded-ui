@@ -21,6 +21,9 @@ export const PDisksGroupBy = {
 
 export type PDisksGroupByValue = (typeof PDisksGroupBy)[keyof typeof PDisksGroupBy];
 
+export const DEFAULT_VDISKS_GROUP_BY = VDisksGroupBy.All;
+export const DEFAULT_PDISKS_GROUP_BY = PDisksGroupBy.All;
+
 export const NODES_VDISKS_GROUP_BY_VALUES = [
     VDisksGroupBy.State,
     VDisksGroupBy.Space,
@@ -41,13 +44,13 @@ export const NODES_PDISKS_GROUP_BY_VALUES = [
 ] as const;
 export type NodesPDisksGroupByValue = (typeof NODES_PDISKS_GROUP_BY_VALUES)[number];
 
-export const vdisksGroupBySchema = z.nativeEnum(VDisksGroupBy).catch(VDisksGroupBy.State);
-export const pdisksGroupBySchema = z.nativeEnum(PDisksGroupBy).catch(PDisksGroupBy.State);
+export const vdisksGroupBySchema = z.nativeEnum(VDisksGroupBy).catch(DEFAULT_VDISKS_GROUP_BY);
+export const pdisksGroupBySchema = z.nativeEnum(PDisksGroupBy).catch(DEFAULT_PDISKS_GROUP_BY);
 export const nodesVdisksGroupBySchema = z
     .enum(NODES_VDISKS_GROUP_BY_VALUES)
-    .catch(VDisksGroupBy.State);
+    .catch(DEFAULT_VDISKS_GROUP_BY);
 export const nodesPdisksGroupBySchema = z
     .enum(NODES_PDISKS_GROUP_BY_VALUES)
-    .catch(PDisksGroupBy.State);
+    .catch(DEFAULT_PDISKS_GROUP_BY);
 
 export const b = cn('ydb-storage-expert-mode-panel');

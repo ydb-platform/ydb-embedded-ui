@@ -300,15 +300,19 @@ describe('useStorageGroupsSelectedColumns', () => {
         );
     });
 
-    test('hides selected legacy capacity columns without rewriting the saved setting when enabled', () => {
+    test('shows replacements of selected legacy capacity columns and rewrites nothing until the user changes columns', () => {
         useBlobStorageCapacityMetricsEnabled.mockReturnValue(true);
         useSetting.mockReturnValue([
             [
                 {id: STORAGE_GROUPS_COLUMNS_IDS.GroupId, selected: true},
                 {id: STORAGE_GROUPS_COLUMNS_IDS.Usage, selected: true},
+                {id: STORAGE_GROUPS_COLUMNS_IDS.PoolName, selected: true},
                 {id: STORAGE_GROUPS_COLUMNS_IDS.DiskSpaceUsage, selected: true},
                 {id: STORAGE_GROUPS_COLUMNS_IDS.DiskSpace, selected: true},
-                {id: STORAGE_GROUPS_COLUMNS_IDS.MaxPDiskUsage, selected: true},
+                // Default columns missing from saved settings are treated as new and shown
+                {id: STORAGE_GROUPS_COLUMNS_IDS.Erasure, selected: false},
+                {id: STORAGE_GROUPS_COLUMNS_IDS.Used, selected: false},
+                {id: STORAGE_GROUPS_COLUMNS_IDS.VDisks, selected: false},
             ],
             setSavedColumns,
         ]);
@@ -316,26 +320,34 @@ describe('useStorageGroupsSelectedColumns', () => {
         const {result} = renderHook(() =>
             useStorageGroupsSelectedColumns({visibleEntities: 'all'}),
         );
-        const legacyColumnIds: string[] = [
-            STORAGE_GROUPS_COLUMNS_IDS.Usage,
-            STORAGE_GROUPS_COLUMNS_IDS.DiskSpaceUsage,
-            STORAGE_GROUPS_COLUMNS_IDS.DiskSpace,
-        ];
 
-        expect(
-            result.current.columnsToSelect
-                .map(({id}) => id)
-                .filter((id) => legacyColumnIds.includes(id)),
-        ).toEqual([]);
-        expect(
-            result.current.columnsToShow
-                .map(({name}) => name)
-                .filter((id) => legacyColumnIds.includes(id)),
-        ).toEqual([]);
-        expect(result.current.columnsToShow.map(({name}) => name)).toContain(
+        // Legacy columns are hidden, replacements take their positions
+        expect(result.current.columnsToShow.map(({name}) => name)).toEqual([
+            STORAGE_GROUPS_COLUMNS_IDS.GroupId,
+            STORAGE_GROUPS_COLUMNS_IDS.MaxVDiskSlotUsage,
+            STORAGE_GROUPS_COLUMNS_IDS.PoolName,
             STORAGE_GROUPS_COLUMNS_IDS.MaxPDiskUsage,
-        );
+        ]);
         expect(setSavedColumns).not.toHaveBeenCalled();
+
+        // A replacement deselected by the user must not come back
+        result.current.setColumns(
+            result.current.columnsToSelect.map((column) =>
+                column.id === STORAGE_GROUPS_COLUMNS_IDS.MaxVDiskSlotUsage
+                    ? {...column, selected: false}
+                    : column,
+            ),
+        );
+
+        const savedColumns = setSavedColumns.mock.calls[0][0];
+        expect(savedColumns).toContainEqual({
+            id: STORAGE_GROUPS_COLUMNS_IDS.Usage,
+            selected: false,
+        });
+        expect(savedColumns).toContainEqual({
+            id: STORAGE_GROUPS_COLUMNS_IDS.DiskSpaceUsage,
+            selected: true,
+        });
     });
 
     test('preserves hidden legacy selections when saving enabled capacity columns', () => {

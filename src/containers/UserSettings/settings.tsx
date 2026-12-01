@@ -127,12 +127,6 @@ export const enableTenantNavigationV2Setting: SettingProps = {
     description: i18n('settings.enableTenantNavigationV2.description'),
 };
 
-export const enableStorageExpertModeSetting: SettingProps = {
-    settingKey: SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE,
-    title: i18n('settings.enableStorageExpertMode.title'),
-    description: i18n('settings.enableStorageExpertMode.description'),
-};
-
 function isSettingWithKey(
     setting: SettingProps | SettingsInfoFieldProps,
     settingKey: string,
@@ -181,17 +175,6 @@ export function applyBlobStorageCapacityMetricsSettingAvailability(
     }
 
     return hideExperimentSetting(settings, SETTING_KEYS.ENABLE_BLOB_STORAGE_CAPACITY_METRICS);
-}
-
-export function applyStorageExpertModeSettingAvailability(
-    settings: YDBEmbeddedUISettings,
-    available?: boolean,
-): YDBEmbeddedUISettings {
-    if (available) {
-        return settings;
-    }
-
-    return hideExperimentSetting(settings, SETTING_KEYS.ENABLE_STORAGE_EXPERT_MODE);
 }
 
 export const autocompleteOnEnterSetting: SettingProps = {
@@ -255,7 +238,6 @@ export const experimentsSection: SettingsSection = {
         enableBlobStorageCapacityMetricsSetting,
         enableTenantNavigationV2Setting,
         enableNewStorageViewSetting,
-        enableStorageExpertModeSetting,
     ],
 };
 

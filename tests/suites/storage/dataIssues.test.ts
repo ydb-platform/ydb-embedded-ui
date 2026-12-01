@@ -93,7 +93,6 @@ test.describe('Storage groups data issues', () => {
             groups: () => createGroupsResponse(broken ? {Problems: ['bsc-timeout']} : {}),
         });
         await page.addInitScript(() => {
-            localStorage.setItem('enableStorageExpertMode', 'true');
             localStorage.setItem('storageExpertMode', 'true');
             // the panel belongs to the disks column, which the default columns have
             localStorage.removeItem('storageGroupsSelectedColumns');

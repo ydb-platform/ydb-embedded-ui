@@ -6,7 +6,6 @@ import {HideUnavailableNodesPage} from './HideUnavailableNodesPage';
 async function mockNodes(page: Page, capability: number | 'missing' | 'error' = 1) {
     const requests: URL[] = [];
     await page.addInitScript(() => {
-        localStorage.setItem('enableStorageExpertMode', 'true');
         for (const key of ['nodesTableSelectedColumns', 'storageNodesSelectedColumns']) {
             localStorage.setItem(key, JSON.stringify(['NodeId', 'Host']));
         }

@@ -77,6 +77,14 @@ export const STORAGE_GROUPS_LEGACY_CAPACITY_COLUMN_IDS: StorageGroupsColumnId[] 
     'DiskSpace',
 ];
 
+// Legacy columns selected by the user are replaced with these ones when capacity metrics are enabled
+export const STORAGE_GROUPS_LEGACY_CAPACITY_COLUMN_REPLACEMENTS: Partial<
+    Record<StorageGroupsColumnId, StorageGroupsColumnId>
+> = {
+    Usage: 'MaxVDiskSlotUsage',
+    DiskSpaceUsage: 'MaxPDiskUsage',
+};
+
 export const STORAGE_GROUPS_LEGACY_CAPACITY_GROUP_BY_FIELDS = [
     'Usage',
     'DiskSpaceUsage',
