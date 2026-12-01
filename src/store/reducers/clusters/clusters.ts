@@ -46,6 +46,25 @@ export const clustersApi = api.injectEndpoints({
             },
             providesTags: ['All', CLUSTER_DATA_LIST_TAG],
         }),
+        /**
+         * Fast list without live clusters data, used to render the table
+         * while the full list (getClustersList) is still loading
+         */
+        getClustersBaseList: builder.query({
+            queryFn: async (_, {signal}) => {
+                try {
+                    if (window.api.meta) {
+                        const data = await window.api.meta.getClustersBaseList(undefined, {signal});
+                        return {data: prepareClustersData({clusters: data?.clusters})};
+                    } else {
+                        throw new Error('Method is not implemented.');
+                    }
+                } catch (error) {
+                    return {error};
+                }
+            },
+            providesTags: ['All', CLUSTER_DATA_LIST_TAG],
+        }),
     }),
     overrideExisting: 'throw',
 });

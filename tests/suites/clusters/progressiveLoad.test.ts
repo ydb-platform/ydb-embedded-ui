@@ -1,0 +1,114 @@
+import {expect, test} from '@playwright/test';
+import type {Page, Route} from '@playwright/test';
+
+import {EFlag} from '../../../src/types/api/enums';
+import type {MetaBaseClusterInfo, MetaExtendedClusterInfo} from '../../../src/types/api/meta';
+import {PageModel} from '../../models/PageModel';
+
+const baseClusters: MetaBaseClusterInfo[] = [
+    {name: 'first', title: 'First cluster', service: 'ydb', status: 'PRESTABLE'},
+    {name: 'second', title: 'Second cluster', service: 'ydb', status: 'PRODUCTION'},
+];
+
+const fullClusters: MetaExtendedClusterInfo[] = baseClusters.map((cluster) => ({
+    ...cluster,
+    cluster: {Overall: EFlag.Green, Versions: ['25.1.1'], Hosts: '7', Tenants: '3'},
+    versions: [{version: '25.1.1', count: 8, role: 'storage', version_base_color_index: 0}],
+}));
+
+interface OpenClustersParams {
+    baseResponse?: (route: Route) => Promise<void>;
+    fullResponse?: (route: Route) => Promise<void>;
+}
+
+/** Opens clusters list and holds the full list response until the returned function is called */
+async function openClusters(
+    page: Page,
+    {
+        baseResponse = (route) => route.fulfill({json: {clusters: baseClusters}}),
+        fullResponse = (route) => route.fulfill({json: {clusters: fullClusters}}),
+    }: OpenClustersParams = {},
+) {
+    let releaseFullList = () => {};
+    const fullListHold = new Promise<void>((resolve) => {
+        releaseFullList = resolve;
+    });
+
+    await page.addInitScript(() => {
+        Object.defineProperty(window, 'meta_backend', {get: () => '/meta', set: () => {}});
+        Object.defineProperty(window, 'web_version', {get: () => 'true', set: () => {}});
+    });
+    await page.route('**/meta/**', async (route) => {
+        const {pathname} = new URL(route.request().url());
+
+        if (pathname.endsWith('/meta/db_clusters')) {
+            await baseResponse(route);
+        } else if (pathname.endsWith('/meta/clusters')) {
+            await fullListHold;
+            await fullResponse(route);
+        } else {
+            await route.fulfill({json: {}});
+        }
+    });
+    await page.route('**/viewer/json/nodelist*', (route) => route.fulfill({json: []}));
+    await new PageModel(page).goto();
+
+    return releaseFullList;
+}
+
+test('shows clusters from meta database until the full list is loaded', async ({page}) => {
+    const releaseFullList = await openClusters(page);
+    const list = page.locator('.ydb-clusters');
+    const rows = list.locator('tbody tr');
+    const cellSkeletons = list.getByTestId('clusters-cell-skeleton');
+    const statusSkeletons = list.getByTestId('clusters-status-skeleton');
+
+    await expect(list.getByRole('link', {name: 'First cluster', exact: true})).toBeVisible();
+    await expect(list.getByRole('link', {name: 'Second cluster', exact: true})).toBeVisible();
+    await expect(rows).toHaveCount(2);
+    await expect(list.getByText('2 clusters found', {exact: true})).toBeVisible();
+    await expect(list.getByText('PRESTABLE', {exact: true})).toBeVisible();
+    await expect(statusSkeletons).toHaveCount(2);
+    await expect(cellSkeletons.first()).toBeVisible();
+    await expect(rows.first().getByText('7', {exact: true})).toHaveCount(0);
+
+    releaseFullList();
+
+    await expect(cellSkeletons).toHaveCount(0);
+    await expect(statusSkeletons).toHaveCount(0);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first().getByText('7', {exact: true})).toBeVisible();
+    await expect(list.getByRole('link', {name: 'First cluster', exact: true})).toBeVisible();
+});
+
+test('keeps clusters from meta database when the full list fails', async ({page}) => {
+    const releaseFullList = await openClusters(page, {
+        fullResponse: (route) => route.fulfill({status: 504, body: 'Gateway Timeout'}),
+    });
+    const list = page.locator('.ydb-clusters');
+
+    await expect(list.getByRole('link', {name: 'First cluster', exact: true})).toBeVisible();
+
+    releaseFullList();
+
+    await expect(list.getByTestId('clusters-cell-skeleton')).toHaveCount(0);
+    await expect(list.getByTestId('clusters-status-skeleton')).toHaveCount(0);
+    await expect(list.getByRole('link', {name: 'First cluster', exact: true})).toBeVisible();
+    await expect(list.locator('tbody tr')).toHaveCount(2);
+});
+
+test('waits for the full list when meta database list is not available', async ({page}) => {
+    const releaseFullList = await openClusters(page, {
+        baseResponse: (route) => route.fulfill({status: 404, body: 'Not Found'}),
+    });
+    const list = page.locator('.ydb-clusters');
+
+    await expect(list).toBeVisible();
+    await expect(list.locator('tbody tr')).toHaveCount(0);
+    await expect(list.getByTestId('clusters-cell-skeleton')).toHaveCount(0);
+
+    releaseFullList();
+
+    await expect(list.getByRole('link', {name: 'First cluster', exact: true})).toBeVisible();
+    await expect(list.locator('tbody tr')).toHaveCount(2);
+});
