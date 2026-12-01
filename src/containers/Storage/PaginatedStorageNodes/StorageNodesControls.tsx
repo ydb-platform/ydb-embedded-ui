@@ -11,6 +11,7 @@ import {UptimeFilter} from '../../../components/UptimeFIlter';
 import {
     useBlobStorageCapacityMetricsAvailable,
     useBlobStorageCapacityMetricsEnabled,
+    useNodesBridgePileGroupingAvailable,
 } from '../../../store/reducers/capabilities/hooks';
 import {useIsUserAllowedToMakeChanges} from '../../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {getStorageNodesGroupByOptions} from '../PaginatedStorageNodesTable/columns/constants';
@@ -61,10 +62,15 @@ export function StorageNodesControls({
     const isStorageExpertMode = useIsStorageExpertMode();
     const storageExpertModeAvailable = useBlobStorageCapacityMetricsAvailable();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
 
     const nodesGroupByOptions = React.useMemo(
-        () => getStorageNodesGroupByOptions(blobMetricsEnabled),
-        [blobMetricsEnabled],
+        () => getStorageNodesGroupByOptions(blobMetricsEnabled, bridgePileGroupingAvailable),
+        [blobMetricsEnabled, bridgePileGroupingAvailable],
+    );
+
+    const selectedGroupBy = nodesGroupByOptions.find(
+        ({value}) => value === storageNodesGroupByParam,
     );
 
     const handleGroupBySelectUpdate = (value: string[]) => {
@@ -103,9 +109,7 @@ export function StorageNodesControls({
                             hasClear
                             placeholder={'-'}
                             width={150}
-                            defaultValue={
-                                storageNodesGroupByParam ? [storageNodesGroupByParam] : undefined
-                            }
+                            defaultValue={selectedGroupBy ? [selectedGroupBy.value] : undefined}
                             onUpdate={handleGroupBySelectUpdate}
                             options={nodesGroupByOptions}
                         />

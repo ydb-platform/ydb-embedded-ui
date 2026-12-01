@@ -114,6 +114,14 @@ export const useStorageGroupsHandlerHasBridgeMode = () => {
     return useGetFeatureVersion('/storage/groups') >= 18;
 };
 
+const useStorageGroupsHandlerV19 = () => {
+    return useGetFeatureVersion('/storage/groups') >= 19;
+};
+
+export const useStorageGroupsHandlerHasBridgeModeSorting = useStorageGroupsHandlerV19;
+
+export const useStorageGroupsHandlerHasBridgeSyncDetails = useStorageGroupsHandlerV19;
+
 export const useViewerTenantInfoHasBridgeFields = () => {
     return useGetFeatureVersion('/viewer/tenantinfo') >= 7;
 };
@@ -240,6 +248,12 @@ export const useBridgeModeEnabled = () => {
     const database = useDatabaseFromQuery();
     const enabled = useTypedSelector((state) => selectBridgeModeEnabled(state, database));
     return Boolean(enabled);
+};
+
+export const useNodesBridgePileGroupingAvailable = () => {
+    const bridgeModeEnabled = useBridgeModeEnabled();
+    const viewerNodesVersion = useGetFeatureVersion('/viewer/nodes');
+    return bridgeModeEnabled && viewerNodesVersion >= 18;
 };
 
 export const useClusterWithoutAuthInUI = () => {

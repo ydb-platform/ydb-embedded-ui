@@ -109,6 +109,18 @@ test.each([false, true])('direct backend uses paths with global ID flag=%s', (us
     expect(link.database).toBe(tenant.Name);
     expect(params.get('database')).toBe(tenant.Name);
     expect(params.get('backend')).toBe('https://viewer.example.test:8765');
+    const storageHref = link.getHref({
+        databasePage: 'database',
+        diagnosticsTab: 'storage',
+        type: 'groups',
+    });
+    const storageParams = new URL(storageHref, 'https://ui.example.test').searchParams;
+    expect(Object.fromEntries(storageParams)).toEqual({
+        ...Object.fromEntries(params),
+        databasePage: 'database',
+        diagnosticsTab: 'storage',
+        type: 'groups',
+    });
     expect(prepareTenantBackend).toHaveBeenCalledTimes(1);
 });
 
