@@ -26,7 +26,7 @@ jest.mock('../../../../components/Search/Search', () => ({
 jest.mock('../../../../store/reducers/capabilities/hooks', () => ({
     useBlobStorageCapacityMetricsAvailable: jest.fn(),
     useBlobStorageCapacityMetricsEnabled: jest.fn(),
-    useBridgeModeEnabled: () => false,
+    useStorageGroupsBridgeModeEnabled: () => false,
     useStorageGroupsHandlerHasBridgeSyncStatus: () => true,
 }));
 

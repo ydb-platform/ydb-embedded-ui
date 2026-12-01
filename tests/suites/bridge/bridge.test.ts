@@ -278,6 +278,85 @@ test.describe('Bridge mode - Storage groups', () => {
     });
 });
 
+test.describe('Bridge mode - Database storage groups', () => {
+    for (const {scenario, databaseFlag, enabled} of [
+        {scenario: 'uses explicit false', databaseFlag: false, enabled: false},
+        {scenario: 'falls back to the cluster flag', databaseFlag: undefined, enabled: true},
+    ]) {
+        test(`Bridge columns and grouping: ${scenario}`, async ({page}) => {
+            const database = '/local';
+            await page.addInitScript(() => {
+                localStorage.setItem(
+                    'storageGroupsSelectedColumns',
+                    JSON.stringify(
+                        ['GroupId', 'BridgeMode', 'PileName', 'BridgeSyncStatus'].map((id) => ({
+                            id,
+                            selected: true,
+                        })),
+                    ),
+                );
+            });
+            await page.route('**/viewer/capabilities?*', (route) =>
+                route.fulfill({
+                    json: {
+                        Settings: {
+                            Database: {BridgeModeEnabled: databaseFlag},
+                            Cluster: {BridgeModeEnabled: true},
+                        },
+                        Capabilities: {'/storage/groups': 19},
+                    },
+                }),
+            );
+
+            await page.route('**/storage/groups?*', (route) => {
+                const {searchParams} = new URL(route.request().url());
+                const data = searchParams.has('group')
+                    ? {StorageGroupGroups: [{GroupName: 'r1', GroupCount: '1'}]}
+                    : {StorageGroups: [{GroupId: '123', PileName: 'r1', BridgeMode: enabled}]};
+                return route.fulfill({json: {...data, FoundGroups: 1, TotalGroups: 1}});
+            });
+
+            const groupsRequest = page.waitForRequest((request) => {
+                const {pathname, searchParams} = new URL(request.url());
+                return (
+                    pathname.endsWith('/storage/groups') &&
+                    searchParams.get('database') === database
+                );
+            });
+
+            await new PageModel(page, 'database').goto({
+                database,
+                schema: database,
+                databasePage: 'database',
+                diagnosticsTab: 'storage',
+                type: 'groups',
+                visible: 'all',
+                storageGroupsGroupBy: 'PileName',
+            });
+            expect(new URL((await groupsRequest).url()).searchParams.get('group')).toBe(
+                enabled ? 'PileName' : null,
+            );
+            if (enabled) {
+                await page.getByRole('button', {name: /^r1/}).click();
+            }
+            await expect(
+                page.getByRole('columnheader', {name: 'Group ID', exact: true}),
+            ).toBeVisible();
+            for (const name of ['Mode', 'Bridge pile', 'Sync status']) {
+                await expect(page.getByRole('columnheader', {name, exact: true})).toHaveCount(
+                    enabled ? 1 : 0,
+                );
+            }
+            await page.locator('.global-storage__controls-row .g-select').click();
+            for (const name of ['Bridge pile', 'Sync status']) {
+                await expect(page.getByRole('option', {name, exact: true})).toHaveCount(
+                    enabled ? 1 : 0,
+                );
+            }
+        });
+    }
+});
+
 test.describe('Bridge mode - Storage group page', () => {
     const groupId = '2147483665';
     const poolName = 'storage-group-page-test-pool';
