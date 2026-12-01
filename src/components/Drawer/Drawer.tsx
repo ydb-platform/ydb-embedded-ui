@@ -28,6 +28,15 @@ type DrawerEvent = MouseEvent & {
     _capturedInsideDrawer?: boolean;
 };
 
+function isToasterClick(event: MouseEvent) {
+    return event
+        .composedPath()
+        .some(
+            (target) =>
+                target instanceof Element && target.classList.contains(YDB_TOASTER_CLASS_NAME),
+        );
+}
+
 interface DrawerPaneContentWrapperProps {
     isVisible: boolean;
     onClose: () => void;
@@ -105,13 +114,7 @@ const DrawerPaneContentWrapper = ({
             if (
                 event._capturedInsideDrawer ||
                 !event.isTrusted ||
-                event
-                    .composedPath()
-                    .some(
-                        (target) =>
-                            target instanceof Element &&
-                            target.classList.contains(YDB_TOASTER_CLASS_NAME),
-                    ) ||
+                isToasterClick(event) ||
                 isClickInRightInset(event, itemContainerRef?.current ?? null, rightInset)
             ) {
                 return;
