@@ -52,7 +52,7 @@ export function DocumentTableSchemaViewer({
     if (schemaError && currentData === undefined) {
         return schemaError;
     }
-    if (currentData === null) {
+    if (!currentData) {
         return (
             <React.Fragment>
                 {schemaError}

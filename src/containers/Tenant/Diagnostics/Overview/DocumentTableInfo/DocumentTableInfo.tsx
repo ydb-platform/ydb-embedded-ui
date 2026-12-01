@@ -5,6 +5,7 @@ import {Flex, Table, Text} from '@gravity-ui/uikit';
 
 import {ResponseError} from '../../../../../components/Errors/ResponseError';
 import {formatTableIndexItem} from '../../../../../components/InfoViewer/formatters';
+import {buildTableIndexOverviewInfo} from '../../../../../components/InfoViewer/schemaInfo';
 import {Loader} from '../../../../../components/Loader';
 import type {YDBDefinitionListItem} from '../../../../../components/YDBDefinitionList/YDBDefinitionList';
 import type {TEvDescribeSchemeResult} from '../../../../../types/api/schema';
@@ -52,10 +53,8 @@ const indexColumns: TableColumnConfig<DocumentTableIndex>[] = [
 
 function getIndexSummary(
     data: TEvDescribeSchemeResult,
-    indexes: DocumentTableIndex[] | undefined,
-    indexName: string,
+    index: DocumentTableIndex | undefined,
 ): YDBDefinitionListItem[] {
-    const index = indexes?.find(({name}) => name === indexName);
     const size = formatTableIndexItem('DataSize', data.PathDescription?.TableIndex?.DataSize);
     return [
         {name: i18n('field_status'), content: formatStatus(index?.status)},
@@ -89,9 +88,18 @@ export function DocumentTableInfo({
 
     let details: React.ReactNode = null;
     let typeLabel: string | undefined;
+    let itemsAfterType: YDBDefinitionListItem[] | undefined;
     if (indexParentPath) {
-        typeLabel = i18n('value_global-secondary-index');
-        summary = getIndexSummary(data, indexes, path.slice(indexParentPath.length + 1));
+        const indexName = path.slice(indexParentPath.length + 1);
+        const index = indexes?.find(({name}) => name === indexName);
+        if (index || loading) {
+            typeLabel = i18n('value_global-secondary-index');
+            summary = getIndexSummary(data, index);
+        } else {
+            const viewerInfo = buildTableIndexOverviewInfo(data.PathDescription?.TableIndex);
+            itemsAfterType = viewerInfo.itemsAfterType;
+            summary = viewerInfo.additionalItems;
+        }
     } else if (currentData === null) {
         details = (
             <React.Fragment>
@@ -132,6 +140,7 @@ export function DocumentTableInfo({
                 data={data}
                 path={path}
                 typeLabel={typeLabel}
+                itemsAfterType={itemsAfterType}
                 additionalItems={summary}
             />
             {loading ? <Loader /> : details}

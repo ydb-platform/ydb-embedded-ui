@@ -22,16 +22,33 @@ interface GetTableSchemaDataParams {
     type: EPathType;
     useMetaProxy?: boolean;
     scopeKey?: string;
+    requireTableDetails?: boolean;
 }
 
 interface GetTableSchemaDataResult {
+    path?: string;
     schemaData: SchemaData[];
     isDocumentTable: boolean;
 }
 
 const TABLE_SCHEMA_TIMEOUT = SECOND_IN_MS * 5;
 
-function canClassifyTable(description?: Nullable<TEvDescribeSchemeResult>) {
+function canClassifyTable(
+    description: Nullable<TEvDescribeSchemeResult> | undefined,
+    requireTableDetails: boolean,
+) {
+    if (requireTableDetails) {
+        if (description?.Source === 'Cache') {
+            return false;
+        }
+        if (
+            description?.Source !== 'SchemeShard' &&
+            !description?.PathDescription?.Table &&
+            !isDocumentTable(description?.PathDescription)
+        ) {
+            return false;
+        }
+    }
     return (
         isRowTableType(description?.PathDescription?.Self?.PathType) &&
         (description?.Status === undefined || description.Status === 'StatusSuccess')
@@ -42,7 +59,7 @@ export const tableSchemaDataApi = api.injectEndpoints({
     endpoints: (build) => ({
         getTableSchemaData: build.query<GetTableSchemaDataResult, GetTableSchemaDataParams>({
             queryFn: async (
-                {path, database, type, databaseFullPath, useMetaProxy},
+                {path, database, type, databaseFullPath, useMetaProxy, requireTableDetails = false},
                 {dispatch, getState, signal, queryCacheKey},
             ) => {
                 try {
@@ -76,28 +93,33 @@ export const tableSchemaDataApi = api.injectEndpoints({
                     const getOverview = overviewApi.endpoints.getOverview;
                     const cached = getOverview.select(overviewArgs)(getState() as RootState);
                     const needsTableType = isRowTableType(type);
-                    let description = cached.data;
-                    if (!cached.isSuccess || (needsTableType && !canClassifyTable(description))) {
-                        description = cached.isLoading
-                            ? await dispatch(
-                                  getOverview.initiate(overviewArgs, {subscribe: false}),
-                              ).unwrap()
-                            : await window.api.viewer.getDescribe(
-                                  {
-                                      path: {path, databaseFullPath, useMetaProxy},
-                                      database,
-                                      timeout: TABLE_SCHEMA_TIMEOUT,
-                                  },
-                                  {signal, concurrentId: queryCacheKey},
-                              );
+                    let description = cached.isLoading
+                        ? await dispatch(
+                              getOverview.initiate(overviewArgs, {subscribe: false}),
+                          ).unwrap()
+                        : cached.data;
+                    if (
+                        (!cached.isSuccess && !cached.isLoading) ||
+                        (needsTableType && !canClassifyTable(description, requireTableDetails))
+                    ) {
+                        description = await window.api.viewer.getDescribe(
+                            {
+                                path: {path, databaseFullPath, useMetaProxy},
+                                database,
+                                timeout: TABLE_SCHEMA_TIMEOUT,
+                                askSchemeCache: requireTableDetails ? 'never' : undefined,
+                            },
+                            {signal, concurrentId: queryCacheKey},
+                        );
                     }
 
-                    if (needsTableType && !canClassifyTable(description)) {
+                    if (needsTableType && !canClassifyTable(description, requireTableDetails)) {
                         return {error: new Error(description?.Reason || 'Schema is not available')};
                     }
 
                     return {
                         data: {
+                            path: description?.Path,
                             schemaData: prepareSchemaData(type, description),
                             isDocumentTable: isDocumentTable(description?.PathDescription),
                         },
@@ -106,6 +128,8 @@ export const tableSchemaDataApi = api.injectEndpoints({
                     return {error};
                 }
             },
+            keepUnusedDataFor: 0,
+            providesTags: ['SchemaTree', 'All'],
         }),
     }),
 });

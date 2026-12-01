@@ -11,17 +11,17 @@ import {api} from './api';
 export const documentTablesApi = api.injectEndpoints({
     endpoints: (build) => ({
         createDocumentTable: build.mutation<
-            void,
+            null,
             {context: DocumentTableContext; definition: DocumentTableDefinition}
         >({
             queryFn: async ({context, definition}, {signal}) => {
                 try {
-                    const create = uiFactory.documentTables?.create;
-                    if (!create) {
+                    const provider = uiFactory.documentTables;
+                    if (!provider?.create) {
                         throw new Error(tableFormI18n('alert_table-type-unavailable'));
                     }
-                    await create(context, definition, {signal});
-                    return {data: undefined};
+                    await provider.create(context, definition, {signal});
+                    return {data: null};
                 } catch (error) {
                     return {error};
                 }

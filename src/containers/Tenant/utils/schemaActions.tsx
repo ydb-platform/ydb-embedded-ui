@@ -103,6 +103,7 @@ interface ActionsAdditionalParams {
     isSchemaDataLoading?: boolean;
     isSchemaDataError?: boolean;
     documentTablePath?: string;
+    showDocumentTableSqlActions?: boolean;
     mayHaveDocumentTables?: boolean;
     showDeleteDocumentTableDialog?: (path: string) => void;
     hasMonitoring?: boolean;
@@ -381,32 +382,6 @@ const getActionWithLoader = ({text, action, isLoading, disabled, iconStart}: Act
     iconStart,
 });
 
-function getCompactionActionState(
-    type: NavigationTreeNodeType,
-    path: string,
-    effects: ActionsAdditionalParams,
-) {
-    if (
-        type === 'table' &&
-        effects.mayHaveDocumentTables &&
-        !getSchemaDataForAction(effects, path)
-    ) {
-        return {
-            text: effects.isSchemaDataError
-                ? i18n('action_compaction-schema-unavailable')
-                : i18n('action_compaction'),
-            isLoading: effects.isCompactionLoading || effects.isSchemaDataLoading,
-            disabled: true,
-        };
-    }
-
-    return {
-        text: i18n('action_compaction'),
-        isLoading: effects.isCompactionLoading,
-        disabled: effects.hasRunningCompaction?.(path),
-    };
-}
-
 export const getActions =
     (
         dispatch: AppDispatch,
@@ -432,6 +407,14 @@ export const getActions =
             action: actions.copyPath,
             iconStart: <Copy />,
         };
+        if (
+            type === 'table' &&
+            additionalEffects.mayHaveDocumentTables &&
+            !getSchemaDataForAction(additionalEffects, path)
+        ) {
+            return [copyItem];
+        }
+
         const connectToDBItem = {
             text: i18n('action_connect-to-db'),
             action: actions.getConnectToDBDialog,
@@ -577,6 +560,11 @@ export const getActions =
             DIR_SET.splice(1, 0, [createMenuItem]);
         }
 
+        const selectQueryItem = getActionWithLoader({
+            text: i18n('action_select-query'),
+            action: actions.selectQuery,
+            isLoading: additionalEffects.isSchemaDataLoading,
+        });
         const showCreateTableItem = getActionWithLoader({
             text: i18n('action_show-create-sql'),
             action: actions.showCreateTable,
@@ -584,7 +572,9 @@ export const getActions =
             iconStart: <Code />,
         });
         const compactionItem = getActionWithLoader({
-            ...getCompactionActionState(type, path, additionalEffects),
+            text: i18n('action_compaction'),
+            isLoading: additionalEffects.isCompactionLoading,
+            disabled: additionalEffects.hasRunningCompaction?.(path),
             action: actions.openCompactionDialog,
             iconStart: <Icon data={GearPlay} />,
         });
@@ -607,11 +597,7 @@ export const getActions =
             [
                 alterRowTableGroupItem,
                 {text: i18n('action_drop-table'), action: actions.dropTable},
-                getActionWithLoader({
-                    text: i18n('action_select-query'),
-                    action: actions.selectQuery,
-                    isLoading: additionalEffects.isSchemaDataLoading,
-                }),
+                selectQueryItem,
                 getActionWithLoader({
                     text: i18n('action_upsert-query'),
                     action: actions.upsertQuery,
@@ -674,16 +660,7 @@ export const getActions =
             [{text: i18n('action_drop-view'), action: actions.dropView}],
         ];
 
-        const SYSTEM_VIEW_SET: ActionsSet = [
-            [copyItem],
-            [
-                getActionWithLoader({
-                    text: i18n('action_select-query'),
-                    action: actions.selectQuery,
-                    isLoading: additionalEffects.isSchemaDataLoading,
-                }),
-            ],
-        ];
+        const SYSTEM_VIEW_SET: ActionsSet = [[copyItem], [selectQueryItem]];
 
         const ASYNC_REPLICATION_SET: ActionsSet = [
             [copyItem],
@@ -736,18 +713,19 @@ export const getActions =
 
         const JUST_COPY: ActionsSet = [copyItem];
         const deleteDocumentTable = additionalEffects.showDeleteDocumentTableDialog;
-        const DOCUMENT_TABLE_SET: ActionsSet = deleteDocumentTable
-            ? [
-                  [copyItem],
-                  [
-                      {
-                          text: i18n('action_delete-document-table'),
-                          theme: 'danger',
-                          action: () => deleteDocumentTable(path),
-                      },
-                  ],
-              ]
-            : JUST_COPY;
+        const DOCUMENT_TABLE_SET: ActionsSet = [[copyItem]];
+        if (additionalEffects.showDocumentTableSqlActions) {
+            DOCUMENT_TABLE_SET.push([selectQueryItem, showCreateTableItem]);
+        }
+        if (deleteDocumentTable) {
+            DOCUMENT_TABLE_SET.push([
+                {
+                    text: i18n('action_delete-document-table'),
+                    theme: 'danger',
+                    action: () => deleteDocumentTable(path),
+                },
+            ]);
+        }
 
         // verbose mapping to guarantee a correct actions set for new node types
         // TS will error when a new type is added in the lib but is not mapped here
