@@ -52,12 +52,13 @@ export function useDiagnosticsPages({
     const hasTopicData = useTopicDataAvailable();
     const isViewerUser = useIsViewerUser();
     const userPermissions = useUserPermissions();
-    const replicationMethodsAvailable =
+    const guardedDeleteAvailable =
         useGetMetaFeatureVersion('/meta/stop_and_delete_database_replication') >= 1;
-    const hasReplications =
-        isDatabase &&
-        Boolean(controlPlane?.id && uiFactory.replicationsTab && replicationMethodsAvailable);
-    const showNewReplicationsBadge = uiFactory.replicationsTab?.showNewBadge;
+    const {replicationsTab} = uiFactory;
+    const hasReplications = Boolean(
+        isDatabase && controlPlane?.id && replicationsTab && guardedDeleteAvailable,
+    );
+    const showNewReplicationsBadge = replicationsTab?.showNewBadge;
 
     return React.useMemo(() => {
         return getPagesByType(type, subType, {

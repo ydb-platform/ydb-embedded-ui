@@ -23,6 +23,13 @@ async function mockApi(
         distinctCpIds,
     }: MockOptions,
 ) {
+    const metaCapabilities = {
+        ...(hasOperationsCapability && {
+            '/meta/list_operations': 1,
+            '/meta/list_resource_presets': 1,
+        }),
+        ...(hasReplicationsCapability && {'/meta/stop_and_delete_database_replication': 1}),
+    };
     await page.addInitScript(
         (enabled) => localStorage.setItem('enableTenantNavigationV2', String(enabled)),
         navigationV2,
@@ -64,17 +71,7 @@ async function mockApi(
             body = {UserSID: 'test', IsViewerAllowed: true, IsMonitoringAllowed: true};
         } else if (pathname.endsWith('/capabilities')) {
             body = {
-                Capabilities: pathname.includes('/viewer/')
-                    ? {}
-                    : {
-                          ...(hasOperationsCapability && {
-                              '/meta/list_operations': 1,
-                              '/meta/list_resource_presets': 1,
-                          }),
-                          ...(hasReplicationsCapability && {
-                              '/meta/stop_and_delete_database_replication': 1,
-                          }),
-                      },
+                Capabilities: pathname.includes('/viewer/') ? {} : metaCapabilities,
                 Settings: {Security: {UseLoginProvider: true}},
             };
         } else if (pathname.endsWith('/meta/db_clusters')) {
@@ -128,7 +125,11 @@ test.describe('Replications', () => {
     for (const navigationV2 of [false, true]) {
         const layout = navigationV2 ? 'V2' : 'V1';
         const pageId = navigationV2 ? 'database' : 'diagnostics';
-        const path = `/database?database=/db&clusterName=scope-a&databasePage=${pageId}&diagnosticsTab=replications`;
+        const fallbackTab = navigationV2
+            ? {id: 'database', title: 'Overview'}
+            : {id: 'overview', title: 'Info'};
+        const replicationsPath = (clusterName: string) =>
+            `/database?database=/db&clusterName=${clusterName}&databasePage=${pageId}&diagnosticsTab=replications`;
         const options = {navigationV2, hasReplicationsCapability: true};
 
         test(`a link copied from ${layout} opens Replications in the other layout`, async ({
@@ -136,8 +137,7 @@ test.describe('Replications', () => {
             context,
         }) => {
             await mockApi(page, options);
-            await openReplications(page, path + '&marker=keep');
-            await expect(page.getByTestId('replications-panel')).toHaveText('/db');
+            await openReplications(page, replicationsPath('scope-a') + '&marker=keep');
             const href = await page
                 .locator('a[data-tab="replications"]')
                 .evaluate((link: HTMLAnchorElement) => link.href);
@@ -150,11 +150,11 @@ test.describe('Replications', () => {
                 (url) =>
                     url.searchParams.get('clusterName') === 'scope-a' &&
                     url.searchParams.get('diagnosticsTab') === 'replications' &&
-                    url.searchParams.get('marker') === 'keep',
+                    url.searchParams.get('marker') === 'keep' &&
+                    (navigationV2 || url.searchParams.get('databasePage') === 'database'),
             );
 
             if (!navigationV2) {
-                await expect(receiver).toHaveURL(/databasePage=database(?:&|$)/);
                 const diagnostics = receiver.getByRole('link', {name: 'Diagnostics', exact: true});
                 await expect(diagnostics).toHaveAttribute('href', /diagnosticsTab=overview/);
                 await diagnostics.click();
@@ -169,42 +169,35 @@ test.describe('Replications', () => {
                 page,
             }) => {
                 await mockApi(page, options);
-                await openReplications(page, path);
+                await openReplications(page, replicationsPath('scope-a'));
                 const panel = page.getByTestId('replications-panel');
                 await expect(panel).toHaveText('/db');
 
-                const pending = Promise.withResolvers<void>();
+                const destination: TTenant = {
+                    Name: '/db',
+                    Type: 'Dedicated',
+                    ...(hasCp && {ControlPlane: {id: 'cp-b', folder_id: 'folder-b'}}),
+                };
+                const isDestinationRequest = (url: URL) =>
+                    /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
+                    url.searchParams.get('cluster_name') === 'scope-b';
                 const release = Promise.withResolvers<void>();
-                await page.route(
-                    (url) =>
-                        /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
-                        url.searchParams.get('cluster_name') === 'scope-b',
-                    async (route) => {
-                        pending.resolve();
-                        await release.promise;
-                        await route.fulfill({
-                            json: {
-                                databases: [
-                                    {
-                                        Name: '/db',
-                                        Type: 'Dedicated',
-                                        ...(hasCp && {
-                                            ControlPlane: {id: 'cp-b', folder_id: 'folder-b'},
-                                        }),
-                                    },
-                                ],
-                            },
-                        });
-                    },
-                );
+                await page.route(isDestinationRequest, async (route) => {
+                    await release.promise;
+                    await route.fulfill({json: {databases: [destination]}});
+                });
                 await page.evaluate(
                     (target) => history.pushState(history.state, '', target),
-                    path.replace('scope-a', 'scope-b'),
+                    replicationsPath('scope-b'),
                 );
                 await page.goBack();
                 try {
-                    await page.goForward();
-                    await pending.promise;
+                    await Promise.all([
+                        page.waitForRequest((request) =>
+                            isDestinationRequest(new URL(request.url())),
+                        ),
+                        page.goForward(),
+                    ]);
                     await expect(panel).toHaveCount(0);
                     await expect(page).toHaveURL(
                         (url) =>
@@ -214,23 +207,19 @@ test.describe('Replications', () => {
                 } finally {
                     release.resolve();
                 }
+
+                const selectedTab = hasCp
+                    ? {id: 'replications', title: 'Replications'}
+                    : fallbackTab;
+                await expect(
+                    page.getByRole('tab', {name: selectedTab.title, selected: true}),
+                ).toBeVisible();
+                await expect(page).toHaveURL(
+                    (url) => url.searchParams.get('diagnosticsTab') === selectedTab.id,
+                );
                 if (hasCp) {
                     await expect(panel).toHaveText('/db');
-                    await expect(
-                        page.getByRole('tab', {name: 'Replications', selected: true}),
-                    ).toBeVisible();
                 } else {
-                    await expect(
-                        page.getByRole('tab', {
-                            name: navigationV2 ? 'Overview' : 'Info',
-                            selected: true,
-                        }),
-                    ).toBeVisible();
-                    await expect(page).toHaveURL(
-                        (url) =>
-                            url.searchParams.get('diagnosticsTab') ===
-                            (navigationV2 ? 'database' : 'overview'),
-                    );
                     await expect(panel).toHaveCount(0);
                 }
             });

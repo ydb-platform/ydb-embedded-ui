@@ -141,12 +141,11 @@ describe('useDiagnosticsPages', () => {
             const supported = {
                 replicationsTab: {render, showNewBadge: true},
                 controlPlane: {id: 'database-id'},
-                databaseType: 'Dedicated',
                 version: 1,
             };
 
             test.each([
-                ['all conditions met', {}, true, 'New'],
+                ['Serverless with all conditions met', {}, true, 'New'],
                 ['missing renderer', {replicationsTab: undefined}, false, undefined],
                 ['missing control-plane ID', {controlPlane: {}}, false, undefined],
                 ['unsupported Meta', {version: 0}, false, undefined],
@@ -157,21 +156,14 @@ describe('useDiagnosticsPages', () => {
                     undefined,
                 ],
                 ['badge omitted', {replicationsTab: {render}}, true, undefined],
-                ['Serverless', {databaseType: 'Serverless'}, true, 'New'],
-                [
-                    'Serverless without ID',
-                    {databaseType: 'Serverless', controlPlane: {}},
-                    false,
-                    undefined,
-                ],
             ] as const)('%s', (_name, overrides, visible, badge) => {
-                const {replicationsTab, controlPlane, databaseType, version} = {
-                    ...supported,
-                    ...overrides,
-                };
+                const {replicationsTab, controlPlane, version} = {...supported, ...overrides};
                 configureUIFactory({replicationsTab});
-                (useTenantBaseInfo as jest.Mock).mockReturnValue({controlPlane, databaseType});
-                (useGetMetaFeatureVersion as jest.Mock).mockImplementation((feature: string) =>
+                (useTenantBaseInfo as jest.Mock).mockReturnValue({
+                    controlPlane,
+                    databaseType: 'Serverless',
+                });
+                jest.mocked(useGetMetaFeatureVersion).mockImplementation((feature) =>
                     feature === '/meta/stop_and_delete_database_replication' ? version : 0,
                 );
                 const {result} = renderHook(() =>
