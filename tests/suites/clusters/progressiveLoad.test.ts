@@ -98,16 +98,23 @@ test('keeps clusters from meta database when the full list fails', async ({page}
 });
 
 test('waits for the full list when meta database list is not available', async ({page}) => {
+    const baseListResponse = page.waitForResponse((response) =>
+        new URL(response.url()).pathname.endsWith('/meta/db_clusters'),
+    );
     const releaseFullList = await openClusters(page, {
         baseResponse: (route) => route.fulfill({status: 404, body: 'Not Found'}),
     });
     const list = page.locator('.ydb-clusters');
 
-    await expect(list).toBeVisible();
+    expect((await baseListResponse).status()).toBe(404);
+    // The table loader must stay while the full list is the only source of data
+    await expect(list.locator('.table-skeleton__wrapper')).toBeVisible();
     await expect(list.locator('tbody tr')).toHaveCount(0);
     await expect(list.getByTestId('clusters-cell-skeleton')).toHaveCount(0);
 
     releaseFullList();
+
+    await expect(list.locator('.table-skeleton__wrapper')).toHaveCount(0);
 
     await expect(list.getByRole('link', {name: 'First cluster', exact: true})).toBeVisible();
     await expect(list.locator('tbody tr')).toHaveCount(2);
