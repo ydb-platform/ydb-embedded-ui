@@ -6,6 +6,8 @@ import type {TTenant} from '../../src/types/api/tenant';
 interface MockOptions {
     hasCp?: boolean;
     hasOperationsCapability?: boolean;
+    hasReplicationsCapability?: boolean;
+    navigationV2?: boolean;
     distinctCpIds?: boolean;
     cpStatus?: number;
     nextPageError?: {active: boolean};
@@ -13,9 +15,18 @@ interface MockOptions {
 
 async function mockApi(
     page: Page,
-    {hasCp = true, hasOperationsCapability = true, distinctCpIds}: MockOptions,
+    {
+        hasCp = true,
+        hasOperationsCapability = true,
+        hasReplicationsCapability,
+        navigationV2 = true,
+        distinctCpIds,
+    }: MockOptions,
 ) {
-    await page.addInitScript(() => localStorage.setItem('enableTenantNavigationV2', 'true'));
+    await page.addInitScript(
+        (enabled) => localStorage.setItem('enableTenantNavigationV2', String(enabled)),
+        navigationV2,
+    );
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
         const {pathname} = url;
@@ -53,10 +64,17 @@ async function mockApi(
             body = {UserSID: 'test', IsViewerAllowed: true, IsMonitoringAllowed: true};
         } else if (pathname.endsWith('/capabilities')) {
             body = {
-                Capabilities:
-                    pathname.includes('/viewer/') || !hasOperationsCapability
-                        ? {}
-                        : {'/meta/list_operations': 1, '/meta/list_resource_presets': 1},
+                Capabilities: pathname.includes('/viewer/')
+                    ? {}
+                    : {
+                          ...(hasOperationsCapability && {
+                              '/meta/list_operations': 1,
+                              '/meta/list_resource_presets': 1,
+                          }),
+                          ...(hasReplicationsCapability && {
+                              '/meta/stop_and_delete_database_replication': 1,
+                          }),
+                      },
                 Settings: {Security: {UseLoginProvider: true}},
             };
         } else if (pathname.endsWith('/meta/db_clusters')) {
@@ -73,6 +91,152 @@ async function mockApi(
         });
     });
 }
+
+test.describe('Replications', () => {
+    async function openReplications(page: Page, path: string) {
+        await page.goto(path);
+        await page.getByRole('tab', {name: 'Replications', selected: true}).waitFor();
+    }
+
+    test('V2 opens a legacy link to the database root by control-plane ID', async ({page}) => {
+        await mockDatabases(
+            page,
+            [
+                {
+                    Id: 'cp-id',
+                    Name: '/db',
+                    Type: 'Dedicated',
+                    ControlPlane: {id: 'cp-id', folder_id: 'folder'},
+                },
+            ],
+            {hasReplicationsCapability: true},
+        );
+        await openReplications(
+            page,
+            '/database?database=cp-id&schema=/db&clusterName=scope-a&tenantPage=diagnostics&diagnosticsTab=replications',
+        );
+        await expect(page.getByTestId('replications-panel')).toHaveText('cp-id');
+        await expect(page).toHaveURL(
+            (url) =>
+                url.searchParams.get('databasePage') === 'database' &&
+                url.searchParams.get('diagnosticsTab') === 'replications' &&
+                url.searchParams.get('schema') === '/db' &&
+                !url.searchParams.has('tenantPage'),
+        );
+    });
+
+    for (const navigationV2 of [false, true]) {
+        const layout = navigationV2 ? 'V2' : 'V1';
+        const pageId = navigationV2 ? 'database' : 'diagnostics';
+        const path = `/database?database=/db&clusterName=scope-a&databasePage=${pageId}&diagnosticsTab=replications`;
+        const options = {navigationV2, hasReplicationsCapability: true};
+
+        test(`a link copied from ${layout} opens Replications in the other layout`, async ({
+            page,
+            context,
+        }) => {
+            await mockApi(page, options);
+            await openReplications(page, path + '&marker=keep');
+            await expect(page.getByTestId('replications-panel')).toHaveText('/db');
+            const href = await page
+                .locator('a[data-tab="replications"]')
+                .evaluate((link: HTMLAnchorElement) => link.href);
+
+            const receiver = await context.newPage();
+            await mockApi(receiver, {...options, navigationV2: !navigationV2});
+            await openReplications(receiver, href);
+            await expect(receiver.getByTestId('replications-panel')).toHaveText('/db');
+            await expect(receiver).toHaveURL(
+                (url) =>
+                    url.searchParams.get('clusterName') === 'scope-a' &&
+                    url.searchParams.get('diagnosticsTab') === 'replications' &&
+                    url.searchParams.get('marker') === 'keep',
+            );
+
+            if (!navigationV2) {
+                await expect(receiver).toHaveURL(/databasePage=database(?:&|$)/);
+                const diagnostics = receiver.getByRole('link', {name: 'Diagnostics', exact: true});
+                await expect(diagnostics).toHaveAttribute('href', /diagnosticsTab=overview/);
+                await diagnostics.click();
+                await expect(
+                    receiver.getByRole('tab', {name: 'Info', selected: true}),
+                ).toBeVisible();
+            }
+        });
+
+        for (const hasCp of [true, false]) {
+            test(`${layout} waits for the destination database on Forward (CP ID: ${hasCp})`, async ({
+                page,
+            }) => {
+                await mockApi(page, options);
+                await openReplications(page, path);
+                const panel = page.getByTestId('replications-panel');
+                await expect(panel).toHaveText('/db');
+
+                const pending = Promise.withResolvers<void>();
+                const release = Promise.withResolvers<void>();
+                await page.route(
+                    (url) =>
+                        /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
+                        url.searchParams.get('cluster_name') === 'scope-b',
+                    async (route) => {
+                        pending.resolve();
+                        await release.promise;
+                        await route.fulfill({
+                            json: {
+                                databases: [
+                                    {
+                                        Name: '/db',
+                                        Type: 'Dedicated',
+                                        ...(hasCp && {
+                                            ControlPlane: {id: 'cp-b', folder_id: 'folder-b'},
+                                        }),
+                                    },
+                                ],
+                            },
+                        });
+                    },
+                );
+                await page.evaluate(
+                    (target) => history.pushState(history.state, '', target),
+                    path.replace('scope-a', 'scope-b'),
+                );
+                await page.goBack();
+                try {
+                    await page.goForward();
+                    await pending.promise;
+                    await expect(panel).toHaveCount(0);
+                    await expect(page).toHaveURL(
+                        (url) =>
+                            url.searchParams.get('clusterName') === 'scope-b' &&
+                            url.searchParams.get('diagnosticsTab') === 'replications',
+                    );
+                } finally {
+                    release.resolve();
+                }
+                if (hasCp) {
+                    await expect(panel).toHaveText('/db');
+                    await expect(
+                        page.getByRole('tab', {name: 'Replications', selected: true}),
+                    ).toBeVisible();
+                } else {
+                    await expect(
+                        page.getByRole('tab', {
+                            name: navigationV2 ? 'Overview' : 'Info',
+                            selected: true,
+                        }),
+                    ).toBeVisible();
+                    await expect(page).toHaveURL(
+                        (url) =>
+                            url.searchParams.get('diagnosticsTab') ===
+                            (navigationV2 ? 'database' : 'overview'),
+                    );
+                    await expect(panel).toHaveCount(0);
+                }
+            });
+        }
+    }
+});
 
 type OperationCall = {path: string; body: Record<string, unknown>};
 

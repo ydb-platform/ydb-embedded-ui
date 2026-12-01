@@ -8,7 +8,7 @@
   "title_access": "Access",
   "title_backups": "Backups",
   "title_replications": "Replications",
-  "label_replications_new": "New",
+  "value_replications-new": "New",
   "title_nodes": "Nodes",
   "title_tablets": "Tablets",
   "title_storage-usage": "Storage",

@@ -207,6 +207,7 @@ const ALL_SERVERLESS_DB_PAGES = [
     access,
     operations,
     backups,
+    replications,
 ];
 
 const SERVERLESS_DB_PAGES = [
@@ -217,6 +218,7 @@ const SERVERLESS_DB_PAGES = [
     configs,
     operations,
     backups,
+    replications,
 ];
 
 const DIAGNOSTICS_SERVERLESS_DB_PAGES = [overview, topShards, tablets, describe, access];
@@ -374,7 +376,7 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
             ) {
                 return {
                     ...page,
-                    badge: {text: i18n('label_replications_new'), theme: 'info', size: 'xs'},
+                    badge: {text: i18n('value_replications-new'), theme: 'info', size: 'xs'},
                 };
             }
             return page;

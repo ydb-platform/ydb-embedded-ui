@@ -1,6 +1,7 @@
 import React from 'react';
 
 import {Helmet} from 'react-helmet-async';
+import {Redirect, useLocation} from 'react-router-dom';
 
 import {DrawerContextProvider} from '../../components/Drawer/DrawerContext';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
@@ -9,7 +10,12 @@ import {useClusterWithProxy} from '../../store/reducers/cluster/cluster';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
 import {overviewApi} from '../../store/reducers/overview/overview';
 import {selectSchemaObjectData} from '../../store/reducers/schema/schema';
-import {TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
+import {
+    LEGACY_TENANT_PAGE,
+    TENANT_DIAGNOSTICS_TABS_IDS,
+    TENANT_PAGE,
+    TENANT_PAGES_IDS,
+} from '../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
 import {cn} from '../../utils/cn';
@@ -29,6 +35,7 @@ import {TenantDrawerWrapper} from './TenantDrawerWrappers';
 import {useTenantPage} from './TenantNavigation/useTenantNavigation';
 import i18n from './i18n';
 import {useTenantQueryParams} from './useTenantQueryParams';
+import {getTenantPageForDiagnosticsTab} from './utils/diagnosticsNavigation';
 import {
     PaneVisibilityActionTypes,
     paneVisibilityToggleReducer,
@@ -45,6 +52,7 @@ interface TenantProps {
 
 export function Tenant({additionalTenantProps}: TenantProps) {
     const useMetaProxy = useClusterWithProxy();
+    const location = useLocation();
 
     const {database, schema} = useTenantQueryParams();
 
@@ -86,6 +94,19 @@ export function Tenant({additionalTenantProps}: TenantProps) {
 
     const title = path || i18n('title_database');
     const {appTitle} = useAppTitle();
+
+    const search = new URLSearchParams(location.search);
+    const tab = search.get('diagnosticsTab');
+    if (
+        isV2Enabled &&
+        tenantPage === TENANT_PAGES_IDS.diagnostics &&
+        tab === TENANT_DIAGNOSTICS_TABS_IDS.replications &&
+        (!schema || schema === database || schema === databaseName)
+    ) {
+        search.set(TENANT_PAGE, getTenantPageForDiagnosticsTab(tab, isV2Enabled));
+        search.delete(LEGACY_TENANT_PAGE);
+        return <Redirect to={{...location, search: search.toString()}} />;
+    }
 
     const renderContent = () => {
         if (showDatabaseDiagnostics) {

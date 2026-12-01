@@ -145,7 +145,7 @@ export function useTenantBaseInfo(
     const clusterName = clusterNameOverride ?? clusterNameFromQuery;
     const isMetaDatabasesAvailable = useDatabasesV2();
 
-    const {currentData, isLoading, isError, error} = tenantApi.useGetTenantInfoQuery(
+    const {currentData, isFetching, isError, error} = tenantApi.useGetTenantInfoQuery(
         {
             database,
             clusterName,
@@ -165,7 +165,7 @@ export function useTenantBaseInfo(
         name: Name,
         id: Id,
         databaseType: Type,
-        isLoading,
+        isLoading: isFetching && !currentData,
         isError,
         error,
     };
