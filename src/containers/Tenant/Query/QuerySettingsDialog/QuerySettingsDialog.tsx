@@ -61,6 +61,10 @@ import './QuerySettingsDialog.scss';
 
 const b = cn('ydb-query-settings-dialog');
 
+function focusRecoveryError(element: HTMLDivElement | null) {
+    element?.focus();
+}
+
 export function QuerySettingsDialog() {
     const dispatch = useTypedDispatch();
     const queryAction = useTypedSelector(selectQueryAction);
@@ -283,7 +287,7 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         <form onSubmit={handleSubmit(submit, showErrors)}>
             <SettingsFields disabled={recovery.status === 'reading'}>
                 {recovery.status === 'error' && (
-                    <div role="alert">
+                    <div ref={focusRecoveryError} role="alert" tabIndex={-1}>
                         <Alert theme="danger" message={i18n('error_read-settings')} />
                     </div>
                 )}

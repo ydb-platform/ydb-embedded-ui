@@ -195,7 +195,9 @@ test('a failed profile read allows closing without a write and retrying an edit'
     changeNumber('Limit rows', 49);
     fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Click Apply to try again');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Click Apply to try again');
+    expect(alert).toHaveFocus();
     expect(numberInput('Limit rows')).toHaveValue(49);
     expect(write).not.toHaveBeenCalled();
     expectApplyEvent([]);

@@ -146,9 +146,10 @@ export default function QueryEditor({
         database,
         savedQuerySettings.resourcePool,
     );
-    const querySettings = profileConfirmed
-        ? savedQuerySettings
-        : {...savedQuerySettings, resourcePool: normalizedResourcePool};
+    const querySettings =
+        profileConfirmed || isResourcePoolsLoading
+            ? savedQuerySettings
+            : {...savedQuerySettings, resourcePool: normalizedResourcePool};
 
     const encodeTextWithBase64 = !binaryDataInPlainTextDisplay;
 

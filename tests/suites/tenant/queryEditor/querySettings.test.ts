@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 import type {Page, Route} from '@playwright/test';
 
+import type {YdbEmbeddedAPI} from '../../../../src/services/api';
 import {
     DEFAULT_QUERY_SETTINGS,
     MAX_QUERY_TIMEOUT_SECONDS,
@@ -9,7 +10,7 @@ import {
 } from '../../../../src/utils/query';
 import {backend, database} from '../../../utils/constants';
 import {toggleEditorSetting} from '../../../utils/toggleExperiment';
-import {TenantPage, VISIBILITY_TIMEOUT} from '../TenantPage';
+import {NavigationTabs, TenantPage, VISIBILITY_TIMEOUT} from '../TenantPage';
 import {longRunningQuery} from '../constants';
 
 import {ButtonNames, QueryEditor} from './models/QueryEditor';
@@ -30,17 +31,46 @@ async function fulfillResourcePools(route: Route, pools: string[]) {
     });
 }
 
-async function setupResourcePoolMock(page: Page, pools: string[] = ['default', 'olap']) {
+async function setupResourcePoolMock(page: Page, pending?: Promise<void>) {
     await page.route(`${backend}/viewer/json/query?*`, async (route: Route) => {
         const request = route.request();
         const postData = request.postData();
 
         if (postData && postData.includes('.sys/resource_pools')) {
-            await fulfillResourcePools(route, pools);
+            await pending;
+            await fulfillResourcePools(route, ['default', 'olap']);
         } else {
-            await route.continue();
+            await route.fallback();
         }
     });
+}
+
+async function reopenEditorWithOfflineSettings(page: Page) {
+    const tenant = new TenantPage(page);
+    await tenant.goto({database, schema: database, databasePage: 'database'});
+    await page.route('**/meta/*user_settings*', (route) => route.fulfill({status: 503}));
+    await page.waitForFunction(() => Boolean(window.api));
+    const failedRead = page.waitForResponse(
+        (response) =>
+            response.status() === 503 &&
+            response.url().includes('/meta/get_user_settings') &&
+            response.request().postDataJSON().name.includes('queryExecutionSettings'),
+    );
+    // Enable the real MetaSettings client before the standalone editor mounts.
+    await page.evaluate(() => {
+        const Api = window.api.constructor as typeof YdbEmbeddedAPI;
+        window.api.metaSettings = new Api({
+            singleClusterMode: true,
+            useMetaSettings: true,
+            webVersion: false,
+            withCredentials: false,
+            proxyMeta: false,
+            useRelativePath: false,
+            csrfTokenGetter: undefined,
+            defaults: undefined,
+        }).metaSettings;
+    });
+    await Promise.all([failedRead, tenant.selectNavigationTab(NavigationTabs.Query)]);
 }
 
 async function mockQueryRuns(page: Page, editor: QueryEditor, paths: string[]) {
@@ -418,13 +448,28 @@ test.describe('Test Query Settings', async () => {
         const queryEditor = new QueryEditor(page);
         const run = await mockQueryRuns(page, queryEditor, ['/viewer/json/query', '/viewer/query']);
         await queryEditor.clickGearButton();
-        expect(await queryEditor.settingsDialog.getResourcePoolOptions()).toEqual(
-            expect.arrayContaining(['No pool override', 'default', 'olap']),
-        );
         await queryEditor.settingsDialog.changeResourcePool('olap');
         await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
+
+        const pools = Promise.withResolvers<void>();
+        await setupResourcePoolMock(page, pools.promise);
+        const poolRequest = page.waitForRequest((request) =>
+            Boolean(request.postData()?.includes('.sys/resource_pools')),
+        );
+        try {
+            await Promise.all([poolRequest, reopenEditorWithOfflineSettings(page)]);
+            expect(await run('SELECT 1;')).toHaveProperty('resource_pool', 'olap');
+        } finally {
+            pools.resolve();
+        }
+        await queryEditor.clickGearButton();
+        await expect
+            .poll(() => queryEditor.settingsDialog.getResourcePoolOptions())
+            .toEqual(expect.arrayContaining(['No pool override', 'default', 'olap']));
+        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
         expect(await run('SELECT 1;')).toHaveProperty('resource_pool', 'olap');
 
+        await page.reload();
         await queryEditor.clickGearButton();
         await expect(queryEditor.settingsDialog.getResourcePoolValue()).resolves.toBe('olap');
         await queryEditor.settingsDialog.changeResourcePool('No pool override');
