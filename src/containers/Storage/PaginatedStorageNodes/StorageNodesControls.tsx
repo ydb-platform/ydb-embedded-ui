@@ -80,6 +80,7 @@ export function StorageNodesControls({
         storageExpertModeAvailable &&
         storageExpertModeSettingEnabled &&
         Boolean(isUserAllowedToMakeChanges);
+    const isExpertModePanelVisible = canUseStorageExpertMode && isStorageExpertMode;
 
     return (
         <Flex direction="column" gap={2} width="100%">
@@ -135,12 +136,12 @@ export function StorageNodesControls({
                 ) : null}
                 <HideUnavailableNodesSwitch className={b('hide-unavailable')} />
                 {dataIssuesIndicator ? (
-                    <div className={b('data-issues')}>{dataIssuesIndicator}</div>
+                    <div className={b('data-issues', {overlay: isExpertModePanelVisible})}>
+                        {dataIssuesIndicator}
+                    </div>
                 ) : null}
             </Flex>
-            {canUseStorageExpertMode && isStorageExpertMode ? (
-                <StorageNodesExpertModePanel />
-            ) : null}
+            {isExpertModePanelVisible ? <StorageNodesExpertModePanel /> : null}
         </Flex>
     );
 }

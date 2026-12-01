@@ -9,10 +9,10 @@
         @include mixins.search();
     }
 
-    // The data issues label is the last item of the controls row, but takes no width in it:
-    // the expert mode panel below is as wide as the row, and its width must not change
-    // when the label comes and goes. The label itself overflows the item to the right.
-    &__data-issues {
+    // With the expert mode panel shown, the data issues label takes no width in the controls row:
+    // the panel below is as wide as the row, and its width must not change when the label
+    // comes and goes. The label itself overflows the item to the right.
+    &__data-issues_overlay {
         display: flex;
         flex-shrink: 0;
 

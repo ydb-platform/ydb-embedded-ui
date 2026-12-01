@@ -101,6 +101,8 @@ export function StorageGroupsControls({
         storageExpertModeAvailable &&
         storageExpertModeSettingEnabled &&
         Boolean(isUserAllowedToMakeChanges);
+    const isExpertModePanelVisible =
+        canUseStorageExpertMode && isStorageExpertMode && isVDisksPDisksColumnVisible;
 
     return (
         <Flex direction="column" gap={2} width="100%">
@@ -151,12 +153,12 @@ export function StorageGroupsControls({
                     </Button>
                 ) : null}
                 {dataIssuesIndicator ? (
-                    <div className={b('data-issues')}>{dataIssuesIndicator}</div>
+                    <div className={b('data-issues', {overlay: isExpertModePanelVisible})}>
+                        {dataIssuesIndicator}
+                    </div>
                 ) : null}
             </Flex>
-            {canUseStorageExpertMode && isStorageExpertMode && isVDisksPDisksColumnVisible ? (
-                <StorageGroupsExpertModePanel />
-            ) : null}
+            {isExpertModePanelVisible ? <StorageGroupsExpertModePanel /> : null}
         </Flex>
     );
 }
