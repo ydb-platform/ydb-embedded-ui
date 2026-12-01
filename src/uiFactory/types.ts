@@ -4,6 +4,7 @@ import type {DrawerWrapper} from '../components/Drawer';
 import type {EmptyStateProps} from '../components/EmptyState';
 import type {YDBDefinitionListItem} from '../components/YDBDefinitionList/YDBDefinitionList';
 import type {Page} from '../containers/Tenant/Diagnostics/DiagnosticsPages';
+import type {DiagnosticsTabItemProps} from '../containers/Tenant/Diagnostics/DiagnosticsTabs/DiagnosticsTabs';
 import type {
     CommonIssueCategory,
     GetHealthcheckViewTitles,
@@ -108,9 +109,10 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getDatabaseLinks?: GetDatabaseLinks;
     getClusterLinks?: GetClusterLinks;
 
-    renderBackups?: RenderBackups;
-    /** The host renders its children with the tab state for the requested database. */
-    replicationsTab?: React.ComponentType<ReplicationsTabProps>;
+    renderBackups?: RenderDatabaseTab;
+    renderReplications?: RenderDatabaseTab;
+    /** Override the menu item when the host needs per-database visibility or a badge. */
+    replicationsTabItem?: React.ComponentType<DiagnosticsTabItemProps>;
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
@@ -260,27 +262,12 @@ export type HasAccess = (params: {
 
 export type IsDetailedStorageViewAvailable = (params: {clusterInfo: ClusterInfo}) => boolean;
 
-/** Loading keeps a direct link pending. Null makes the tab unavailable. */
-export type ReplicationsTabState =
-    | 'loading'
-    | null
-    | (Pick<Page, 'title' | 'badge'> & {
-          content: React.ReactNode;
-          /** A host may support direct links while hiding the menu item. Defaults to true. */
-          showInNavigation?: boolean;
-      });
-
-export interface ReplicationsTabProps {
-    /** Undefined on routes where the host can skip database-tab lookups. */
-    database: string | undefined;
-    scrollContainerRef: React.RefObject<HTMLDivElement>;
-    children: (tab: ReplicationsTabState) => React.ReactNode;
-}
-
-export type RenderBackups = (props: {
+export type RenderDatabaseTab = (props: {
     database: string;
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }) => React.ReactNode;
+
+export type RenderBackups = RenderDatabaseTab;
 
 export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;

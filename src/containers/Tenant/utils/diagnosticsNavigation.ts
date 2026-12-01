@@ -20,12 +20,10 @@ export const V2_DATABASE_PAGE_DIAGNOSTICS_TABS = [
     TENANT_DIAGNOSTICS_TABS_IDS.configs,
     TENANT_DIAGNOSTICS_TABS_IDS.operations,
     TENANT_DIAGNOSTICS_TABS_IDS.backups,
+    TENANT_DIAGNOSTICS_TABS_IDS.replications,
 ] as const satisfies readonly TenantDiagnosticsTab[];
 
-const V2_DATABASE_PAGE_TABS = new Set<TenantDiagnosticsTab>([
-    ...V2_DATABASE_PAGE_DIAGNOSTICS_TABS,
-    TENANT_DIAGNOSTICS_TABS_IDS.replications,
-]);
+const V2_DATABASE_PAGE_TABS = new Set<TenantDiagnosticsTab>(V2_DATABASE_PAGE_DIAGNOSTICS_TABS);
 const V2_DUPLICATED_TABS = new Set<TenantDiagnosticsTab>([
     TENANT_DIAGNOSTICS_TABS_IDS.nodes,
     TENANT_DIAGNOSTICS_TABS_IDS.tablets,

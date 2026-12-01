@@ -32,7 +32,6 @@ interface DiagnosticsTabContentOptions {
     type?: EPathType;
     subType?: EPathSubType;
     database: string;
-    replicationsContent?: React.ReactNode;
     path: string;
     databaseFullPath: string;
     additionalTenantProps?: AdditionalTenantsProps;
@@ -186,7 +185,8 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
             database,
             scrollContainerRef,
         }),
-    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: ({replicationsContent}) => replicationsContent,
+    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: ({database, scrollContainerRef}) =>
+        uiFactory.renderReplications?.({database, scrollContainerRef}),
     [TENANT_DIAGNOSTICS_TABS_IDS.computationGraph]: ({database, path}) => (
         <StreamingQueryGraph database={database} path={path} />
     ),

@@ -5,6 +5,8 @@ export {
     ErrorBoundaryFallback,
 } from './components/ErrorBoundary/ErrorBoundary';
 export {AsideNavigation} from './containers/AsideNavigation/AsideNavigation';
+export {DiagnosticsTabItem} from './containers/Tenant/Diagnostics/DiagnosticsTabs/DiagnosticsTabs';
+export type {DiagnosticsTabItemProps} from './containers/Tenant/Diagnostics/DiagnosticsTabs/DiagnosticsTabs';
 export {useOpenExternalQueryInEditor} from './containers/Tenant/Query/hooks/useOpenExternalQueryInEditor';
 export {getQueryTextTabTitle} from './containers/Tenant/Query/utils/queryTabTitles';
 export {useDrawerContext} from './components/Drawer';
@@ -54,7 +56,6 @@ export type {
     IllustrationComponent,
     IllustrationName,
     RenderHealthcheckAssistantAction,
-    ReplicationsTabProps,
     ResolveUser,
     HealthcheckDrawerExtensionProps,
 } from './uiFactory/types';

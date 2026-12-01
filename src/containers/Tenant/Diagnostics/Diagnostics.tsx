@@ -5,17 +5,14 @@ import {Helmet} from 'react-helmet-async';
 
 import {CopyableValue} from '../../../components/CopyableValue/CopyableValue';
 import {DrawerContextProvider} from '../../../components/Drawer/DrawerContext';
-import {Loader} from '../../../components/Loader/Loader';
 import {selectDatabaseCapabilities} from '../../../store/reducers/capabilities/capabilities';
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import {setDiagnosticsTab, useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
-import type {ReplicationsTabState} from '../../../uiFactory/types';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 import {useScrollPosition, useTypedDispatch, useTypedSelector} from '../../../utils/hooks';
 import i18n from '../i18n';
-import {isDatabaseEntityType} from '../utils/schema';
 import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
 
 import type {DatabasePagesDisplay} from './DiagnosticsPages';
@@ -37,7 +34,7 @@ interface DiagnosticsProps {
     additionalTenantProps?: AdditionalTenantsProps;
 }
 
-function DiagnosticsContent({
+function Diagnostics({
     path,
     database,
     databaseFullPath,
@@ -45,12 +42,8 @@ function DiagnosticsContent({
     subType,
     databasePagesDisplay,
     additionalTenantProps,
-    containerRef,
-    replications,
-}: DiagnosticsProps & {
-    containerRef: React.RefObject<HTMLDivElement>;
-    replications: ReplicationsTabState;
-}) {
+}: DiagnosticsProps) {
+    const containerRef = React.useRef<HTMLDivElement>(null);
     const dispatch = useTypedDispatch();
     const {diagnosticsTab = TENANT_DIAGNOSTICS_TABS_IDS.overview} = useTypedSelector(
         (state) => state.tenant,
@@ -63,11 +56,8 @@ function DiagnosticsContent({
 
     const {name, id, controlPlane, metaErrors} = useTenantBaseInfo(database);
     const showDatabaseId = Boolean(id && (controlPlane || metaErrors?.control_plane));
-    const replicationsTab = replications === 'loading' ? null : replications;
-    const waitingForReplications =
-        diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.replications && replications === 'loading';
 
-    const builtInPages = useDiagnosticsPages({
+    const pages = useDiagnosticsPages({
         path,
         database,
         databaseFullPath,
@@ -77,19 +67,15 @@ function DiagnosticsContent({
         accessTitle: uiFactory.access?.getTabTitle?.({capabilities}),
         accessBadge: uiFactory.access?.getTabBadge?.({capabilities}),
     });
-    const pages = replicationsTab
-        ? [
-              ...builtInPages,
-              {
-                  id: TENANT_DIAGNOSTICS_TABS_IDS.replications,
-                  title: replicationsTab.title,
-                  badge: replicationsTab.badge,
-              },
-          ]
-        : builtInPages;
-    const activeTab = waitingForReplications
-        ? undefined
-        : (pages.find((page) => page.id === diagnosticsTab) ?? pages[0]);
+
+    const activeTab = React.useMemo(() => {
+        let activeTab = pages.find((el) => el.id === diagnosticsTab);
+        if (!activeTab) {
+            activeTab = pages[0];
+        }
+
+        return activeTab;
+    }, [diagnosticsTab, pages]);
 
     React.useEffect(() => {
         if (activeTab && activeTab.id !== diagnosticsTab) {
@@ -97,28 +83,23 @@ function DiagnosticsContent({
         }
     }, [activeTab, diagnosticsTab, dispatch]);
 
-    useScrollPosition(
-        containerRef,
-        `tenant-diagnostics-${database}-${activeTab?.id}`,
-        activeTab?.id === TENANT_DIAGNOSTICS_TABS_IDS.overview,
-    );
-
-    if (!activeTab) {
-        return waitingForReplications ? <Loader /> : null;
-    }
-
     const renderTabContent = () => {
         return renderDiagnosticsTabContent({
             activeTabId: activeTab.id,
             type,
             database,
-            replicationsContent: replicationsTab?.content,
             path,
             databaseFullPath,
             additionalTenantProps,
             scrollContainerRef: containerRef,
         });
     };
+
+    useScrollPosition(
+        containerRef,
+        `tenant-diagnostics-${database}-${activeTab?.id}`,
+        activeTab?.id === TENANT_DIAGNOSTICS_TABS_IDS.overview,
+    );
 
     const renderDBName = () => {
         if (isV2NavigationEnabled && databasePagesDisplay === 'database') {
@@ -147,14 +128,13 @@ function DiagnosticsContent({
 
     return (
         <div className={b()}>
-            <Helmet>
-                <title>{activeTab.title}</title>
-            </Helmet>
+            {activeTab ? (
+                <Helmet>
+                    <title>{activeTab.title}</title>
+                </Helmet>
+            ) : null}
             {renderDBName()}
-            <DiagnosticsTabs
-                activeTab={activeTab}
-                tabs={replicationsTab?.showInNavigation === false ? builtInPages : pages}
-            />
+            <DiagnosticsTabs activeTab={activeTab} tabs={pages} />
             <DrawerContextProvider>
                 <div className={b('page-wrapper')} ref={containerRef}>
                     {renderTabContent()}
@@ -162,34 +142,6 @@ function DiagnosticsContent({
             </DrawerContextProvider>
         </div>
     );
-}
-
-function Diagnostics(props: DiagnosticsProps) {
-    const containerRef = React.useRef<HTMLDivElement>(null);
-    const ReplicationsTab = uiFactory.replicationsTab;
-    const databasePage =
-        props.databasePagesDisplay !== 'diagnostics' &&
-        (isDatabaseEntityType(props.type) || props.path === props.databaseFullPath);
-    // A legacy root link can carry a schema path before the database name is known.
-    const resolvingRoot = !props.databaseFullPath;
-    const render = (tab: ReplicationsTabState) => (
-        <DiagnosticsContent
-            {...props}
-            containerRef={containerRef}
-            replications={databasePage || (resolvingRoot && tab === 'loading') ? tab : null}
-        />
-    );
-    if (ReplicationsTab) {
-        return (
-            <ReplicationsTab
-                database={databasePage || resolvingRoot ? props.database : undefined}
-                scrollContainerRef={containerRef}
-            >
-                {render}
-            </ReplicationsTab>
-        );
-    }
-    return render(null);
 }
 
 export default Diagnostics;
