@@ -192,9 +192,7 @@ export function StorageGroupSyncDetails({
                     >
                         {secondsLeft === undefined
                             ? EMPTY_DATA_PLACEHOLDER
-                            : formatDurationToShortTimeFormat(secondsLeft * 1000, 2, {
-                                  compact: true,
-                              })}
+                            : formatDurationToShortTimeFormat(secondsLeft * 1000, 2)}
                     </DefinitionList.Item>
                 )}
                 <DefinitionList.Item name={i18n('field_last-progress')}>

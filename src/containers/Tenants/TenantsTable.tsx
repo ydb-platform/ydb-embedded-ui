@@ -142,7 +142,8 @@ export const TenantsTable = ({
     const tenantInfoHasBridgeFields = useViewerTenantInfoHasBridgeFields();
     const bridgeColumnsAvailable = bridgeModeEnabled && tenantInfoHasBridgeFields;
 
-    const {domain: domainRoot} = useClusterBaseInfo();
+    const {domain: domainRoot, settings} = useClusterBaseInfo();
+    const useDatabaseId = uiFactory.useDatabaseId && settings?.use_meta_proxy !== false;
 
     const {search, withProblems, handleSearchChange, handleWithProblemsChange} =
         useTenantsQueryParams();
@@ -260,7 +261,13 @@ export const TenantsTable = ({
                     </Label>
                 ),
             },
-            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns() : []),
+            ...(bridgeColumnsAvailable
+                ? getDatabaseBridgeColumns({
+                      additionalTenantsProps,
+                      externalLink: Boolean(environmentName),
+                      useDatabaseId,
+                  })
+                : []),
             {
                 name: DATABASES_COLUMNS_IDS.CPU,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.CPU],
@@ -364,6 +371,7 @@ export const TenantsTable = ({
         handleSearchChange,
         showNetworkUtilization,
         showPoolsColumn,
+        useDatabaseId,
     ]);
 
     const {columnsToShow, columnsToSelect, setColumns} = useSelectedColumns(

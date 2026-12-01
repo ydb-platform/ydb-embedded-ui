@@ -301,7 +301,7 @@ export const GROUPS_COLUMNS_TO_DATA_FIELDS: Record<StorageGroupsColumnId, Groups
 
 const STORAGE_GROUPS_COLUMNS_TO_SORT_FIELDS: Record<
     StorageGroupsColumnId,
-    StorageV2SortValue | 'PileName' | 'BridgeSyncStatus' | undefined
+    StorageV2SortValue | 'PileName' | 'BridgeMode' | 'BridgeSyncStatus' | undefined
 > = {
     GroupId: 'GroupId',
     PoolName: 'PoolName',

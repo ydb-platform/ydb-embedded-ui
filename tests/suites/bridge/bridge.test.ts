@@ -115,7 +115,7 @@ test.describe('Bridge mode - Storage nodes', () => {
         await table.waitForTableToLoad();
         expect(await table.getHeaders()).toContain('Bridge pile');
 
-        const groupBy = page.locator('.global-storage__controls-row .g-select');
+        const groupBy = page.locator('.ydb-table-with-controls-layout__controls .g-select');
         await groupBy.getByRole('combobox').press('Enter');
         const groupedRequest = page.waitForRequest((request) => {
             const url = new URL(request.url());
@@ -160,7 +160,7 @@ test.describe('Bridge mode - Storage nodes', () => {
         const table = new ClusterStorageTable(page);
         await table.waitForTableToLoad();
         expect(await table.getHeaders()).not.toContain('Bridge pile');
-        await page.locator('.global-storage__controls-row .g-select').click();
+        await page.locator('.ydb-table-with-controls-layout__controls .g-select').click();
         await expect(page.getByRole('option', {name: 'Bridge pile', exact: true})).toHaveCount(0);
     });
 });
@@ -176,7 +176,7 @@ test.describe('Bridge pile grouping API version', () => {
         {
             pageName: 'Storage Nodes',
             path: `/${storagePage}?type=nodes&visible=all&storageNodesGroupBy=PileName`,
-            groupBySelector: '.global-storage__controls-row .g-select',
+            groupBySelector: '.ydb-table-with-controls-layout__controls .g-select',
             type: 'static',
         },
     ]) {
@@ -309,7 +309,9 @@ test.describe('Bridge mode - Storage groups', () => {
             } else {
                 await storage.goto({type: 'groups', visible: 'all'});
             }
-            await expect(storage.getGroupRow(groupId)).toBeVisible();
+            await expect(
+                storage.table.getByRole('link', {name: groupId, exact: true}),
+            ).toBeVisible();
 
             const modeHeader = storage.table.getByRole('columnheader', {name: 'Mode', exact: true});
             const modeLabel = modeHeader.getByText('Mode', {exact: true});
@@ -416,7 +418,7 @@ test.describe('Bridge mode - Database nodes', () => {
                 {
                     tab: 'storage',
                     nodeType: 'static',
-                    groupBySelector: '.global-storage__controls-row .g-select',
+                    groupBySelector: '.ydb-table-with-controls-layout__controls .g-select',
                     queryParam: 'storageNodesGroupBy',
                 },
             ]) {
@@ -431,7 +433,7 @@ test.describe('Bridge mode - Database nodes', () => {
                 await new PageModel(page, 'database').goto({
                     database,
                     schema: database,
-                    databasePage: 'database',
+                    databasePage: tab === 'nodes' ? 'diagnostics' : 'database',
                     diagnosticsTab: tab,
                     type: 'nodes',
                     visible: 'all',

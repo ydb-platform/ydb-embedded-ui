@@ -261,7 +261,7 @@ const BridgePileCard = React.memo(function BridgePileCard({
                                     gap={2}
                                     qa={'bridge-pile-' + kind + '-nodes'}
                                 >
-                                    {progress === undefined ? null : (
+                                    {progress !== undefined ? (
                                         <span className={b('nodes-progress')} aria-hidden="true">
                                             <Progress value={progress} size="xs" theme="info" />
                                         </span>

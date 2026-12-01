@@ -145,8 +145,7 @@ export const HoverPopup = ({
                     placement={placement}
                     returnFocus={false}
                     hasArrow={hasArrow}
-                    open={open && isAnchorVisible}
-                    onTransitionOutComplete={() => setHoverClosing(false)}
+                    open={open}
                     // bigger offset for easier switching to neighbour nodes
                     // matches the default offset for popup with arrow out of a sense of beauty
                     offset={offset || {mainAxis: 12, crossAxis: 0}}
