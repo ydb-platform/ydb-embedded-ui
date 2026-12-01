@@ -12,8 +12,8 @@ import {
 import {VISIBLE_ENTITIES} from '../../../../store/reducers/storage/constants';
 import {
     mergeColumnsPreservingHiddenPositions,
-    useSavedSelectedColumnsReplacement,
     useSelectedColumns,
+    useSelectedColumnsReplacement,
 } from '../../../../utils/hooks/useSelectedColumns';
 
 import {getStorageNodesColumns} from './columns';
@@ -79,19 +79,18 @@ export function useStorageNodesSelectedColumns({
             : [...DEFAULT_STORAGE_NODES_COLUMNS, NODES_COLUMNS_IDS.PileName];
     }, [bridgeModeEnabled]);
 
-    useSavedSelectedColumnsReplacement(
-        STORAGE_NODES_SELECTED_COLUMNS_LS_KEY,
-        LEGACY_CAPACITY_COLUMN_REPLACEMENTS,
-        blobMetricsEnabled,
-    );
-
-    const selectedColumns = useSelectedColumns(
+    const savedSelectedColumns = useSelectedColumns(
         columns,
         STORAGE_NODES_SELECTED_COLUMNS_LS_KEY,
         NODES_COLUMNS_TITLES,
         defaultColumns,
         requiredColumns,
         stickyColumns,
+    );
+    const selectedColumns = useSelectedColumnsReplacement(
+        savedSelectedColumns,
+        LEGACY_CAPACITY_COLUMN_REPLACEMENTS,
+        blobMetricsEnabled,
     );
 
     // Hidden columns stay in saved settings, so their selection and position survive mode switches

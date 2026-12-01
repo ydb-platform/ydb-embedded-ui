@@ -2,7 +2,11 @@ import React from 'react';
 
 import {renderHook} from '@testing-library/react';
 
-import {replaceSavedSelectedColumns, useSelectedColumns} from '../useSelectedColumns';
+import {
+    deselectReplacedColumns,
+    replaceSelectedColumns,
+    useSelectedColumns,
+} from '../useSelectedColumns';
 
 // Mock useSetting hook
 jest.mock('../useSetting', () => ({
@@ -483,12 +487,12 @@ describe('useSelectedColumns', () => {
     });
 });
 
-describe('replaceSavedSelectedColumns', () => {
+describe('replaceSelectedColumns', () => {
     const replacements = {old1: 'new1', old2: 'new2'};
 
-    test('replaces selected columns in place and deselects them', () => {
+    test('selects the replacement and puts it right after the replaced column', () => {
         expect(
-            replaceSavedSelectedColumns(
+            replaceSelectedColumns(
                 [
                     {id: 'col1', selected: true},
                     {id: 'old1', selected: true},
@@ -499,43 +503,80 @@ describe('replaceSavedSelectedColumns', () => {
             ),
         ).toEqual([
             {id: 'col1', selected: true},
-            {id: 'old1', selected: false},
+            {id: 'old1', selected: true},
             {id: 'new1', selected: true},
             {id: 'col2', selected: true},
         ]);
     });
 
-    test('keeps the legacy string format', () => {
-        expect(replaceSavedSelectedColumns(['col1', 'old2', 'col2'], replacements)).toEqual([
-            'col1',
-            'new2',
-            'col2',
+    test.each([
+        {
+            name: 'neither the column nor its replacement is selected',
+            items: [
+                {id: 'old1', selected: false},
+                {id: 'new1', selected: false},
+            ],
+        },
+        {
+            name: 'the replacement is selected itself',
+            items: [
+                {id: 'new1', selected: true},
+                {id: 'col1', selected: true},
+                {id: 'old1', selected: true},
+            ],
+        },
+        {name: 'there is no replacement column', items: [{id: 'old1', selected: true}]},
+    ])('changes nothing when $name', ({items}) => {
+        expect(replaceSelectedColumns(items, replacements)).toEqual(items);
+    });
+});
+
+describe('deselectReplacedColumns', () => {
+    const replacements = {old1: 'new1', old2: 'new2'};
+
+    test('deselects only the columns whose replacements are deselected', () => {
+        expect(
+            deselectReplacedColumns(
+                [
+                    {id: 'old1', selected: true},
+                    {id: 'new1', selected: false},
+                    {id: 'old2', selected: true},
+                    {id: 'new2', selected: true},
+                    {id: 'col1', selected: true},
+                ],
+                replacements,
+            ),
+        ).toEqual([
+            {id: 'old1', selected: false},
+            {id: 'new1', selected: false},
+            {id: 'old2', selected: true},
+            {id: 'new2', selected: true},
+            {id: 'col1', selected: true},
         ]);
     });
 
-    test.each([
-        {name: 'nothing is saved', saved: undefined},
-        {name: 'the column is not selected', saved: [{id: 'old1', selected: false}]},
-        {
-            name: 'the replacement is already selected',
-            saved: [
-                {id: 'old1', selected: true},
-                {id: 'new1', selected: true},
-            ],
-        },
-        {name: 'the column is already replaced', saved: ['col1', 'new1']},
-    ])('returns undefined when $name', ({saved}) => {
-        expect(replaceSavedSelectedColumns(saved, replacements)).toBeUndefined();
+    test('keeps the column selected when its replacement is not in the list', () => {
+        const items = [{id: 'old1', selected: true}];
+
+        expect(deselectReplacedColumns(items, replacements)).toEqual(items);
     });
 
-    test('does not replace again after the replacement is hidden by the user', () => {
-        const replaced = replaceSavedSelectedColumns([{id: 'old1', selected: true}], replacements);
-        const hiddenByUser = replaced?.map((column) =>
-            column && typeof column === 'object' && 'id' in column && column.id === 'new1'
-                ? {...column, selected: false}
-                : column,
+    test('the replacement does not come back after the user deselects it', () => {
+        const shown = replaceSelectedColumns(
+            [
+                {id: 'old1', selected: true},
+                {id: 'new1', selected: false},
+            ],
+            replacements,
+        );
+        const saved = deselectReplacedColumns(
+            shown.map((item) => (item.id === 'new1' ? {...item, selected: false} : item)),
+            replacements,
         );
 
-        expect(replaceSavedSelectedColumns(hiddenByUser, replacements)).toBeUndefined();
+        expect(replaceSelectedColumns(saved, replacements)).toEqual([
+            {id: 'old1', selected: false},
+            {id: 'new1', selected: false},
+        ]);
     });
 });

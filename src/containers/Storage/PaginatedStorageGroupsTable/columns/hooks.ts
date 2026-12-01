@@ -14,8 +14,8 @@ import {
 } from '../../../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {
     mergeColumnsPreservingHiddenPositions,
-    useSavedSelectedColumnsReplacement,
     useSelectedColumns,
+    useSelectedColumnsReplacement,
 } from '../../../../utils/hooks/useSelectedColumns';
 import {PDisksGroupBy} from '../../StorageExpertModePanel/constants';
 import {
@@ -129,19 +129,18 @@ export function useStorageGroupsSelectedColumns({
         ];
     }, [bridgeColumns, isStorageExpertMode]);
 
-    useSavedSelectedColumnsReplacement(
-        STORAGE_GROUPS_SELECTED_COLUMNS_LS_KEY,
-        STORAGE_GROUPS_LEGACY_CAPACITY_COLUMN_REPLACEMENTS,
-        blobMetricsEnabled,
-    );
-
-    const selectedColumns = useSelectedColumns(
+    const savedSelectedColumns = useSelectedColumns(
         columns,
         STORAGE_GROUPS_SELECTED_COLUMNS_LS_KEY,
         STORAGE_GROUPS_COLUMNS_TITLES,
         defaultColumns,
         requiredColumns,
         stickyColumns,
+    );
+    const selectedColumns = useSelectedColumnsReplacement(
+        savedSelectedColumns,
+        STORAGE_GROUPS_LEGACY_CAPACITY_COLUMN_REPLACEMENTS,
+        blobMetricsEnabled,
     );
 
     const shouldUseExpertDisksColumn =

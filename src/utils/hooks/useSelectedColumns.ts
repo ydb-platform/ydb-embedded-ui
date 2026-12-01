@@ -44,77 +44,84 @@ export function mergeColumnsPreservingHiddenPositions<T extends {id: string}>(
     return mergedColumns;
 }
 
+type ColumnsReplacements = Readonly<Record<string, string | undefined>>;
+
 /**
- * Moves the selection from saved columns to their replacements.
- * A column is replaced only when it is selected and its replacement is not, and it is
- * deselected afterwards, so the replacement happens once and the user can hide the new column.
- * Returns undefined when there is nothing to replace.
+ * Selects the replacements of the selected columns and puts them right after the replaced ones.
+ * A replacement that is selected itself stays where it is.
  */
-export function replaceSavedSelectedColumns(
-    savedColumns: unknown,
-    replacements: Readonly<Record<string, string>>,
-): unknown[] | undefined {
-    if (!Array.isArray(savedColumns)) {
-        return undefined;
+export function replaceSelectedColumns<I extends {id: string; selected?: boolean}>(
+    items: I[],
+    replacements: ColumnsReplacements,
+): I[] {
+    let result = items;
+
+    for (const [replacedId, replacementId] of Object.entries(replacements)) {
+        const replaced = result.find(({id}) => id === replacedId);
+        const replacement = result.find(({id}) => id === replacementId);
+
+        if (!replaced?.selected || !replacement || replacement.selected) {
+            continue;
+        }
+
+        result = result.filter((item) => item !== replacement);
+        result.splice(result.indexOf(replaced) + 1, 0, {...replacement, selected: true});
     }
 
-    const parsedColumns = savedColumns
-        .map(parseSavedColumn)
-        .filter((c): c is OrderedColumn => c !== undefined);
-    const selectedIds = new Set(parsedColumns.filter((c) => c.selected).map(({id}) => id));
-    const pending = new Map(
-        Object.entries(replacements).filter(
-            ([from, to]) => selectedIds.has(from) && !selectedIds.has(to),
-        ),
-    );
-
-    if (!pending.size) {
-        return undefined;
-    }
-
-    // The legacy string format lists only selected columns, keep it as is
-    if (savedColumns.every((column) => typeof column === 'string')) {
-        return savedColumns.map((id) => pending.get(id) ?? id);
-    }
-
-    const replacementIds = new Set(pending.values());
-
-    return parsedColumns
-        .filter(({id}) => !replacementIds.has(id))
-        .flatMap((column) => {
-            const replacementId = pending.get(column.id);
-
-            return replacementId
-                ? [
-                      {id: column.id, selected: false},
-                      {id: replacementId, selected: true},
-                  ]
-                : [column];
-        });
+    return result;
 }
 
-export function useSavedSelectedColumnsReplacement(
-    storageKey: string,
-    replacements: Readonly<Record<string, string>>,
+/**
+ * Deselects the replaced columns whose replacements the user has deselected,
+ * otherwise the replacements would be shown again.
+ */
+export function deselectReplacedColumns<I extends {id: string; selected?: boolean}>(
+    items: I[],
+    replacements: ColumnsReplacements,
+): I[] {
+    return items.map((item) => {
+        const replacementId = replacements[item.id];
+        const replacement = replacementId ? items.find(({id}) => id === replacementId) : undefined;
+
+        return item.selected && replacement && !replacement.selected
+            ? {...item, selected: false}
+            : item;
+    });
+}
+
+/**
+ * Shows a replacement column when it is selected itself or the column it replaces is selected.
+ * The saved settings are only read here, they change when the user changes the columns.
+ */
+export function useSelectedColumnsReplacement<T extends {name: string}>(
+    selectedColumns: ReturnType<typeof useSelectedColumns<T>>,
+    replacements: ColumnsReplacements,
     enabled: boolean,
-) {
-    const [savedColumns, setSavedColumns, isLoading] = useSetting<unknown[] | undefined>(
-        storageKey,
+): ReturnType<typeof useSelectedColumns<T>> {
+    const {setColumns: saveColumns} = selectedColumns;
+
+    const setColumns: typeof saveColumns = React.useCallback(
+        (value) => saveColumns(deselectReplacedColumns(value, replacements)),
+        [replacements, saveColumns],
     );
 
-    React.useEffect(() => {
-        // While the setting is loading from the server, the value may be a stale local one,
-        // saving its replacement would overwrite the actual value
-        if (!enabled || isLoading) {
-            return;
+    return React.useMemo(() => {
+        if (!enabled) {
+            return selectedColumns;
         }
 
-        const replacedColumns = replaceSavedSelectedColumns(savedColumns, replacements);
+        const columnsToSelect = replaceSelectedColumns(
+            selectedColumns.columnsToSelect,
+            replacements,
+        );
 
-        if (replacedColumns) {
-            setSavedColumns(replacedColumns);
-        }
-    }, [enabled, isLoading, replacements, savedColumns, setSavedColumns]);
+        return {
+            ...selectedColumns,
+            columnsToSelect,
+            columnsToShow: columnsToSelect.filter((c) => c.selected).map((c) => c.column),
+            setColumns,
+        };
+    }, [enabled, replacements, selectedColumns, setColumns]);
 }
 
 export const useSelectedColumns = <T extends {name: string}>(
