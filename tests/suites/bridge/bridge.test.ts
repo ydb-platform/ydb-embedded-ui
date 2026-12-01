@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 import {BridgePileState, BridgeSyncStatus} from '../../../src/types/api/cluster';
 import {PageModel} from '../../models/PageModel';
-import {backend, nodesPage} from '../../utils/constants';
+import {backend, databasesPage, nodesPage, storagePage} from '../../utils/constants';
 import {ClusterPage} from '../cluster/ClusterPage';
 import {ClusterNodesTable, ClusterStorageTable} from '../paginatedTable/paginatedTable';
 import {StoragePage} from '../storage/StoragePage';
@@ -22,21 +22,77 @@ import {
     mockStorageGroup,
 } from './mocks';
 
+test('Bridge sync popover hides the Storage Groups link for serverless databases', async ({
+    page,
+}) => {
+    const database = '/local';
+    const bridgeDetails = {
+        BridgeMode: true,
+        BridgeSync: {
+            BytesRemaining: '1200',
+            GroupCountsBySyncStatus: {SYNCING: '1'},
+        },
+    };
+
+    await mockCapabilities(page, true, {'/viewer/tenantinfo': 9});
+    await page.route('**/viewer/json/tenantinfo?*', (route) =>
+        route.fulfill({
+            json: {
+                TenantInfo: [
+                    {
+                        ...bridgeDetails,
+                        Name: `${database}/bridge-serverless-test`,
+                        Type: 'Serverless',
+                        BridgeSyncStatus: BridgeSyncStatus.SYNCING,
+                    },
+                    {
+                        ...bridgeDetails,
+                        Name: database,
+                        Type: 'Dedicated',
+                        BridgeSyncStatus: BridgeSyncStatus.PENDING,
+                    },
+                ],
+            },
+        }),
+    );
+    await mockStorageGroup(page, {GroupId: '123', PoolName: 'bridge-link-test-pool'});
+
+    await new PageModel(page, databasesPage).goto();
+    await page.getByRole('row').getByText('Syncing', {exact: true}).hover();
+    const popup = page.getByTestId('database-bridge-sync-details');
+    const storageLink = popup.getByRole('link', {name: 'Go to database storage groups'});
+    await expect(popup.getByText('Data remaining')).toBeVisible();
+    await expect(popup.getByText('Storage groups', {exact: true})).toBeVisible();
+    await expect(storageLink).toHaveCount(0);
+
+    await page.mouse.move(1, 1);
+    await expect(popup).toBeHidden();
+    await page.getByRole('row').getByText('Pending', {exact: true}).hover();
+    await expect(storageLink).toBeVisible();
+    const groupsRequest = page.waitForRequest((request) => {
+        const {pathname, searchParams} = new URL(request.url());
+        return pathname.endsWith('/storage/groups') && searchParams.get('database') === database;
+    });
+    await storageLink.click();
+    await groupsRequest;
+    await expect(page.getByRole('columnheader', {name: 'Group ID', exact: true})).toBeVisible();
+});
+
 test.describe('Bridge mode - Nodes table', () => {
-    test('off: no Pile Name column and no group-by option', async ({page}) => {
+    test('off: no Bridge pile column and no group-by option', async ({page}) => {
         await mockCapabilities(page, false);
         await page.route(`${backend}/viewer/json/nodes?*`, (route) => route.continue());
         await page.goto(`/${nodesPage}`, {waitUntil: 'domcontentloaded'});
         const table = new ClusterNodesTable(page);
         await table.waitForTableToLoad();
         const headers = await table.getHeaders();
-        expect(headers.join(' ')).not.toContain('Pile Name');
-        // open columns setup and ensure Pile Name not present
+        expect(headers.join(' ')).not.toContain('Bridge pile');
+        // open columns setup and ensure Bridge pile not present
         await table.getControls().openColumnSetup();
         expect(await table.getControls().isColumnVisible('PileName')).toBeFalsy();
     });
 
-    test('on: shows Pile Name column', async ({page}) => {
+    test('on: shows Bridge pile column', async ({page}) => {
         await mockCapabilities(page, true);
         await mockNodesWithPile(page);
         await page.goto(`/${nodesPage}`, {waitUntil: 'domcontentloaded'});
@@ -45,33 +101,117 @@ test.describe('Bridge mode - Nodes table', () => {
         await table.getControls().setColumnChecked('PileName');
         await table.waitForTableToLoad();
         const headers = await table.getHeaders();
-        expect(headers.join(' ')).toContain('Pile Name');
+        expect(headers.join(' ')).toContain('Bridge pile');
     });
 });
 
 test.describe('Bridge mode - Storage nodes', () => {
-    test('on: shows Pile Name', async ({page}) => {
-        await mockCapabilities(page, true);
+    test('on: shows Bridge pile and restores grouping from the URL', async ({page}) => {
+        await mockCapabilities(page, true, {'/viewer/nodes': 20});
         await mockNodesWithPile(page);
         const storage = new StoragePage(page);
         await storage.goto({visible: 'all', type: 'nodes'}, {waitUntil: 'domcontentloaded'});
         const table = new ClusterStorageTable(page);
-        await table.getControls().openColumnSetup();
-        await table.getControls().setColumnChecked('PileName');
         await table.waitForTableToLoad();
-        const headers = await table.getHeaders();
-        expect(headers.join(' ')).toContain('Pile Name');
+        expect(await table.getHeaders()).toContain('Bridge pile');
+
+        const groupBy = page.locator('.global-storage__controls-row .g-select');
+        await groupBy.getByRole('combobox').press('Enter');
+        const groupedRequest = page.waitForRequest((request) => {
+            const url = new URL(request.url());
+            return (
+                url.pathname.endsWith('/viewer/json/nodes') &&
+                url.searchParams.get('group') === 'PileName'
+            );
+        });
+        await page.getByRole('option', {name: 'Bridge pile', exact: true}).click();
+        expect(new URL((await groupedRequest).url()).searchParams.get('type')).toBe('static');
+        await expect(page).toHaveURL(/storageNodesGroupBy=PileName/);
+
+        await page.reload();
+        await expect(groupBy).toContainText('Bridge pile');
+        const rowsRequest = page.waitForRequest((request) => {
+            const url = new URL(request.url());
+            return (
+                url.pathname.endsWith('/viewer/json/nodes') &&
+                url.searchParams.get('filter_group_by') === 'PileName'
+            );
+        });
+        await page.getByRole('button', {name: /^r1/}).click();
+        expect(new URL((await rowsRequest).url()).searchParams.get('filter_group')).toBe('r1');
     });
 
-    test('off: hides Pile Name', async ({page}) => {
-        await mockCapabilities(page, false);
+    test('off: ignores Bridge pile grouping from the URL and hides the option', async ({page}) => {
+        await mockCapabilities(page, false, {'/viewer/nodes': 20});
+        await mockNodesWithPile(page);
         const storage = new StoragePage(page);
-        await storage.goto({visible: 'all', type: 'nodes'}, {waitUntil: 'domcontentloaded'});
+        const nodesRequest = page.waitForRequest((request) => {
+            const url = new URL(request.url());
+            return (
+                url.pathname.endsWith('/viewer/json/nodes') &&
+                url.searchParams.get('type') === 'static'
+            );
+        });
+        await storage.goto(
+            {visible: 'all', type: 'nodes', storageNodesGroupBy: 'PileName'},
+            {waitUntil: 'domcontentloaded'},
+        );
+        expect(new URL((await nodesRequest).url()).searchParams.has('group')).toBe(false);
         const table = new ClusterStorageTable(page);
         await table.waitForTableToLoad();
-        const headers = await table.getHeaders();
-        expect(headers.join(' ')).not.toContain('Pile Name');
+        expect(await table.getHeaders()).not.toContain('Bridge pile');
+        await page.locator('.global-storage__controls-row .g-select').click();
+        await expect(page.getByRole('option', {name: 'Bridge pile', exact: true})).toHaveCount(0);
     });
+});
+
+test.describe('Bridge pile grouping API version', () => {
+    for (const {pageName, path, groupBySelector, type} of [
+        {
+            pageName: 'Cluster Nodes',
+            path: `/${nodesPage}?nodesGroupBy=PileName`,
+            groupBySelector: '.ydb-nodes__group-by-select',
+            type: 'any',
+        },
+        {
+            pageName: 'Storage Nodes',
+            path: `/${storagePage}?type=nodes&visible=all&storageNodesGroupBy=PileName`,
+            groupBySelector: '.global-storage__controls-row .g-select',
+            type: 'static',
+        },
+    ]) {
+        test(`${pageName}: restores Bridge pile grouping from v18`, async ({page}) => {
+            await mockCapabilities(page, true, {'/viewer/nodes': 17});
+            await mockNodesWithPile(page);
+            const waitForNodesRequest = () =>
+                page.waitForRequest((request) => {
+                    const {pathname, searchParams} = new URL(request.url());
+                    return (
+                        pathname.endsWith('/viewer/json/nodes') && searchParams.get('type') === type
+                    );
+                });
+
+            const ungroupedRequest = waitForNodesRequest();
+            await page.goto(path, {waitUntil: 'domcontentloaded'});
+            expect(new URL((await ungroupedRequest).url()).searchParams.has('group')).toBe(false);
+
+            const groupBy = page.locator(groupBySelector);
+            await groupBy.getByRole('combobox').press('Enter');
+            await expect(page.getByRole('option', {name: 'Host', exact: true})).toBeVisible();
+            await expect(page.getByRole('option', {name: 'Bridge pile', exact: true})).toHaveCount(
+                0,
+            );
+
+            await mockCapabilities(page, true, {'/viewer/nodes': 18});
+            const groupedRequest = waitForNodesRequest();
+            await page.reload();
+            expect(new URL((await groupedRequest).url()).searchParams.get('group')).toBe(
+                'PileName',
+            );
+            await expect(groupBy).toContainText('Bridge pile');
+            await expect(page.getByRole('button', {name: /^r1/})).toBeVisible();
+        });
+    }
 });
 
 test.describe('Bridge mode - Storage groups', () => {
@@ -121,6 +261,89 @@ test.describe('Bridge mode - Storage groups', () => {
         expect(headers.join(' ')).not.toContain('Bridge pile');
     });
 
+    for (const {scenario, version, viewerAllowed, sortable} of [
+        {scenario: 'v19 with Viewer access', version: 19, viewerAllowed: true, sortable: true},
+        {scenario: 'v18 with Viewer access', version: 18, viewerAllowed: true, sortable: false},
+        {
+            scenario: 'v19 with database-only access',
+            version: 19,
+            viewerAllowed: false,
+            sortable: true,
+        },
+    ]) {
+        test(`limits Mode sorting to supported groups handlers: ${scenario}`, async ({page}) => {
+            const groupId = '2181038080';
+            const poolName = 'bridge-sort-test-pool';
+            const database = viewerAllowed ? undefined : '/local';
+            await page.route(/\/viewer\/capabilities(?:\?|$)/, (route) =>
+                route.fulfill({
+                    json: {
+                        Database: '/local',
+                        Settings: {Cluster: {BridgeModeEnabled: true}},
+                        Capabilities: {'/viewer/cluster': 5, '/storage/groups': version},
+                    },
+                }),
+            );
+            await page.route('**/viewer/json/whoami*', (route) =>
+                route.fulfill({
+                    json: {
+                        UserSID: 'bridge-sort-test',
+                        IsDatabaseAllowed: true,
+                        IsMonitoringAllowed: viewerAllowed,
+                        IsViewerAllowed: viewerAllowed,
+                    },
+                }),
+            );
+            await mockStorageGroup(page, {GroupId: groupId, PoolName: poolName, BridgeMode: true});
+
+            const storage = new StoragePage(page);
+            if (database) {
+                await new PageModel(page, 'database').goto({
+                    database,
+                    schema: database,
+                    databasePage: 'database',
+                    diagnosticsTab: 'storage',
+                    type: 'groups',
+                    visible: 'all',
+                });
+            } else {
+                await storage.goto({type: 'groups', visible: 'all'});
+            }
+            await expect(storage.getGroupRow(groupId)).toBeVisible();
+
+            const modeHeader = storage.table.getByRole('columnheader', {name: 'Mode', exact: true});
+            const modeLabel = modeHeader.getByText('Mode', {exact: true});
+            await expect(
+                modeHeader.locator('.ydb-paginated-table__head-cell_sortable'),
+            ).toHaveCount(sortable ? 1 : 0);
+
+            const waitForGroupsRequest = (parameter: string) =>
+                page.waitForRequest((request) => {
+                    const {pathname, searchParams} = new URL(request.url());
+                    return (
+                        pathname.endsWith('/storage/groups') &&
+                        searchParams.get('database') === (database ?? null) &&
+                        searchParams.has(parameter)
+                    );
+                });
+
+            if (sortable) {
+                for (const sort of ['-BridgeMode', 'BridgeMode']) {
+                    const sortedRequest = waitForGroupsRequest('sort');
+                    await modeLabel.click();
+                    expect(new URL((await sortedRequest).url()).searchParams.get('sort')).toBe(
+                        sort,
+                    );
+                }
+            } else {
+                await modeLabel.click();
+                const filteredRequest = waitForGroupsRequest('filter');
+                await new ClusterStorageTable(page).getControls().search(poolName);
+                expect(new URL((await filteredRequest).url()).searchParams.has('sort')).toBe(false);
+            }
+        });
+    }
+
     test('on: preserves unrecognised sync status group names', async ({page}) => {
         await page.route('**/viewer/capabilities', (route) =>
             route.fulfill({
@@ -152,6 +375,168 @@ test.describe('Bridge mode - Storage groups', () => {
         await expect(page.getByRole('button', {name: /^RETRYING/})).toBeVisible();
         await expect(page.getByRole('button', {name: /^Unknown/})).toBeVisible();
     });
+});
+
+test.describe('Bridge mode - Database nodes', () => {
+    for (const {scenario, enabled} of [
+        {scenario: 'Bridge cluster with an ordinary database', enabled: true},
+        {scenario: 'ordinary cluster', enabled: false},
+    ]) {
+        test(`Bridge pile in both node views: ${scenario}`, async ({page}) => {
+            const database = '/local';
+            await page.route('**/viewer/capabilities?*', (route) =>
+                route.fulfill({
+                    json: {
+                        Settings: {
+                            Database: {BridgeModeEnabled: false},
+                            Cluster: {BridgeModeEnabled: enabled},
+                        },
+                        Capabilities: {'/viewer/nodes': 18},
+                    },
+                }),
+            );
+            await page.route('**/viewer/json/whoami*', (route) =>
+                route.fulfill({
+                    json: {
+                        UserSID: 'bridge-node-test',
+                        IsMonitoringAllowed: true,
+                        IsViewerAllowed: true,
+                    },
+                }),
+            );
+            await mockNodesWithPile(page);
+
+            for (const {tab, nodeType, groupBySelector, queryParam} of [
+                {
+                    tab: 'nodes',
+                    nodeType: 'any',
+                    groupBySelector: '.ydb-nodes__group-by-select',
+                    queryParam: 'nodesGroupBy',
+                },
+                {
+                    tab: 'storage',
+                    nodeType: 'static',
+                    groupBySelector: '.global-storage__controls-row .g-select',
+                    queryParam: 'storageNodesGroupBy',
+                },
+            ]) {
+                const nodesRequest = page.waitForRequest((request) => {
+                    const {pathname, searchParams} = new URL(request.url());
+                    return (
+                        pathname.endsWith('/viewer/json/nodes') &&
+                        searchParams.get('type') === nodeType &&
+                        searchParams.get('database') === database
+                    );
+                });
+                await new PageModel(page, 'database').goto({
+                    database,
+                    schema: database,
+                    databasePage: 'database',
+                    diagnosticsTab: tab,
+                    type: 'nodes',
+                    visible: 'all',
+                    [queryParam]: 'PileName',
+                });
+                expect(new URL((await nodesRequest).url()).searchParams.get('group')).toBe(
+                    enabled ? 'PileName' : null,
+                );
+
+                if (enabled) {
+                    await page.getByRole('button', {name: /^r1/}).click();
+                }
+                await expect(
+                    page.getByRole('columnheader', {name: 'Host', exact: true}),
+                ).toBeVisible();
+                await expect(
+                    page.getByRole('columnheader', {name: 'Bridge pile', exact: true}),
+                ).toHaveCount(enabled ? 1 : 0);
+                await page.locator(groupBySelector).getByRole('combobox').press('Enter');
+                await expect(page.getByRole('option', {name: 'Host', exact: true})).toBeVisible();
+                await expect(
+                    page.getByRole('option', {name: 'Bridge pile', exact: true}),
+                ).toHaveCount(enabled ? 1 : 0);
+            }
+        });
+    }
+});
+
+test.describe('Bridge mode - Database storage groups', () => {
+    for (const {scenario, enabled} of [
+        {scenario: 'Bridge cluster with an ordinary database', enabled: true},
+        {scenario: 'ordinary cluster', enabled: false},
+    ]) {
+        test(`Bridge columns and grouping: ${scenario}`, async ({page}) => {
+            const database = '/local';
+            await page.addInitScript(() => {
+                localStorage.setItem(
+                    'storageGroupsSelectedColumns',
+                    JSON.stringify(
+                        ['GroupId', 'BridgeMode', 'PileName', 'BridgeSyncStatus'].map((id) => ({
+                            id,
+                            selected: true,
+                        })),
+                    ),
+                );
+            });
+            await page.route('**/viewer/capabilities?*', (route) =>
+                route.fulfill({
+                    json: {
+                        Settings: {
+                            Database: {BridgeModeEnabled: false},
+                            Cluster: {BridgeModeEnabled: enabled},
+                        },
+                        Capabilities: {'/storage/groups': 19},
+                    },
+                }),
+            );
+
+            await page.route('**/storage/groups?*', (route) => {
+                const {searchParams} = new URL(route.request().url());
+                const data = searchParams.has('group')
+                    ? {StorageGroupGroups: [{GroupName: 'r1', GroupCount: '1'}]}
+                    : {StorageGroups: [{GroupId: '123', PileName: 'r1', BridgeMode: false}]};
+                return route.fulfill({json: {...data, FoundGroups: 1, TotalGroups: 1}});
+            });
+
+            const groupsRequest = page.waitForRequest((request) => {
+                const {pathname, searchParams} = new URL(request.url());
+                return (
+                    pathname.endsWith('/storage/groups') &&
+                    searchParams.get('database') === database
+                );
+            });
+
+            await new PageModel(page, 'database').goto({
+                database,
+                schema: database,
+                databasePage: 'database',
+                diagnosticsTab: 'storage',
+                type: 'groups',
+                visible: 'all',
+                storageGroupsGroupBy: 'PileName',
+            });
+            expect(new URL((await groupsRequest).url()).searchParams.get('group')).toBe(
+                enabled ? 'PileName' : null,
+            );
+            if (enabled) {
+                await page.getByRole('button', {name: /^r1/}).click();
+            }
+            await expect(
+                page.getByRole('columnheader', {name: 'Group ID', exact: true}),
+            ).toBeVisible();
+            for (const name of ['Mode', 'Bridge pile', 'Sync status']) {
+                await expect(page.getByRole('columnheader', {name, exact: true})).toHaveCount(
+                    enabled ? 1 : 0,
+                );
+            }
+            await page.locator('.global-storage__controls-row .g-select').click();
+            for (const name of ['Bridge pile', 'Sync status']) {
+                await expect(page.getByRole('option', {name, exact: true})).toHaveCount(
+                    enabled ? 1 : 0,
+                );
+            }
+        });
+    }
 });
 
 test.describe('Bridge mode - Storage group page', () => {
