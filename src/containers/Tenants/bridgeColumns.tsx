@@ -59,7 +59,7 @@ export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
             render: ({row}) => (
                 <DatabaseBridgeSyncStatus
                     status={row.BridgeSyncStatus}
-                    databaseLink={row.link}
+                    databaseLink={row.Type === 'Serverless' ? undefined : row.link}
                     sync={row.BridgeSync}
                 />
             ),

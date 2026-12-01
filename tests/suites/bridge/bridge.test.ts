@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 import {BridgeSyncStatus} from '../../../src/types/api/cluster';
 import {PageModel} from '../../models/PageModel';
-import {backend, nodesPage, storagePage} from '../../utils/constants';
+import {backend, databasesPage, nodesPage, storagePage} from '../../utils/constants';
 import {ClusterPage} from '../cluster/ClusterPage';
 import {ClusterNodesTable, ClusterStorageTable} from '../paginatedTable/paginatedTable';
 import {StoragePage} from '../storage/StoragePage';
@@ -20,6 +20,62 @@ import {
     mockNodesWithPile,
     mockStorageGroup,
 } from './mocks';
+
+test('Bridge sync popover hides the Storage Groups link for serverless databases', async ({
+    page,
+}) => {
+    const database = '/local';
+    const bridgeDetails = {
+        BridgeMode: true,
+        BridgeSync: {
+            BytesRemaining: '1200',
+            GroupCountsBySyncStatus: {SYNCING: '1'},
+        },
+    };
+
+    await mockCapabilities(page, true, {'/viewer/tenantinfo': 9});
+    await page.route('**/viewer/json/tenantinfo?*', (route) =>
+        route.fulfill({
+            json: {
+                TenantInfo: [
+                    {
+                        ...bridgeDetails,
+                        Name: `${database}/bridge-serverless-test`,
+                        Type: 'Serverless',
+                        BridgeSyncStatus: BridgeSyncStatus.SYNCING,
+                    },
+                    {
+                        ...bridgeDetails,
+                        Name: database,
+                        Type: 'Dedicated',
+                        BridgeSyncStatus: BridgeSyncStatus.PENDING,
+                    },
+                ],
+            },
+        }),
+    );
+    await mockStorageGroup(page, {GroupId: '123', PoolName: 'bridge-link-test-pool'});
+
+    await new PageModel(page, databasesPage).goto();
+    await page.getByRole('row').getByText('Syncing', {exact: true}).hover();
+    const popup = page.getByTestId('database-bridge-sync-details');
+    const storageLink = popup.getByRole('link', {name: 'Go to database storage groups'});
+    await expect(popup.getByText('Data remaining')).toBeVisible();
+    await expect(popup.getByText('Storage groups', {exact: true})).toBeVisible();
+    await expect(storageLink).toHaveCount(0);
+
+    await page.mouse.move(1, 1);
+    await expect(popup).toBeHidden();
+    await page.getByRole('row').getByText('Pending', {exact: true}).hover();
+    await expect(storageLink).toBeVisible();
+    const groupsRequest = page.waitForRequest((request) => {
+        const {pathname, searchParams} = new URL(request.url());
+        return pathname.endsWith('/storage/groups') && searchParams.get('database') === database;
+    });
+    await storageLink.click();
+    await groupsRequest;
+    await expect(page.getByRole('columnheader', {name: 'Group ID', exact: true})).toBeVisible();
+});
 
 test.describe('Bridge mode - Nodes table', () => {
     test('off: no Bridge pile column and no group-by option', async ({page}) => {
