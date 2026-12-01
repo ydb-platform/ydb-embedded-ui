@@ -3,8 +3,6 @@ import type {Settings} from '@gravity-ui/react-data-table';
 
 import {EType} from '../types/api/tablet';
 
-import {cn} from './cn';
-
 export {EMPTY_DATA_PLACEHOLDER} from './emptyDataPlaceholder';
 
 // by agreement, display all byte values in decimal scale
@@ -126,4 +124,4 @@ export enum AclSyntax {
 
 export const BRAND_BUTTON_CLASS = 'brand-button';
 export const YDB_POPOVER_CLASS_NAME = 'ydb-popover';
-export const YDB_TOASTER_CLASS_NAME = cn('ydb-toaster')();
+export const YDB_TOASTER_CLASS_NAME = 'ydb-toaster';
