@@ -110,7 +110,7 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
 
     renderBackups?: RenderBackups;
     replicationsTab?: {
-        render: RenderDatabaseTab;
+        render: (props: ReplicationsTabProps) => React.ReactNode;
         showNewBadge?: boolean;
     };
     renderEvents?: RenderEvents;
@@ -262,12 +262,18 @@ export type HasAccess = (params: {
 
 export type IsDetailedStorageViewAvailable = (params: {clusterInfo: ClusterInfo}) => boolean;
 
-type RenderDatabaseTab = (props: {
+interface DatabaseTabProps {
     database: string;
     scrollContainerRef: React.RefObject<HTMLDivElement>;
-}) => React.ReactNode;
+}
 
-export type RenderBackups = RenderDatabaseTab;
+export interface ReplicationsTabProps extends DatabaseTabProps {
+    /** Control-plane ID of the current database, including when the URL contains its path. */
+    databaseId: string;
+    clusterName?: string;
+}
+
+export type RenderBackups = (props: DatabaseTabProps) => React.ReactNode;
 
 export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;

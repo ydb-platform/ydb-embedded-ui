@@ -54,7 +54,7 @@ function Diagnostics({
         (state) => selectDatabaseCapabilities(state, database).data,
     );
 
-    const {name, id, controlPlane, metaErrors} = useTenantBaseInfo(database);
+    const {name, id, clusterName, controlPlane, metaErrors} = useTenantBaseInfo(database);
     const showDatabaseId = Boolean(id && (controlPlane || metaErrors?.control_plane));
 
     const pages = useDiagnosticsPages({
@@ -88,6 +88,8 @@ function Diagnostics({
             activeTabId: activeTab.id,
             type,
             database,
+            databaseId: controlPlane?.id,
+            clusterName,
             path,
             databaseFullPath,
             additionalTenantProps,

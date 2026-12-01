@@ -54,6 +54,7 @@ export type {
     IllustrationComponent,
     IllustrationName,
     RenderHealthcheckAssistantAction,
+    ReplicationsTabProps,
     ResolveUser,
     HealthcheckDrawerExtensionProps,
 } from './uiFactory/types';

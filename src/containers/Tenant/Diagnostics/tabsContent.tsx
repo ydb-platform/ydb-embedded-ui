@@ -1,5 +1,8 @@
+import React from 'react';
+
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
+import {backend, environment} from '../../../store/runtimeParams';
 import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
@@ -32,6 +35,8 @@ interface DiagnosticsTabContentOptions {
     type?: EPathType;
     subType?: EPathSubType;
     database: string;
+    databaseId?: string;
+    clusterName?: string;
     path: string;
     databaseFullPath: string;
     additionalTenantProps?: AdditionalTenantsProps;
@@ -185,8 +190,25 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
             database,
             scrollContainerRef,
         }),
-    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: ({database, scrollContainerRef}) =>
-        uiFactory.replicationsTab?.render({database, scrollContainerRef}),
+    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: ({
+        database,
+        databaseId,
+        clusterName,
+        scrollContainerRef,
+    }) => {
+        if (!databaseId) {
+            return null;
+        }
+        const content = uiFactory.replicationsTab?.render({
+            database,
+            databaseId,
+            clusterName,
+            scrollContainerRef,
+        });
+        // A database path can identify different resources across clusters.
+        const key = JSON.stringify([environment, backend, clusterName, databaseId]);
+        return content && <React.Fragment key={key}>{content}</React.Fragment>;
+    },
     [TENANT_DIAGNOSTICS_TABS_IDS.computationGraph]: ({database, path}) => (
         <StreamingQueryGraph database={database} path={path} />
     ),

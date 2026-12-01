@@ -160,6 +160,7 @@ export function useTenantBaseInfo(
 
     return {
         databaseData: currentData,
+        clusterName,
         controlPlane: ControlPlane,
         metaErrors: currentData?.metaErrors,
         name: Name,

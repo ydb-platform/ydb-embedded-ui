@@ -228,15 +228,26 @@ test.describe('Replications', () => {
         });
 
         for (const hasCp of [true, false]) {
-            test(`${layout} waits for the destination database on Forward (CP ID: ${hasCp})`, async ({
+            test(`${layout} keeps Replications scoped to the database during history navigation (CP ID: ${hasCp})`, async ({
                 page,
             }) => {
                 await mockApi(page, options);
+                const listRequests: string[] = [];
+                let listResponse = Promise.resolve();
+                await page.exposeFunction(
+                    'listTestReplications',
+                    async (cluster: string | undefined, id: string) => {
+                        listRequests.push(`${cluster}/${id}`);
+                        await listResponse;
+                        return [`Replication for ${id}`];
+                    },
+                );
                 await openReplications(page, replicationsPath('scope-a'));
                 const panel = page.getByTestId('replications-panel');
-                await expect(panel).toHaveText('/db');
+                await expect(panel).toHaveText('Replication for cp-id');
 
                 const destination: TTenant = {
+                    Id: 'viewer-b',
                     Name: '/db',
                     Type: 'Dedicated',
                     ...(hasCp && {ControlPlane: {id: 'cp-b', folder_id: 'folder-b'}}),
@@ -281,7 +292,33 @@ test.describe('Replications', () => {
                     (url) => url.searchParams.get('diagnosticsTab') === selectedTab.id,
                 );
                 if (hasCp) {
-                    await expect(panel).toHaveText('/db');
+                    await expect(panel).toHaveText('Replication for cp-b');
+
+                    // Both tenants are cached. Hold all new responses while going Back.
+                    const resume = Promise.withResolvers<void>();
+                    listResponse = resume.promise;
+                    await page.route(
+                        (url) =>
+                            /\/meta\/(?:cp_)?databases$/.test(url.pathname) &&
+                            url.searchParams.get('cluster_name') === 'scope-a',
+                        async (route) => {
+                            await resume.promise;
+                            await route.fallback();
+                        },
+                    );
+                    try {
+                        await page.goBack();
+                        await expect(page).toHaveURL(
+                            (url) => url.searchParams.get('clusterName') === 'scope-a',
+                        );
+                        await expect
+                            .poll(() => listRequests)
+                            .toEqual(['scope-a/cp-id', 'scope-b/cp-b', 'scope-a/cp-id']);
+                        await expect(panel).toHaveText('/db');
+                    } finally {
+                        resume.resolve();
+                    }
+                    await expect(panel).toHaveText('Replication for cp-id');
                 } else {
                     await expect(panel).toHaveCount(0);
                 }
