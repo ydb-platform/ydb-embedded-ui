@@ -1,5 +1,12 @@
 # Changelog
 
+## [22.14.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.13.0...v22.14.0) (2026-12-01)
+
+
+### Features
+
+* **storage:** enable capacity metrics and expert mode button ([#4665](https://github.com/ydb-platform/ydb-embedded-ui/issues/4665)) ([a22514f](https://github.com/ydb-platform/ydb-embedded-ui/commit/a22514fa278b79563e1dbe655e8881f7aaaa7163))
+
 ## [22.13.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.12.0...v22.13.0) (2026-11-28)
 
 
