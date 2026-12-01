@@ -3,10 +3,7 @@ import type React from 'react';
 import type {DrawerWrapper} from '../components/Drawer';
 import type {EmptyStateProps} from '../components/EmptyState';
 import type {YDBDefinitionListItem} from '../components/YDBDefinitionList/YDBDefinitionList';
-import type {
-    DiagnosticsTabItemProps,
-    Page,
-} from '../containers/Tenant/Diagnostics/DiagnosticsPages';
+import type {Page} from '../containers/Tenant/Diagnostics/DiagnosticsPages';
 import type {
     CommonIssueCategory,
     GetHealthcheckViewTitles,
@@ -113,8 +110,6 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
 
     renderBackups?: RenderDatabaseTab;
     renderReplications?: RenderDatabaseTab;
-    /** Override the menu item when the host needs per-database visibility or a badge. */
-    replicationsTabItem?: React.ComponentType<DiagnosticsTabItemProps>;
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;

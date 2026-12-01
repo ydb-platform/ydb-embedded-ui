@@ -9,7 +9,6 @@ import {tenantPageSchema} from '../../../store/reducers/tenant/types';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
 import {EPathSubType, EPathType} from '../../../types/api/schema';
 import type {ETenantType} from '../../../types/api/tenant';
-import {uiFactory} from '../../../uiFactory/uiFactory';
 import type {TenantQuery} from '../TenantPages';
 import {TenantTabsGroups} from '../TenantPages';
 import {
@@ -30,10 +29,29 @@ export type Page = {
     id: TenantDiagnosticsTab;
     title: string;
     badge?: Badge;
-    tabItem?: React.ComponentType<DiagnosticsTabItemProps>;
 };
 
-export type DiagnosticsTabItemProps = Pick<Page, 'id' | 'title' | 'badge'> & {linkPath: string};
+type DiagnosticsMenuOptions = Partial<
+    Record<TenantDiagnosticsTab, {visible?: boolean; badge?: Badge}>
+>;
+
+/** Menu presentation is independent of which pages can be opened by URL. */
+export const DiagnosticsMenuContext = React.createContext<DiagnosticsMenuOptions | undefined>(
+    undefined,
+);
+
+export function getDiagnosticsMenuPages(pages: Page[], options?: DiagnosticsMenuOptions): Page[] {
+    if (!options) {
+        return pages;
+    }
+    return pages.flatMap((page) => {
+        const item = options[page.id];
+        if (item?.visible === false) {
+            return [];
+        }
+        return item?.badge ? {...page, badge: item.badge} : page;
+    });
+}
 
 export type DatabasePagesDisplay = 'all' | 'database' | 'diagnostics';
 
@@ -87,9 +105,6 @@ const backups = {
 const replications = {
     id: TENANT_DIAGNOSTICS_TABS_IDS.replications,
     title: i18n('title_replications'),
-    get tabItem() {
-        return uiFactory.replicationsTabItem;
-    },
 };
 
 const nodes = {

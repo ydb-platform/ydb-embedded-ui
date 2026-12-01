@@ -3,7 +3,7 @@ import {Label, Tab, TabList, TabProvider} from '@gravity-ui/uikit';
 import {AutoRefreshControl} from '../../../../components/AutoRefreshControl/AutoRefreshControl';
 import {InternalLink} from '../../../../components/InternalLink';
 import {cn} from '../../../../utils/cn';
-import type {DiagnosticsTabItemProps, Page} from '../DiagnosticsPages';
+import type {Page} from '../DiagnosticsPages';
 import {useDiagnosticsPageLinkGetter} from '../DiagnosticsPages';
 
 import './DiagnosticsTabs.scss';
@@ -23,8 +23,8 @@ export function DiagnosticsTabs({activeTab, tabs}: DiagnosticsTabsProps) {
             <div className={b('tabs')}>
                 <TabProvider value={activeTab?.id}>
                     <TabList size="l">
-                        {tabs.map(({id, title, badge, tabItem: TabItem = DiagnosticsTabItem}) => (
-                            <TabItem
+                        {tabs.map(({id, title, badge}) => (
+                            <DiagnosticsTabItem
                                 key={id}
                                 id={id}
                                 title={title}
@@ -40,9 +40,11 @@ export function DiagnosticsTabs({activeTab, tabs}: DiagnosticsTabsProps) {
     );
 }
 
-export type {DiagnosticsTabItemProps} from '../DiagnosticsPages';
+interface DiagnosticsTabItemProps extends Page {
+    linkPath: string;
+}
 
-export function DiagnosticsTabItem({id, title, linkPath, badge}: DiagnosticsTabItemProps) {
+function DiagnosticsTabItem({id, title, linkPath, badge}: DiagnosticsTabItemProps) {
     return (
         <Tab key={id} value={id}>
             <InternalLink to={linkPath} as="tab" data-tab={id}>

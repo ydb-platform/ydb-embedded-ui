@@ -15,6 +15,7 @@ import {useScrollPosition, useTypedDispatch, useTypedSelector} from '../../../ut
 import i18n from '../i18n';
 import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
 
+import {DiagnosticsMenuContext, getDiagnosticsMenuPages} from './DiagnosticsPages';
 import type {DatabasePagesDisplay} from './DiagnosticsPages';
 import {DiagnosticsTabs} from './DiagnosticsTabs/DiagnosticsTabs';
 import {b} from './shared';
@@ -44,6 +45,7 @@ function Diagnostics({
     additionalTenantProps,
 }: DiagnosticsProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
+    const menuOptions = React.useContext(DiagnosticsMenuContext);
     const dispatch = useTypedDispatch();
     const {diagnosticsTab = TENANT_DIAGNOSTICS_TABS_IDS.overview} = useTypedSelector(
         (state) => state.tenant,
@@ -134,7 +136,10 @@ function Diagnostics({
                 </Helmet>
             ) : null}
             {renderDBName()}
-            <DiagnosticsTabs activeTab={activeTab} tabs={pages} />
+            <DiagnosticsTabs
+                activeTab={activeTab}
+                tabs={getDiagnosticsMenuPages(pages, menuOptions)}
+            />
             <DrawerContextProvider>
                 <div className={b('page-wrapper')} ref={containerRef}>
                     {renderTabContent()}

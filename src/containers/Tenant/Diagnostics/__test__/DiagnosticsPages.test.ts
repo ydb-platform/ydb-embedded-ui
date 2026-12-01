@@ -1,8 +1,7 @@
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../../store/reducers/tenant/constants';
 import {EPathType} from '../../../../types/api/schema';
-import {configureUIFactory, uiFactory} from '../../../../uiFactory/uiFactory';
 import type {Page} from '../DiagnosticsPages';
-import {getPagesByType} from '../DiagnosticsPages';
+import {getDiagnosticsMenuPages, getPagesByType} from '../DiagnosticsPages';
 
 const BASE_OPTIONS = {
     hasTopicData: true,
@@ -13,23 +12,23 @@ const BASE_OPTIONS = {
 };
 
 describe('DiagnosticsPages', () => {
-    test('only the Replications entry uses its configured menu item', () => {
-        const original = uiFactory.replicationsTabItem;
-        const hostItem = () => null;
-        try {
-            configureUIFactory({replicationsTabItem: hostItem});
-            const pages = getPagesByType(EPathType.EPathTypeSubDomain, undefined, {
-                ...BASE_OPTIONS,
-                isDatabase: true,
-                hasReplications: true,
-            });
-            const customItems = pages.filter((page) => page.tabItem === hostItem);
-            expect(customItems.map((page) => page.id)).toEqual([
-                TENANT_DIAGNOSTICS_TABS_IDS.replications,
-            ]);
-        } finally {
-            configureUIFactory({replicationsTabItem: original});
-        }
+    test('applies menu visibility and badges without changing the routable pages', () => {
+        const pages: Page[] = [
+            {id: 'backups', title: 'Backups'},
+            {id: 'replications', title: 'Replications'},
+        ];
+        const badge = {text: 'New', size: 'xs', theme: 'info'} as const;
+        expect(getDiagnosticsMenuPages(pages, {replications: {visible: false}})).toEqual([
+            pages[0],
+        ]);
+        expect(getDiagnosticsMenuPages(pages, {replications: {badge}})).toEqual([
+            pages[0],
+            {...pages[1], badge},
+        ]);
+        expect(getDiagnosticsMenuPages(pages)).toEqual([
+            {id: 'backups', title: 'Backups'},
+            {id: 'replications', title: 'Replications'},
+        ]);
     });
 
     test('customizes the access title and badge while preserving the default tab', () => {
