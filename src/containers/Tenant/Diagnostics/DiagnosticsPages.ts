@@ -38,7 +38,7 @@ interface GetPagesOptions {
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
-    replicationsTab?: Pick<Page, 'badge'>;
+    hasReplications?: boolean;
     hasConfigs?: boolean;
     hasAccess?: boolean;
     hasMonitoring?: boolean;
@@ -331,7 +331,6 @@ function getDatabasePages(databaseType?: ETenantType, databasePagesDisplay?: Dat
 
 function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     const result = pages;
-    const {accessBadge, replicationsTab} = options;
 
     const removals: TenantDiagnosticsTab[] = [];
 
@@ -344,7 +343,7 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     if (!options.hasBackups) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.backups);
     }
-    if (!replicationsTab) {
+    if (!options.hasReplications) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.replications);
     }
     if (!options.hasConfigs) {
@@ -358,22 +357,15 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     }
 
     const accessTitle = options.accessTitle?.trim() ? options.accessTitle : undefined;
+    const {accessBadge} = options;
 
     return result
         .filter((p) => !removals.includes(p.id))
-        .map((page) => {
-            if (page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)) {
-                return {
-                    ...page,
-                    title: accessTitle ?? page.title,
-                    badge: accessBadge ?? page.badge,
-                };
-            }
-            if (page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications && replicationsTab?.badge) {
-                return {...page, badge: replicationsTab.badge};
-            }
-            return page;
-        });
+        .map((page) =>
+            page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)
+                ? {...page, title: accessTitle ?? page.title, badge: accessBadge ?? page.badge}
+                : page,
+        );
 }
 
 export const getPagesByType = (

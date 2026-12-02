@@ -176,8 +176,8 @@ describe('useDiagnosticsPages', () => {
         );
     });
 
-    test('shows Replications only for databases selected by the host', () => {
-        const badge = {text: 'New'};
+    test.each(['all', 'database'] as const)('configures Replications for %s pages', (display) => {
+        const badge = {text: 'New', size: 'xs', theme: 'info'} as const;
         const tabs = new Map([
             ['/one', {}],
             ['/two', {badge}],
@@ -190,21 +190,26 @@ describe('useDiagnosticsPages', () => {
         });
         const {result, rerender} = renderHook(
             (database: string) =>
-                useDiagnosticsPages({database, path: database, databaseFullPath: database}),
-            {initialProps: '/one', wrapper},
+                useDiagnosticsPages({
+                    database,
+                    path: database,
+                    databaseFullPath: database,
+                    databasePagesDisplay: display,
+                }),
+            {initialProps: '/two', wrapper},
         );
         const replications = () =>
             result.current.find((tab) => tab.id === TENANT_DIAGNOSTICS_TABS_IDS.replications);
-        expect(replications()).toBeDefined();
-        expect(replications()?.badge).toBeUndefined();
+        expect(replications()?.badge).toEqual(badge);
 
         rerender('/hidden');
         expect(replications()).toBeUndefined();
-        rerender('/two');
-        expect(replications()?.badge).toEqual(badge);
+        rerender('/one');
+        expect(replications()).toBeDefined();
+        expect(replications()?.badge).toBeUndefined();
 
         configureUIFactory({replications: undefined});
-        rerender('/two');
+        rerender('/one');
         expect(replications()).toBeUndefined();
     });
 });

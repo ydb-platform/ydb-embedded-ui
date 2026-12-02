@@ -17,15 +17,13 @@ describe('DiagnosticsPages', () => {
         (databasePagesDisplay) => {
             const options = {...BASE_OPTIONS, isDatabase: true, databasePagesDisplay};
             const id = TENANT_DIAGNOSTICS_TABS_IDS.replications;
-            const badge = {text: 'New', size: 'xs', theme: 'info'} as const;
-            const getReplicationsPage = (replicationsTab?: Pick<Page, 'badge'>) =>
-                getPagesByType(undefined, undefined, {...options, replicationsTab}).find(
+            const getReplicationsPage = (hasReplications: boolean) =>
+                getPagesByType(undefined, undefined, {...options, hasReplications}).find(
                     (page) => page.id === id,
                 );
 
-            expect(getReplicationsPage()).toBeUndefined();
-            expect(getReplicationsPage({})).toEqual({id, title: 'Replications'});
-            expect(getReplicationsPage({badge})).toEqual({id, title: 'Replications', badge});
+            expect(getReplicationsPage(false)).toBeUndefined();
+            expect(getReplicationsPage(true)).toEqual({id, title: 'Replications'});
         },
     );
 
