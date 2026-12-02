@@ -17,23 +17,33 @@ export function useHomePageSearch(list?: HomePageList) {
     const savedSearch = useTypedSelector((state) =>
         list ? selectHomePageSearch(state, list) : '',
     );
+    const savedSearchRef = React.useRef(savedSearch);
+    savedSearchRef.current = savedSearch;
 
     const [searchFromQuery, setSearchParam] = useQueryParam('search', StringParam);
 
-    // The URL wins: a link with a search opens that search.
-    // Without it the search from the previous visit is put back
-    const initialSearch = React.useRef({fromQuery: searchFromQuery, saved: savedSearch});
+    // The saved search to show until the effect below puts it to the URL
+    const [restoredSearch, setRestoredSearch] = React.useState(
+        searchFromQuery ? undefined : savedSearch || undefined,
+    );
+
+    // Runs on mount and on every change of the search in the URL, including back and forward
     React.useEffect(() => {
         if (!list) {
             return;
         }
-        const {fromQuery, saved} = initialSearch.current;
-        if (fromQuery) {
-            dispatch(setHomePageSearch({list, search: fromQuery}));
+        const saved = savedSearchRef.current;
+        if (searchFromQuery) {
+            // The URL wins: a link with a search opens that search
+            if (searchFromQuery !== saved) {
+                dispatch(setHomePageSearch({list, search: searchFromQuery}));
+            }
         } else if (saved) {
+            // Without a search in the URL the saved one is put back
             setSearchParam(saved, 'replaceIn');
         }
-    }, [list, dispatch, setSearchParam]);
+        setRestoredSearch(undefined);
+    }, [list, searchFromQuery, dispatch, setSearchParam]);
 
     const handleSearchChange = React.useCallback(
         (value: string) => {
@@ -46,8 +56,7 @@ export function useHomePageSearch(list?: HomePageList) {
     );
 
     return {
-        // The saved search applies from the first render, before it reaches the URL
-        search: searchFromQuery || savedSearch,
+        search: restoredSearch ?? searchFromQuery ?? '',
         handleSearchChange,
     };
 }
