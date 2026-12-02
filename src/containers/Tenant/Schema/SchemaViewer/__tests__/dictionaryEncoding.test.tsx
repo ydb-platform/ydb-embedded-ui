@@ -1,5 +1,5 @@
 import DataTable from '@gravity-ui/react-data-table';
-import {render, screen, within} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 
 import type {TColumnTableDescription} from '../../../../../types/api/schema';
 import {EColumnCodec, EPathType} from '../../../../../types/api/schema';
@@ -98,6 +98,25 @@ describe('dictionary encoding in column table schemas', () => {
         const plainRow = screen.getByRole('row', {name: /current_plain/});
         expect(within(dictionaryRow).getByText('Dictionary')).toBeVisible();
         expect(within(plainRow).queryByText('Dictionary')).not.toBeInTheDocument();
+    });
+
+    test('sorts dictionary-encoded columns before disabled and missing settings', () => {
+        renderSchema([
+            {Id: 1, Name: 'missing'},
+            {
+                Id: 2,
+                Name: 'enabled',
+                DataAccessorConstructor: {ClassName: 'DICTIONARY', Dictionary: {}},
+            },
+            {Id: 3, Name: 'disabled', DictionaryEncoding: {Enabled: false}},
+        ]);
+
+        fireEvent.click(screen.getByText('Encoding'));
+
+        const rows = screen.getAllByRole('row').slice(1);
+        expect(rows).toHaveLength(3);
+        expect(within(rows[0]).getByText('enabled')).toBeVisible();
+        expect(within(rows[0]).getByText('Dictionary')).toBeVisible();
     });
 
     test('keeps encoding out of row table schemas', () => {
