@@ -153,6 +153,16 @@ export function useSharedDatabasePath({
                 : skipToken,
         );
 
+    const databaseId = databaseData?.Id;
+    const resourceId = databaseData?.ResourceId;
+    const sharedResourceId = React.useMemo(() => {
+        // The Meta list can normalize the Viewer resource ID to the Control Plane ID.
+        const listedDatabase = databaseId
+            ? databases?.find(({Id}) => Id === databaseId)
+            : undefined;
+        return listedDatabase?.ResourceId || resourceId;
+    }, [databaseId, databases, resourceId]);
+
     const sharedDatabaseTarget = React.useMemo<SharedDatabaseTarget | undefined>(() => {
         if (databaseData?.sharedTenantName) {
             return {
@@ -166,7 +176,7 @@ export function useSharedDatabasePath({
             return sharedDatabaseFromViewer;
         }
 
-        const sharedDatabase = databases?.find(({Id}) => Id === databaseData?.ResourceId);
+        const sharedDatabase = databases?.find(({Id}) => Id === sharedResourceId);
         const sharedDatabaseName = sharedDatabase?.Name?.trim();
 
         return sharedDatabaseName
@@ -177,7 +187,7 @@ export function useSharedDatabasePath({
               }
             : undefined;
     }, [
-        databaseData?.ResourceId,
+        sharedResourceId,
         databaseData?.sharedNodeIds,
         databaseData?.sharedControlPlane,
         databaseData?.sharedTenantName,
@@ -189,7 +199,7 @@ export function useSharedDatabasePath({
     const sharedDatabase = getDatabaseNavigationId(
         {
             Name: sharedDatabaseTarget?.name,
-            Id: databaseData?.ResourceId,
+            Id: sharedResourceId,
             ControlPlane: sharedDatabaseTarget?.controlPlane,
         },
         {settings, useDatabaseId: uiFactory.useDatabaseId, isMetaDatabasesAvailable, backend},
