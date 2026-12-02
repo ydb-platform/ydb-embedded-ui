@@ -9,20 +9,25 @@
         @include mixins.search();
     }
 
-    // With the expert mode panel shown, the data issues label takes no width in the controls row:
-    // the panel below is as wide as the row, and its width must not change when the label
-    // comes and goes. The label itself overflows the item to the right.
-    &__data-issues_overlay {
+    // The data issues label sits next to the controls row in a column of its own, and the
+    // expert mode panel takes only the first column: the label has room in the controls,
+    // and the panel stays as wide as the row when the label comes and goes.
+    &__controls {
+        display: grid;
+        align-items: center;
+        grid-template-columns: max-content max-content;
+        row-gap: var(--g-spacing-2);
+    }
+
+    &__data-issues {
         display: flex;
-        flex-shrink: 0;
+        grid-area: 1 / 2;
 
-        width: 0;
-        // the gap of the row before a zero-width item would still widen the row
-        margin-inline-start: calc(-1 * var(--g-spacing-2));
+        margin-inline-start: var(--g-spacing-2);
+    }
 
-        > * {
-            margin-inline-start: var(--g-spacing-2);
-        }
+    &__expert-mode-panel {
+        grid-area: 2 / 1;
     }
 
     &__table {
