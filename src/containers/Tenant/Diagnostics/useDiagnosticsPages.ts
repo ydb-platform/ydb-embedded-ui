@@ -69,8 +69,7 @@ export function useDiagnosticsPages({
             hasBackups:
                 typeof uiFactory.renderBackups === 'function' &&
                 Boolean(controlPlane || controlPlaneError),
-            hasReplications: Boolean(replicationsTab),
-            replicationsBadge: replicationsTab?.badge,
+            replicationsTab,
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
             hasMonitoring: canShowTenantMonitoringTab(controlPlane, clusterMonitoring),

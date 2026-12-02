@@ -38,8 +38,7 @@ interface GetPagesOptions {
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
-    hasReplications?: boolean;
-    replicationsBadge?: Page['badge'];
+    replicationsTab?: Pick<Page, 'badge'>;
     hasConfigs?: boolean;
     hasAccess?: boolean;
     hasMonitoring?: boolean;
@@ -332,6 +331,7 @@ function getDatabasePages(databaseType?: ETenantType, databasePagesDisplay?: Dat
 
 function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     const result = pages;
+    const {accessBadge, replicationsTab} = options;
 
     const removals: TenantDiagnosticsTab[] = [];
 
@@ -344,7 +344,7 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     if (!options.hasBackups) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.backups);
     }
-    if (!options.hasReplications) {
+    if (!replicationsTab) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.replications);
     }
     if (!options.hasConfigs) {
@@ -358,7 +358,6 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     }
 
     const accessTitle = options.accessTitle?.trim() ? options.accessTitle : undefined;
-    const {accessBadge} = options;
 
     return result
         .filter((p) => !removals.includes(p.id))
@@ -370,8 +369,8 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
                     badge: accessBadge ?? page.badge,
                 };
             }
-            if (page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications && options.replicationsBadge) {
-                return {...page, badge: options.replicationsBadge};
+            if (page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications && replicationsTab?.badge) {
+                return {...page, badge: replicationsTab.badge};
             }
             return page;
         });
