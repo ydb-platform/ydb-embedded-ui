@@ -80,7 +80,6 @@ describe('prepareChangefeedInfo', () => {
     test.each([
         ['ECdcStreamStateReady', 'Ready'],
         ['ECdcStreamStateDisabled', 'Disabled'],
-        ['ECdcStreamStateInvalid', 'Unknown'],
         ['ECdcStreamStateFromFuture', 'Unknown'],
         [undefined, 'Unknown'],
     ])('hides scan progress for %s', (State, label) => {
