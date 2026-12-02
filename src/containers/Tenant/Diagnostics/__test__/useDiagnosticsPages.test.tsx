@@ -1,4 +1,6 @@
+import {configureStore} from '@reduxjs/toolkit';
 import {renderHook} from '@testing-library/react';
+import {Provider} from 'react-redux';
 
 import {
     useCapabilitiesLoaded,
@@ -48,9 +50,21 @@ jest.mock('../../../../utils/monitoringVisibility', () => ({
 
 describe('useDiagnosticsPages', () => {
     const originalRenderBackups = uiFactory.renderBackups;
+    const originalReplications = uiFactory.replications;
+    const store = configureStore({reducer: () => ({})});
+    const wrapper = ({children}: React.PropsWithChildren) => (
+        <Provider store={store}>{children}</Provider>
+    );
+
+    function renderDiagnosticsHook<T>(callback: () => T) {
+        return renderHook(callback, {wrapper});
+    }
 
     afterEach(() => {
-        configureUIFactory({renderBackups: originalRenderBackups});
+        configureUIFactory({
+            renderBackups: originalRenderBackups,
+            replications: originalReplications,
+        });
     });
 
     beforeEach(() => {
@@ -76,7 +90,7 @@ describe('useDiagnosticsPages', () => {
         (databaseType) => {
             configureUIFactory({renderBackups: () => null});
             (useTenantBaseInfo as jest.Mock).mockReturnValue({databaseType});
-            const {result, rerender} = renderHook(() =>
+            const {result, rerender} = renderDiagnosticsHook(() =>
                 useDiagnosticsPages({
                     path: '/local',
                     database: '/local',
@@ -113,7 +127,7 @@ describe('useDiagnosticsPages', () => {
         (useTenantBaseInfo as jest.Mock).mockReturnValue({
             metaErrors: {control_plane: 'Control plane unavailable'},
         });
-        const {result} = renderHook(() =>
+        const {result} = renderDiagnosticsHook(() =>
             useDiagnosticsPages({
                 path: '/local',
                 database: '/local',
@@ -131,7 +145,7 @@ describe('useDiagnosticsPages', () => {
         (useCapabilitiesLoaded as jest.Mock).mockReturnValue(false);
         (useStorageStatsAvailable as jest.Mock).mockReturnValue(false);
 
-        const {result} = renderHook(() =>
+        const {result} = renderDiagnosticsHook(() =>
             useDiagnosticsPages({
                 path: '/local/table',
                 database: '/local',
@@ -148,7 +162,7 @@ describe('useDiagnosticsPages', () => {
     test('hides storage usage tab when new storage view experiment is disabled', () => {
         (useNewStorageViewEnabled as jest.Mock).mockReturnValue(false);
 
-        const {result} = renderHook(() =>
+        const {result} = renderDiagnosticsHook(() =>
             useDiagnosticsPages({
                 path: '/local/table',
                 database: '/local',
@@ -160,5 +174,42 @@ describe('useDiagnosticsPages', () => {
         expect(result.current.map((page) => page.id)).not.toContain(
             TENANT_DIAGNOSTICS_TABS_IDS.storageUsage,
         );
+    });
+
+    test.each(['all', 'database'] as const)('configures Replications for %s pages', (display) => {
+        const badge = {text: 'New', size: 'xs', theme: 'info'} as const;
+        const tabs = new Map([
+            ['/one', {}],
+            ['/two', {badge}],
+        ]);
+        configureUIFactory({
+            replications: {
+                renderTabContent: () => null,
+                getTabConfig: (_state, database) => tabs.get(database),
+            },
+        });
+        const {result, rerender} = renderHook(
+            (database: string) =>
+                useDiagnosticsPages({
+                    database,
+                    path: database,
+                    databaseFullPath: database,
+                    databasePagesDisplay: display,
+                }),
+            {initialProps: '/two', wrapper},
+        );
+        const replications = () =>
+            result.current.find((tab) => tab.id === TENANT_DIAGNOSTICS_TABS_IDS.replications);
+        expect(replications()?.badge).toEqual(badge);
+
+        rerender('/hidden');
+        expect(replications()).toBeUndefined();
+        rerender('/one');
+        expect(replications()).toBeDefined();
+        expect(replications()?.badge).toBeUndefined();
+
+        configureUIFactory({replications: undefined});
+        rerender('/one');
+        expect(replications()).toBeUndefined();
     });
 });

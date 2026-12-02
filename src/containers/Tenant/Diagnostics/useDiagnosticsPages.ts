@@ -1,5 +1,7 @@
 import React from 'react';
 
+import {shallowEqual} from 'react-redux';
+
 import {
     useConfigAvailable,
     useNewStorageViewEnabled,
@@ -10,6 +12,7 @@ import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
 import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
+import {useTypedSelector} from '../../../utils/hooks/useTypedSelector';
 import {useIsViewerUser, useUserPermissions} from '../../../utils/hooks/useWhoami';
 import {canShowTenantMonitoringTab} from '../../../utils/monitoringVisibility';
 import {isDatabaseEntityType} from '../utils/schema';
@@ -39,8 +42,14 @@ export function useDiagnosticsPages({
     accessBadge,
 }: UseDiagnosticsPagesParams): Page[] {
     const isDatabase = isDatabaseEntityType(type) || path === databaseFullPath;
-
-    const {controlPlane, databaseType, metaErrors} = useTenantBaseInfo(isDatabase ? database : '');
+    const {controlPlane, databaseType, databaseData, metaErrors, isError} = useTenantBaseInfo(
+        isDatabase ? database : '',
+    );
+    const replications = isDatabase ? uiFactory.replications : undefined;
+    const replicationsTab = useTypedSelector(
+        (state) => replications?.getTabConfig(state, database, isError ? undefined : databaseData),
+        shallowEqual,
+    );
     const controlPlaneError = metaErrors?.control_plane;
     const {monitoring: clusterMonitoring} = useClusterBaseInfo();
 
@@ -60,13 +69,14 @@ export function useDiagnosticsPages({
             hasBackups:
                 typeof uiFactory.renderBackups === 'function' &&
                 Boolean(controlPlane || controlPlaneError),
+            hasReplications: Boolean(replicationsTab),
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
             hasMonitoring: canShowTenantMonitoringTab(controlPlane, clusterMonitoring),
             databaseType,
             databasePagesDisplay,
             accessTitle,
-            accessBadge,
+            tabBadges: {access: accessBadge, replications: replicationsTab?.badge},
         });
     }, [
         type,
@@ -83,6 +93,7 @@ export function useDiagnosticsPages({
         databasePagesDisplay,
         accessTitle,
         accessBadge,
+        replicationsTab,
         userPermissions,
     ]);
 }

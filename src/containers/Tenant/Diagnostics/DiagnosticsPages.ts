@@ -38,13 +38,16 @@ interface GetPagesOptions {
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
+    hasReplications?: boolean;
     hasConfigs?: boolean;
     hasAccess?: boolean;
     hasMonitoring?: boolean;
     databaseType?: ETenantType;
     databasePagesDisplay?: DatabasePagesDisplay;
     accessTitle?: string;
+    /** Fallback for callers that supply the Access badge directly. */
     accessBadge?: Page['badge'];
+    tabBadges?: Partial<Record<TenantDiagnosticsTab, Page['badge']>>;
 }
 
 const database = {
@@ -78,6 +81,10 @@ const access = {
 const backups = {
     id: TENANT_DIAGNOSTICS_TABS_IDS.backups,
     title: i18n('title_backups'),
+};
+const replications = {
+    id: TENANT_DIAGNOSTICS_TABS_IDS.replications,
+    title: i18n('title_replications'),
 };
 
 const nodes = {
@@ -169,6 +176,7 @@ const ALL_DB_PAGES = [
     access,
     operations,
     backups,
+    replications,
 ];
 
 const databasePageById = {
@@ -182,6 +190,7 @@ const databasePageById = {
     [TENANT_DIAGNOSTICS_TABS_IDS.configs]: configs,
     [TENANT_DIAGNOSTICS_TABS_IDS.operations]: operations,
     [TENANT_DIAGNOSTICS_TABS_IDS.backups]: backups,
+    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: replications,
 } satisfies Record<(typeof V2_DATABASE_PAGE_DIAGNOSTICS_TABS)[number], Page>;
 
 const DB_PAGES = V2_DATABASE_PAGE_DIAGNOSTICS_TABS.map((id) => databasePageById[id]);
@@ -199,6 +208,7 @@ const ALL_SERVERLESS_DB_PAGES = [
     access,
     operations,
     backups,
+    replications,
 ];
 
 const SERVERLESS_DB_PAGES = [
@@ -209,6 +219,7 @@ const SERVERLESS_DB_PAGES = [
     configs,
     operations,
     backups,
+    replications,
 ];
 
 const DIAGNOSTICS_SERVERLESS_DB_PAGES = [overview, topShards, tablets, describe, access];
@@ -334,6 +345,9 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     if (!options.hasBackups) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.backups);
     }
+    if (!options.hasReplications) {
+        removals.push(TENANT_DIAGNOSTICS_TABS_IDS.replications);
+    }
     if (!options.hasConfigs) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.configs);
     }
@@ -345,15 +359,18 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     }
 
     const accessTitle = options.accessTitle?.trim() ? options.accessTitle : undefined;
-    const {accessBadge} = options;
 
     return result
         .filter((p) => !removals.includes(p.id))
-        .map((page) =>
-            page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)
-                ? {...page, title: accessTitle ?? page.title, badge: accessBadge ?? page.badge}
-                : page,
-        );
+        .map((page) => {
+            const isAccess = page.id === TENANT_DIAGNOSTICS_TABS_IDS.access;
+            const title = isAccess ? accessTitle : undefined;
+            const badge =
+                options.tabBadges?.[page.id] ?? (isAccess ? options.accessBadge : undefined);
+            return title || badge
+                ? {...page, title: title ?? page.title, badge: badge ?? page.badge}
+                : page;
+        });
 }
 
 export const getPagesByType = (

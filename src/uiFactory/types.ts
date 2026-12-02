@@ -13,6 +13,7 @@ import type {
     HealthcheckAssistantActionProps,
     HealthcheckAssistantTarget,
 } from '../containers/Tenant/Healthcheck/types';
+import type {RootState} from '../store';
 import type {ClusterInfo} from '../store/reducers/cluster/cluster';
 import type {PreparedStorageNode} from '../store/reducers/storage/types';
 import type {PreparedTenant} from '../store/reducers/tenants/types';
@@ -108,7 +109,16 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getDatabaseLinks?: GetDatabaseLinks;
     getClusterLinks?: GetClusterLinks;
 
-    renderBackups?: RenderBackups;
+    renderBackups?: RenderDatabaseTab;
+    replications?: {
+        renderTabContent: RenderDatabaseTab;
+        /** Return undefined to omit the tab for this database. */
+        getTabConfig: (
+            state: RootState,
+            database: string,
+            tenant?: PreparedTenant,
+        ) => Pick<Page, 'badge'> | undefined;
+    };
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
@@ -258,10 +268,12 @@ export type HasAccess = (params: {
 
 export type IsDetailedStorageViewAvailable = (params: {clusterInfo: ClusterInfo}) => boolean;
 
-export type RenderBackups = (props: {
+export type RenderDatabaseTab = (props: {
     database: string;
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }) => React.ReactNode;
+
+export type RenderBackups = RenderDatabaseTab;
 
 export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;

@@ -4,6 +4,7 @@ import type {Page} from '@playwright/test';
 import type {TTenant} from '../../src/types/api/tenant';
 
 interface MockOptions {
+    navigationV2?: boolean;
     hasCp?: boolean;
     hasOperationsCapability?: boolean;
     distinctCpIds?: boolean;
@@ -13,9 +14,12 @@ interface MockOptions {
 
 async function mockApi(
     page: Page,
-    {hasCp = true, hasOperationsCapability = true, distinctCpIds}: MockOptions,
+    {hasCp = true, hasOperationsCapability = true, distinctCpIds, navigationV2 = true}: MockOptions,
 ) {
-    await page.addInitScript(() => localStorage.setItem('enableTenantNavigationV2', 'true'));
+    await page.addInitScript(
+        (enabled) => localStorage.setItem('enableTenantNavigationV2', String(enabled)),
+        navigationV2,
+    );
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
         const {pathname} = url;
@@ -71,6 +75,33 @@ async function mockApi(
             contentType: 'application/json',
             body: JSON.stringify(body),
         });
+    });
+}
+
+for (const navigationV2 of [false, true]) {
+    test(`opens the host's Replications tab in navigation V${navigationV2 ? 2 : 1}`, async ({
+        page,
+    }) => {
+        await mockApi(page, {navigationV2, hasCp: false});
+        const databasePage = navigationV2 ? 'database' : 'diagnostics';
+        const path = `/database?database=/db&clusterName=scope-a&databasePage=${databasePage}`;
+        const link = page.locator('a[data-tab="replications"]');
+
+        await page.goto(path + '&diagnosticsTab=replications');
+        await expect(
+            page.getByRole('tab', {name: navigationV2 ? 'Overview' : 'Info', selected: true}),
+        ).toBeVisible({timeout: 20000});
+        await expect(link).toHaveCount(0);
+        await expect(page.getByText('Replications for /db', {exact: true})).toHaveCount(0);
+
+        await page.goto(path + '&replicationsFixture');
+        await link.click();
+        await expect(page.getByText('Replications for /db', {exact: true})).toBeVisible();
+        await expect(page).toHaveURL(
+            (url) =>
+                url.searchParams.get('databasePage') === databasePage &&
+                url.searchParams.get('diagnosticsTab') === 'replications',
+        );
     });
 }
 
