@@ -40,23 +40,25 @@ interface ChangefeedScanProgressProps {
 
 export function ChangefeedScanProgress({progress}: ChangefeedScanProgressProps) {
     const {completed, total, percentage} = progress;
-    const text = i18n('value_shards-scanned', {completed, total});
 
     return (
         <Flex
             gap={2}
             alignItems="center"
             className={b('scan-progress')}
-            role="progressbar"
-            aria-label={i18n('field_initial-scan')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percentage}
-            aria-valuetext={text}
             qa="changefeed-scan-progress"
         >
-            <Progress className={b('scan-progress-bar')} value={percentage} theme="info" size="s" />
-            <span>{text}</span>
+            <div
+                className={b('scan-progress-bar')}
+                role="progressbar"
+                aria-label={i18n('field_initial-scan')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percentage}
+            >
+                <Progress value={percentage} theme="info" size="s" />
+            </div>
+            <span>{i18n('value_shards-scanned', {completed, total})}</span>
         </Flex>
     );
 }
