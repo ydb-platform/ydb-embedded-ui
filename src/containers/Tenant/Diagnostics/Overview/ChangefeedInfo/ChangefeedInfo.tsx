@@ -38,11 +38,12 @@ export function prepareChangefeedInfo(
         });
     }
 
-    formatObject(formatCdcStreamItem, {Mode, Format}).forEach(({label, value}) => {
-        if (value !== undefined && value !== null && value !== '') {
-            items.push({name: String(label), content: value});
-        }
-    });
+    items.push(
+        ...formatObject(formatCdcStreamItem, {Mode, Format}).map(({label, value}) => ({
+            name: String(label),
+            content: value,
+        })),
+    );
 
     return items;
 }
