@@ -100,7 +100,7 @@ describe('dictionary encoding in column table schemas', () => {
         expect(within(plainRow).queryByText('Dictionary')).not.toBeInTheDocument();
     });
 
-    test('sorts dictionary-encoded columns before disabled and missing settings', () => {
+    test('keeps dictionary and placeholder rows grouped in both sort directions', () => {
         renderSchema([
             {Id: 1, Name: 'missing'},
             {
@@ -111,12 +111,19 @@ describe('dictionary encoding in column table schemas', () => {
             {Id: 3, Name: 'disabled', DictionaryEncoding: {Enabled: false}},
         ]);
 
-        fireEvent.click(screen.getByText('Encoding'));
+        const expectRowOrder = (names: string[]) => {
+            const rows = screen.getAllByRole('row').slice(1);
+            expect(rows).toHaveLength(names.length);
+            names.forEach((name, index) => {
+                expect(within(rows[index]).getByText(name)).toBeVisible();
+            });
+        };
 
-        const rows = screen.getAllByRole('row').slice(1);
-        expect(rows).toHaveLength(3);
-        expect(within(rows[0]).getByText('enabled')).toBeVisible();
-        expect(within(rows[0]).getByText('Dictionary')).toBeVisible();
+        fireEvent.click(screen.getByText('Encoding'));
+        expectRowOrder(['enabled', 'missing', 'disabled']);
+
+        fireEvent.click(screen.getByText('Encoding'));
+        expectRowOrder(['missing', 'disabled', 'enabled']);
     });
 
     test('keeps encoding out of row table schemas', () => {

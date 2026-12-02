@@ -135,10 +135,11 @@ function prepareColumnTableSchema(data: TColumnTableDescription = {}): SchemaDat
                 ? DataAccessorConstructor.ClassName
                 : undefined;
         // Modern schemas use the accessor; older versions expose DictionaryEncoding.
-        const dictionaryEncoding =
+        const dictionaryEncoding = Boolean(
             typeof accessorClassName === 'string' && accessorClassName
                 ? accessorClassName === 'DICTIONARY'
-                : DictionaryEncoding?.Enabled;
+                : DictionaryEncoding?.Enabled,
+        );
 
         const keyColumnIndex =
             KeyColumnNames?.findIndex((keyColumnName) => keyColumnName === Name) ?? -1;
