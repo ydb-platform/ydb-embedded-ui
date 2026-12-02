@@ -146,6 +146,39 @@ test('keeps the cluster link the same before and after the full list is loaded',
     await expect(link).toHaveAttribute('href', earlyHref ?? '');
 });
 
+test('keeps all clusters available when one of them has empty auth_service', async ({page}) => {
+    const fullListResponse = page.waitForResponse((response) =>
+        new URL(response.url()).pathname.endsWith('/meta/clusters'),
+    );
+    const releaseFullList = await openClusters(page, {
+        baseResponse: (route) =>
+            route.fulfill({
+                json: {
+                    clusters: [
+                        {...baseClusters[0], settings: JSON.stringify({auth_service: ''})},
+                        baseClusters[1],
+                    ],
+                },
+            }),
+        fullResponse: (route) => route.fulfill({status: 504, body: 'Gateway Timeout'}),
+    });
+    const list = page.locator('.ydb-clusters');
+    const firstLink = list.getByRole('link', {name: 'First cluster', exact: true});
+    const secondLink = list.getByRole('link', {name: 'Second cluster', exact: true});
+
+    await expect(list.locator('tbody tr')).toHaveCount(2);
+    await expect(firstLink).toHaveAttribute('href', /\/cluster\?.*clusterName=first/);
+    await expect(secondLink).toHaveAttribute('href', /\/cluster\?.*clusterName=second/);
+
+    releaseFullList();
+    expect((await fullListResponse).status()).toBe(504);
+
+    await expect(list.getByTestId('clusters-status-skeleton')).toHaveCount(0);
+    await expect(list.locator('tbody tr')).toHaveCount(2);
+    await expect(firstLink).toHaveAttribute('href', /\/cluster\?.*clusterName=first/);
+    await expect(secondLink).toHaveAttribute('href', /\/cluster\?.*clusterName=second/);
+});
+
 test('keeps the table loader when the full list fails before meta database responds', async ({
     page,
 }) => {
