@@ -241,6 +241,7 @@ describe('prepareSchemaData', () => {
                 notNull: true,
                 columnCodec: PLAIN_COLUMN_CODEC,
                 rawColumnCodec: EColumnCodec.ColumnCodecPlain,
+                dictionaryEncoding: false,
             },
             {
                 id: 2,
@@ -252,6 +253,7 @@ describe('prepareSchemaData', () => {
                 columnCodec: 'zstd (4)',
                 rawColumnCodec: EColumnCodec.ColumnCodecZSTD,
                 columnCodecLevel: 4,
+                dictionaryEncoding: false,
             },
             {
                 id: 3,
@@ -261,6 +263,7 @@ describe('prepareSchemaData', () => {
                 type: 'Int64',
                 notNull: true,
                 columnCodec: '—',
+                dictionaryEncoding: false,
             },
             {
                 id: 4,
@@ -270,6 +273,7 @@ describe('prepareSchemaData', () => {
                 type: 'Utf8',
                 notNull: false,
                 columnCodec: '—',
+                dictionaryEncoding: false,
             },
         ];
         expect(prepareSchemaData(EPathType.EPathTypeColumnTable, data)).toEqual(result);
