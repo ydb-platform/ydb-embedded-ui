@@ -275,3 +275,24 @@ describe('parseLinksField', () => {
         expect(parseLinksField('[]')).toEqual([]);
     });
 });
+
+describe('parseSettingsField', () => {
+    test('It should keep auth_service from stringified json', () => {
+        expect(parseSettingsField('{"auth_service":"preprod","use_meta_proxy":false}')).toEqual({
+            auth_service: 'preprod',
+            use_meta_proxy: false,
+        });
+    });
+    test('It should parse stringified json the same way as an object', () => {
+        const settings = {
+            unavailable: true,
+            use_meta_proxy: false,
+            use_database_id: true,
+            auth_service: 'preprod',
+            cluster_domain: 'example.com',
+            cluster_external_name: 'external',
+        };
+
+        expect(parseSettingsField(JSON.stringify(settings))).toEqual(parseSettingsField(settings));
+    });
+});

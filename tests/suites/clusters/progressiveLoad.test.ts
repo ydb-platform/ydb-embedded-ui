@@ -119,3 +119,62 @@ test('waits for the full list when meta database list is not available', async (
     await expect(list.getByRole('link', {name: 'First cluster', exact: true})).toBeVisible();
     await expect(list.locator('tbody tr')).toHaveCount(2);
 });
+
+test('keeps the cluster link the same before and after the full list is loaded', async ({page}) => {
+    const atlas = {name: 'atlas', title: 'Atlas'};
+    const settings = {auth_service: 'preprod'};
+    // Meta database stores settings as a JSON string, the full list returns them as an object
+    const releaseFullList = await openClusters(page, {
+        baseResponse: (route) =>
+            route.fulfill({json: {clusters: [{...atlas, settings: JSON.stringify(settings)}]}}),
+        fullResponse: (route) =>
+            route.fulfill({
+                json: {clusters: [{...atlas, settings, cluster: {Overall: EFlag.Green}}]},
+            }),
+    });
+    const list = page.locator('.ydb-clusters');
+    const link = list.getByRole('link', {name: 'Atlas', exact: true});
+
+    await expect(list.getByTestId('clusters-status-skeleton')).toHaveCount(1);
+    const earlyHref = await link.getAttribute('href');
+    expect(earlyHref).toContain('/preprod/cluster');
+    expect(earlyHref).toContain('clusterName=atlas');
+
+    releaseFullList();
+
+    await expect(list.getByTestId('clusters-status-skeleton')).toHaveCount(0);
+    await expect(link).toHaveAttribute('href', earlyHref ?? '');
+});
+
+test('keeps the table loader when the full list fails before meta database responds', async ({
+    page,
+}) => {
+    let releaseBaseList = () => {};
+    const baseListHold = new Promise<void>((resolve) => {
+        releaseBaseList = resolve;
+    });
+    const fullListResponse = page.waitForResponse((response) =>
+        new URL(response.url()).pathname.endsWith('/meta/clusters'),
+    );
+    const releaseFullList = await openClusters(page, {
+        baseResponse: async (route) => {
+            await baseListHold;
+            await route.fulfill({json: {clusters: baseClusters}});
+        },
+        fullResponse: (route) => route.fulfill({status: 504, body: 'Gateway Timeout'}),
+    });
+    const list = page.locator('.ydb-clusters');
+
+    releaseFullList();
+    expect((await fullListResponse).status()).toBe(504);
+
+    await expect(list.locator('.table-skeleton__wrapper')).toBeVisible();
+    await expect(list.getByText('No data', {exact: true})).toHaveCount(0);
+    await expect(list.getByText(/clusters? found/)).toHaveCount(0);
+
+    releaseBaseList();
+
+    await expect(list.locator('.table-skeleton__wrapper')).toHaveCount(0);
+    await expect(list.locator('tbody tr')).toHaveCount(2);
+    await expect(list.getByText('2 clusters found', {exact: true})).toBeVisible();
+});

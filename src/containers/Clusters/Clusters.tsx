@@ -252,8 +252,10 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
     }, [search, clusters, service, status, version, galaxy, availability]);
 
     // Without rows there is nothing to show in advance. It also covers filters by live data
-    // (versions, hosts), that cannot match anything until the full list is loaded
-    const isTableLoading = isDetailsLoading && filteredClusters.length === 0;
+    // (versions, hosts), that cannot match anything until the full list is loaded.
+    // If the full list fails first, wait for meta database before reporting that there is no data
+    const isTableLoading =
+        (isDetailsLoading || baseQuery.isLoading) && filteredClusters.length === 0;
 
     const statuses = React.useMemo(() => {
         const clustersStatuses = clustersForFilterOptions

@@ -121,6 +121,7 @@ const settingsSchema = z.object({
     unavailable: z.boolean().optional().catch(undefined),
     use_meta_proxy: z.boolean().optional(),
     use_database_id: z.boolean().optional(),
+    auth_service: z.string().optional(),
     cluster_domain: z.string().optional(),
     cluster_external_name: z.string().optional(),
 });
