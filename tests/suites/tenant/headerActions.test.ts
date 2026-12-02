@@ -1,6 +1,8 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 
+import {test as multiClusterTest} from '../../fixtures/multiCluster';
+
 import {TenantPage} from './TenantPage';
 
 const serverlessDatabase = {
@@ -255,3 +257,73 @@ test.describe('Database header actions', () => {
         });
     });
 });
+
+for (const useDatabaseId of [true, false]) {
+    multiClusterTest(
+        `opens the shared database from a serverless database opened by ${useDatabaseId ? 'ID' : 'path'}`,
+        async ({page, multiClusterUrl}) => {
+            const sharedId = 'shared-control-plane-id';
+            const sourceDatabase = useDatabaseId ? serverlessDatabase.Id : serverlessDatabase.Name;
+            const targetDatabase = useDatabaseId ? sharedId : sharedDatabase.Name;
+            const listedServerlessDatabase = {
+                ...serverlessDatabase,
+                Id: useDatabaseId ? serverlessDatabase.Id : 'serverless-control-plane-id',
+                ResourceId: sharedId,
+            };
+            const listedSharedDatabase = {
+                ...sharedDatabase,
+                Id: sharedId,
+                ControlPlane: {id: sharedId},
+            };
+            const metaResponses: Record<string, unknown> = {
+                capabilities: {Capabilities: {}},
+                whoami: {UserSID: 'test-user', IsDatabaseAllowed: true, IsViewerAllowed: true},
+                db_clusters: {
+                    clusters: [{name: 'test', settings: {use_database_id: useDatabaseId}}],
+                },
+                describe: {Path: serverlessDatabase.Name},
+                nodelist: [],
+            };
+            await page.addInitScript(() =>
+                localStorage.setItem('enableTenantNavigationV2', 'true'),
+            );
+            await page.route('**/meta-api/**', (route) => {
+                const url = new URL(route.request().url());
+                const endpoint = url.pathname.split('/').pop() ?? '';
+                if (endpoint === 'databases') {
+                    const database = url.searchParams.get('database');
+                    const databases = database
+                        ? [serverlessDatabase, listedSharedDatabase].filter(
+                              ({Id, Name}) => database === Id || database === Name,
+                          )
+                        : [listedServerlessDatabase, listedSharedDatabase];
+                    return route.fulfill({json: {databases}});
+                }
+                return route.fulfill({json: metaResponses[endpoint] ?? {}});
+            });
+
+            const listResponse = page.waitForResponse((response) => {
+                const url = new URL(response.url());
+                return (
+                    url.pathname.endsWith('/meta/databases') && !url.searchParams.has('database')
+                );
+            });
+            const query = new URLSearchParams({
+                clusterName: 'test',
+                database: sourceDatabase,
+                databasePage: 'diagnostics',
+            });
+            await page.goto(`${multiClusterUrl}/database?${query}`);
+            await listResponse;
+
+            await page.locator('.header__actions-menu').getByRole('button').click();
+            await page.getByRole('menuitem', {name: 'Go to shared database', exact: true}).click();
+            await expect(page).toHaveURL(
+                (url) => url.searchParams.get('database') === targetDatabase,
+            );
+            await expect(
+                page.getByRole('banner').getByText(sharedDatabase.Name.slice(1), {exact: true}),
+            ).toBeVisible();
+        },
+    );
+}

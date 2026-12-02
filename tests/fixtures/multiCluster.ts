@@ -35,8 +35,15 @@ export const test = base.extend<{}, {multiClusterUrl: string}>({
                         output: {...config.output, injectStyles: true},
                     },
                 });
+                // Wait for the first build within the worker fixture's timeout.
+                const initialBuildSucceeded = new Promise<boolean>((resolve) => {
+                    rsbuild.onAfterDevCompile(({stats}) => resolve(!stats.hasErrors()));
+                });
                 const {port, server} = await rsbuild.startDevServer();
                 try {
+                    if (!(await initialBuildSucceeded)) {
+                        throw new Error('Failed to compile the multi-cluster app');
+                    }
                     await use(`http://127.0.0.1:${port}`);
                 } finally {
                     await server.close();
