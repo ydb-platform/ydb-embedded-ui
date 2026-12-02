@@ -154,14 +154,15 @@ export function useSharedDatabasePath({
         );
 
     const databaseId = databaseData?.Id;
+    const databaseName = databaseData?.Name;
     const resourceId = databaseData?.ResourceId;
     const sharedResourceId = React.useMemo(() => {
-        // The Meta list can normalize the Viewer resource ID to the Control Plane ID.
-        const listedDatabase = databaseId
-            ? databases?.find(({Id}) => Id === databaseId)
-            : undefined;
+        // Meta can normalize both the database ID and the resource ID in the list.
+        const listedDatabase =
+            (databaseId ? databases?.find(({Id}) => Id === databaseId) : undefined) ??
+            (databaseName ? databases?.find(({Name}) => Name === databaseName) : undefined);
         return listedDatabase?.ResourceId || resourceId;
-    }, [databaseId, databases, resourceId]);
+    }, [databaseId, databaseName, databases, resourceId]);
 
     const sharedDatabaseTarget = React.useMemo<SharedDatabaseTarget | undefined>(() => {
         if (databaseData?.sharedTenantName) {
