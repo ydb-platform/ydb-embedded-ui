@@ -458,7 +458,7 @@ export function SchemaTree(props: SchemaTreeProps) {
         ],
     );
 
-    const {monitoring: clusterMonitoring} = useClusterBaseInfo();
+    const {monitoring: clusterMonitoring, isResolved: isClusterInfoResolved} = useClusterBaseInfo();
     const getTreeNodeActions = React.useMemo(() => {
         const hasMonitoring = canShowTenantMonitoringTab(controlPlane, clusterMonitoring);
         return getActions(
@@ -469,7 +469,9 @@ export function SchemaTree(props: SchemaTreeProps) {
                 showCreateDirectoryDialog: createDirectoryFeatureAvailable
                     ? handleOpenCreateDirectoryDialog
                     : undefined,
-                showCreateTableDialog: (path) => handleOpenTableDialog('create', path),
+                showCreateTableDialog: isClusterInfoResolved
+                    ? (path) => handleOpenTableDialog('create', path)
+                    : undefined,
                 showCreateTopicDialog: handleOpenCreateTopicDialog,
                 showUpdateTableDialog: (path) => handleOpenTableDialog('update', path),
                 showUpdateTopicDialog: handleOpenUpdateTopicDialog,
@@ -515,6 +517,7 @@ export function SchemaTree(props: SchemaTreeProps) {
         showDocumentTableSqlActions,
         canHaveDocumentTables,
         clusterMonitoring,
+        isClusterInfoResolved,
         dispatch,
         onActivePathUpdate,
         handleTenantPageChange,
