@@ -32,6 +32,10 @@ describe('prepareScanProgress', () => {
         });
     });
 
+    test('rounds the percentage to an integer', () => {
+        expect(prepareScanProgress({ShardsCompleted: 1, ShardsTotal: 3})?.percentage).toBe(33);
+    });
+
     test('keeps zero completed shards as an empty bar', () => {
         expect(prepareScanProgress({ShardsCompleted: 0, ShardsTotal: 10})?.percentage).toBe(0);
         expect(prepareScanProgress({ShardsTotal: 10})?.completed).toBe(0);

@@ -30,7 +30,7 @@ export function prepareScanProgress(
     return {
         completed,
         total,
-        percentage: Math.min(100, (completed / total) * 100),
+        percentage: Math.min(100, Math.round((completed / total) * 100)),
     };
 }
 
