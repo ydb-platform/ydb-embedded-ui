@@ -44,7 +44,7 @@ import {
 import {useAutoRefreshInterval} from '../../utils/hooks';
 import {useSelectedColumns} from '../../utils/hooks/useSelectedColumns';
 import {getIllustration} from '../../utils/illustrations';
-import {isNumeric, parseOptionalNonNegativeNumber} from '../../utils/utils';
+import {isNumeric, parseNonNegativeNumber} from '../../utils/utils';
 import {TableGroup} from '../Storage/TableGroup/TableGroup';
 import {useExpandedGroups} from '../Storage/TableGroup/useExpandedTableGroups';
 
@@ -353,7 +353,7 @@ function TenantsTableContent({
                     />
                 ),
                 width: 140,
-                sortAccessor: (row) => parseOptionalNonNegativeNumber(row.CoresUsed),
+                sortAccessor: (row) => parseNonNegativeNumber(row.CoresUsed),
                 render: ({row}) =>
                     renderOptionalNumber(row.CoresUsed, (cores) => formatCPU(cores * 1_000_000)),
                 align: DataTable.RIGHT,
@@ -368,7 +368,7 @@ function TenantsTableContent({
                     />
                 ),
                 width: 165,
-                sortAccessor: (row) => parseOptionalNonNegativeNumber(row.MemoryUsed),
+                sortAccessor: (row) => parseNonNegativeNumber(row.MemoryUsed),
                 render: ({row}) => renderOptionalNumber(row.MemoryUsed, formatStorageValuesToGb),
                 align: DataTable.RIGHT,
                 defaultOrder: DataTable.DESCENDING,
@@ -382,7 +382,7 @@ function TenantsTableContent({
                     />
                 ),
                 width: 135,
-                sortAccessor: (row) => parseOptionalNonNegativeNumber(row.StorageAllocatedSize),
+                sortAccessor: (row) => parseNonNegativeNumber(row.StorageAllocatedSize),
                 render: ({row}) =>
                     renderOptionalNumber(row.StorageAllocatedSize, formatStorageValuesToGb),
                 align: DataTable.RIGHT,
@@ -418,7 +418,7 @@ function TenantsTableContent({
                 name: DATABASES_COLUMNS_IDS.NodesCount,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.NodesCount],
                 width: 100,
-                sortAccessor: (row) => row.NodeIds?.length,
+                sortAccessor: (row) => parseNonNegativeNumber(row.NodeIds?.length),
                 render: ({row}) => renderOptionalNumber(row.NodeIds?.length, formatNumber),
                 align: DataTable.RIGHT,
                 defaultOrder: DataTable.DESCENDING,
@@ -427,7 +427,7 @@ function TenantsTableContent({
                 name: DATABASES_COLUMNS_IDS.GroupsCount,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.GroupsCount],
                 width: 100,
-                sortAccessor: (row) => parseOptionalNonNegativeNumber(row.StorageGroups),
+                sortAccessor: (row) => parseNonNegativeNumber(row.StorageGroups),
                 render: ({row}) => renderOptionalNumber(row.StorageGroups, formatNumber),
                 align: DataTable.RIGHT,
                 defaultOrder: DataTable.DESCENDING,

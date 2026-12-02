@@ -9,7 +9,7 @@ import {TitleWithHelpMark} from '../../components/TitleWithHelpmark/TitleWithHel
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
 import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
 import {formatNumber, formatStorageValuesToGb} from '../../utils/dataFormatters/dataFormatters';
-import {parseOptionalNonNegativeNumber} from '../../utils/utils';
+import {parseNonNegativeNumber, parseOptionalNonNegativeNumber} from '../../utils/utils';
 
 import {DATABASES_COLUMNS_IDS as ids} from './constants';
 import {renderOptionalNumber} from './formatters';
@@ -157,7 +157,7 @@ function getAllocatedComputeColumns(): DatabaseColumn[] {
             align: 'right',
             width: 104,
             defaultOrder: DataTable.DESCENDING,
-            sortAccessor: (row) => row.allocated?.cores,
+            sortAccessor: (row) => parseNonNegativeNumber(row.allocated?.cores),
             render: ({row}) => renderOptionalNumber(row.allocated?.cores, formatNumber),
         },
         {
@@ -171,7 +171,7 @@ function getAllocatedComputeColumns(): DatabaseColumn[] {
             align: 'right',
             width: 128,
             defaultOrder: DataTable.DESCENDING,
-            sortAccessor: (row) => row.allocated?.memoryBytes,
+            sortAccessor: (row) => parseNonNegativeNumber(row.allocated?.memoryBytes),
             render: ({row}) =>
                 renderOptionalNumber(row.allocated?.memoryBytes, formatStorageValuesToGb),
         },
