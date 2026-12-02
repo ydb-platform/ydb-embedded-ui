@@ -66,6 +66,14 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
     const query = clustersApi.useGetClustersListQuery(undefined, {
         pollingInterval: autoRefreshInterval,
     });
+    // The full list waits for every cluster to respond, so it could be slow.
+    // Until it is loaded, render the table with clusters from meta database
+    const baseQuery = clustersApi.useGetClustersBaseListQuery(undefined, {
+        skip: query.data !== undefined,
+    });
+    const clusters = query.data ?? baseQuery.data;
+    // query.error is preserved during refetch, so cells do not blink on retries after an error
+    const isDetailsLoading = query.data === undefined && !query.error;
 
     const dispatch = useTypedDispatch();
 
@@ -125,10 +133,16 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
             isEditClusterAvailable,
             isDeleteClusterAvailable,
             onStatusClick: healthcheckAvailable ? handleStatusClick : undefined,
+            isDetailsLoading,
         });
-    }, [isDeleteClusterAvailable, isEditClusterAvailable, handleStatusClick, healthcheckAvailable]);
+    }, [
+        isDeleteClusterAvailable,
+        isEditClusterAvailable,
+        handleStatusClick,
+        healthcheckAvailable,
+        isDetailsLoading,
+    ]);
 
-    const clusters = query.data;
     const hasUnavailableClusters = clusters?.some(
         (cluster) => cluster.settings?.unavailable === true,
     );
@@ -236,6 +250,12 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
             search,
         );
     }, [search, clusters, service, status, version, galaxy, availability]);
+
+    // Without rows there is nothing to show in advance. It also covers filters by live data
+    // (versions, hosts), that cannot match anything until the full list is loaded.
+    // If the full list fails first, wait for meta database before reporting that there is no data
+    const isTableLoading =
+        (isDetailsLoading || baseQuery.isLoading) && filteredClusters.length === 0;
 
     const statuses = React.useMemo(() => {
         const clustersStatuses = clustersForFilterOptions
@@ -357,7 +377,7 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
     };
 
     const renderClustersCount = () => {
-        if (query.isLoading) {
+        if (isTableLoading) {
             return null;
         }
         return (
@@ -376,7 +396,7 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
                     getKeyboardRowLabel={(cluster) =>
                         cluster.title || cluster.name || EMPTY_DATA_PLACEHOLDER
                     }
-                    isLoading={query.isLoading}
+                    isLoading={isTableLoading}
                     columnsWidthLSKey={CLUSTERS_COLUMNS_WIDTH_LS_KEY}
                     wrapperClassName={b('table')}
                     data={filteredClusters}

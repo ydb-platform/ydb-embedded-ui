@@ -8,6 +8,7 @@ import {
     Icon,
     Label,
     Progress,
+    Skeleton,
     Text,
     Tooltip,
 } from '@gravity-ui/uikit';
@@ -35,6 +36,7 @@ import {calculateClusterPath} from './utils';
 export const CLUSTERS_COLUMNS_WIDTH_LS_KEY = 'clustersTableColumnsWidth';
 
 const EMPTY_CELL = <span className={b('empty-cell')}>{EMPTY_DATA_PLACEHOLDER}</span>;
+const CELL_SKELETON = <Skeleton className={b('cell-skeleton')} qa="clusters-cell-skeleton" />;
 
 /**
  * Helper function to get the first version from a list of prepared versions
@@ -85,6 +87,11 @@ interface ClustersColumnsParams {
     isEditClusterAvailable?: boolean;
     isDeleteClusterAvailable?: boolean;
     onStatusClick?: (row: PreparedCluster) => void;
+    /**
+     * Live clusters data (state, versions, hosts) is not loaded yet,
+     * only the data from meta database is available
+     */
+    isDetailsLoading?: boolean;
 }
 
 function getTitleColumn({
@@ -92,6 +99,7 @@ function getTitleColumn({
     isEditClusterAvailable,
     isDeleteClusterAvailable,
     onStatusClick,
+    isDetailsLoading,
 }: ClustersColumnsParams) {
     return {
         name: COLUMNS_NAMES.TITLE,
@@ -194,6 +202,12 @@ function getTitleColumn({
             const renderStatus = () => {
                 if (!healthcheckAvailable) {
                     return null;
+                }
+
+                if (isDetailsLoading) {
+                    return (
+                        <Skeleton className={b('status-skeleton')} qa="clusters-status-skeleton" />
+                    );
                 }
 
                 const statusLabel = clusterStatus ? (
@@ -304,7 +318,22 @@ function ClusterName({row}: ClusterNameProps) {
     );
 }
 
-const CLUSTERS_COLUMNS: Column<PreparedCluster>[] = [
+type ClusterColumn = Column<PreparedCluster>;
+
+/** Shows skeleton instead of cell content until live clusters data is loaded */
+function withDetailsSkeleton(column: ClusterColumn): ClusterColumn {
+    return {...column, render: () => CELL_SKELETON};
+}
+
+const DB_COLUMNS_NAMES: string[] = [
+    COLUMNS_NAMES.STATUS,
+    COLUMNS_NAMES.SERVICE,
+    COLUMNS_NAMES.DOMAIN,
+    COLUMNS_NAMES.GALAXY,
+    COLUMNS_NAMES.DESCRIPTION,
+];
+
+const CLUSTERS_COLUMNS: ClusterColumn[] = [
     {
         name: COLUMNS_NAMES.VERSIONS,
         header: COLUMNS_TITLES[COLUMNS_NAMES.VERSIONS],
@@ -534,7 +563,13 @@ function Versions({row, preparedVersions}: VersionsProps) {
 }
 
 export function getClustersColumns(params: ClustersColumnsParams) {
-    return [getTitleColumn(params), ...CLUSTERS_COLUMNS];
+    const columns = params.isDetailsLoading
+        ? CLUSTERS_COLUMNS.map((column) =>
+              DB_COLUMNS_NAMES.includes(column.name) ? column : withDetailsSkeleton(column),
+          )
+        : CLUSTERS_COLUMNS;
+
+    return [getTitleColumn(params), ...columns];
 }
 
 function ClustersTableProgressBar({

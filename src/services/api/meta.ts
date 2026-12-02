@@ -119,6 +119,16 @@ export class MetaAPI extends BaseMetaAPI {
         ).then(parseMetaTenants);
     }
 
+    /**
+     * Clusters as they are stored in meta database, without requests to the clusters themselves.
+     * Much faster than getClustersList, but has no live data (cluster state, versions, hosts)
+     */
+    getClustersBaseList(_?: never, {signal}: {signal?: AbortSignal} = {}) {
+        return this.get<MetaBaseClusters>(this.getPath('/meta/db_clusters'), null, {
+            requestConfig: {signal},
+        });
+    }
+
     getClusterBaseInfo(
         clusterName: string,
         {concurrentId, signal}: AxiosOptions = {},

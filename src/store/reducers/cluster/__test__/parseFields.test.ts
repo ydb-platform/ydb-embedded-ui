@@ -275,3 +275,39 @@ describe('parseLinksField', () => {
         expect(parseLinksField('[]')).toEqual([]);
     });
 });
+
+describe('parseSettingsField', () => {
+    test('It should keep auth_service from stringified json', () => {
+        expect(parseSettingsField('{"auth_service":"preprod","use_meta_proxy":false}')).toEqual({
+            auth_service: 'preprod',
+            use_meta_proxy: false,
+        });
+    });
+    test('It should parse stringified json the same way as an object', () => {
+        const settings = {
+            unavailable: true,
+            use_meta_proxy: false,
+            use_database_id: true,
+            auth_service: 'preprod',
+            cluster_domain: 'example.com',
+            cluster_external_name: 'external',
+        };
+
+        expect(parseSettingsField(JSON.stringify(settings))).toEqual(parseSettingsField(settings));
+    });
+    test('It should keep other settings when auth_service is null', () => {
+        expect(parseSettingsField('{"unavailable":true,"auth_service":null}')).toEqual({
+            unavailable: true,
+            auth_service: undefined,
+        });
+    });
+    test('It should keep other settings when auth_service is not a string', () => {
+        expect(parseSettingsField('{"use_meta_proxy":true,"auth_service":42}')).toEqual({
+            use_meta_proxy: true,
+            auth_service: undefined,
+        });
+    });
+    test('It should keep empty auth_service as is', () => {
+        expect(parseSettingsField('{"auth_service":""}')).toEqual({auth_service: ''});
+    });
+});

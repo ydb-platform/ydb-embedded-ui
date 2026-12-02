@@ -1,5 +1,11 @@
+import React from 'react';
+
+import {renderToStaticMarkup} from 'react-dom/server';
+
+import type {PreparedCluster} from '../../../store/reducers/clusters/types';
 import type {PreparedVersion} from '../../../utils/versions/types';
-import {getFirstVersion} from '../columns';
+import {getClustersColumns, getFirstVersion} from '../columns';
+import {COLUMNS_NAMES} from '../constants';
 
 describe('getFirstVersion', () => {
     it('should sort versions with multi-digit components correctly', () => {
@@ -182,5 +188,70 @@ describe('getFirstVersion', () => {
         // After stripping: 3.1.9, 3.1.46, fix-disk-space.fa93a44
         // Numeric components come first: 3 < fix (lexicographically)
         expect(result).toBe('3.1.9');
+    });
+});
+
+describe('getClustersColumns', () => {
+    const row = {
+        name: 'cluster',
+        status: 'PRESTABLE',
+        galaxy: 'main',
+        preparedVersions: [],
+        preparedComputeVersions: [],
+        preparedStorageVersions: [],
+    } as unknown as PreparedCluster;
+
+    const renderCell = (isDetailsLoading: boolean, columnName: string) => {
+        const column = getClustersColumns({isDetailsLoading}).find(({name}) => name === columnName);
+
+        return renderToStaticMarkup(
+            React.createElement(
+                React.Fragment,
+                null,
+                column?.render?.({
+                    row,
+                    value: undefined,
+                    index: 0,
+                    footer: false,
+                    headerData: false,
+                }),
+            ),
+        );
+    };
+
+    it('should render skeletons in columns with live cluster data while it is loading', () => {
+        const liveColumns = [
+            COLUMNS_NAMES.VERSIONS,
+            COLUMNS_NAMES.COMPUTE_NODES_VERSIONS,
+            COLUMNS_NAMES.STORAGE_NODES_VERSIONS,
+            COLUMNS_NAMES.DC,
+            COLUMNS_NAMES.NODES,
+            COLUMNS_NAMES.LOAD,
+            COLUMNS_NAMES.STORAGE,
+            COLUMNS_NAMES.HOSTS,
+            COLUMNS_NAMES.TENANTS,
+        ];
+
+        liveColumns.forEach((columnName) => {
+            expect(renderCell(true, columnName)).toContain('clusters-cell-skeleton');
+            expect(renderCell(false, columnName)).not.toContain('clusters-cell-skeleton');
+        });
+    });
+
+    it('should render meta database fields while live cluster data is loading', () => {
+        expect(renderCell(true, COLUMNS_NAMES.STATUS)).toContain('PRESTABLE');
+        expect(renderCell(true, COLUMNS_NAMES.GALAXY)).toContain('main');
+        expect(renderCell(true, COLUMNS_NAMES.DESCRIPTION)).not.toContain('clusters-cell-skeleton');
+    });
+
+    it('should keep columns set and sorting the same while live cluster data is loading', () => {
+        const loadingColumns = getClustersColumns({isDetailsLoading: true});
+        const columns = getClustersColumns({isDetailsLoading: false});
+
+        expect(loadingColumns.map(({name}) => name)).toEqual(columns.map(({name}) => name));
+        // Title column is created on every call, so its accessor is not the same function
+        expect(loadingColumns.slice(1).map(({sortAccessor}) => sortAccessor)).toEqual(
+            columns.slice(1).map(({sortAccessor}) => sortAccessor),
+        );
     });
 });

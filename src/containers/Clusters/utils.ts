@@ -17,10 +17,13 @@ export function calculateClusterPath(row: PreparedCluster, activeTab?: ClusterTa
         return createDeveloperUIMonitoringPageHref(backend);
     }
 
+    // Empty environment is not a valid route segment, treat it as missing
+    const environment = settings?.auth_service || undefined;
+
     return getClusterPath(
         {
             activeTab,
-            environment: clusterDomain ? undefined : settings?.auth_service,
+            environment: clusterDomain ? undefined : environment,
         },
         {
             backend: clusterDomain ? undefined : backend,
