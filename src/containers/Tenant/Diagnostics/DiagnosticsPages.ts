@@ -45,7 +45,9 @@ interface GetPagesOptions {
     databaseType?: ETenantType;
     databasePagesDisplay?: DatabasePagesDisplay;
     accessTitle?: string;
+    /** Fallback for callers that supply the Access badge directly. */
     accessBadge?: Page['badge'];
+    tabBadges?: Partial<Record<TenantDiagnosticsTab, Page['badge']>>;
 }
 
 const database = {
@@ -357,15 +359,18 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     }
 
     const accessTitle = options.accessTitle?.trim() ? options.accessTitle : undefined;
-    const {accessBadge} = options;
 
     return result
         .filter((p) => !removals.includes(p.id))
-        .map((page) =>
-            page.id === TENANT_DIAGNOSTICS_TABS_IDS.access && (accessTitle || accessBadge)
-                ? {...page, title: accessTitle ?? page.title, badge: accessBadge ?? page.badge}
-                : page,
-        );
+        .map((page) => {
+            const isAccess = page.id === TENANT_DIAGNOSTICS_TABS_IDS.access;
+            const title = isAccess ? accessTitle : undefined;
+            const badge =
+                options.tabBadges?.[page.id] ?? (isAccess ? options.accessBadge : undefined);
+            return title || badge
+                ? {...page, title: title ?? page.title, badge: badge ?? page.badge}
+                : page;
+        });
 }
 
 export const getPagesByType = (

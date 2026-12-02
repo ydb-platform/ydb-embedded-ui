@@ -27,6 +27,22 @@ describe('DiagnosticsPages', () => {
         },
     );
 
+    test('applies badges by tab ID only to visible database pages', () => {
+        const tabBadges = {access: {text: 'IAM'}, replications: {text: 'New'}};
+        const options = {...BASE_OPTIONS, isDatabase: true, accessTitle: 'Permissions', tabBadges};
+        const getBadgedPages = (hasReplications: boolean) =>
+            getPagesByType(undefined, undefined, {...options, hasReplications}).filter(
+                (page) => page.badge,
+            );
+
+        const access = {id: 'access', title: 'Permissions', badge: tabBadges.access};
+        expect(getBadgedPages(false)).toEqual([access]);
+        expect(getBadgedPages(true)).toEqual([
+            access,
+            {id: 'replications', title: 'Replications', badge: tabBadges.replications},
+        ]);
+    });
+
     test('customizes the access title and badge while preserving the default tab', () => {
         const getAccessPage = (accessTitle?: string, accessBadge?: Page['badge']) =>
             getPagesByType(EPathType.EPathTypeTable, undefined, {

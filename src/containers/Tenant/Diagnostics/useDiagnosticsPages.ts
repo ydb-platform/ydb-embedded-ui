@@ -9,7 +9,6 @@ import {
     useTopicDataAvailable,
 } from '../../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
-import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
@@ -63,7 +62,7 @@ export function useDiagnosticsPages({
     const userPermissions = useUserPermissions();
 
     return React.useMemo(() => {
-        const pages = getPagesByType(type, subType, {
+        return getPagesByType(type, subType, {
             hasTopicData,
             isDatabase,
             hasStorageUsage,
@@ -77,15 +76,8 @@ export function useDiagnosticsPages({
             databaseType,
             databasePagesDisplay,
             accessTitle,
-            accessBadge,
+            tabBadges: {access: accessBadge, replications: replicationsTab?.badge},
         });
-        const badge = replicationsTab?.badge;
-        if (!badge) {
-            return pages;
-        }
-        return pages.map((page) =>
-            page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications ? {...page, badge} : page,
-        );
     }, [
         type,
         subType,
