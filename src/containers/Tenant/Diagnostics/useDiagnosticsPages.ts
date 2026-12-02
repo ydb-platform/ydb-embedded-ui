@@ -10,6 +10,7 @@ import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
 import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
+import {useTypedSelector} from '../../../utils/hooks/useTypedSelector';
 import {useIsViewerUser, useUserPermissions} from '../../../utils/hooks/useWhoami';
 import {canShowTenantMonitoringTab} from '../../../utils/monitoringVisibility';
 import {isDatabaseEntityType} from '../utils/schema';
@@ -26,7 +27,6 @@ export interface UseDiagnosticsPagesParams {
     databasePagesDisplay?: DatabasePagesDisplay;
     accessTitle?: string;
     accessBadge?: Page['badge'];
-    replicationsTab?: Pick<Page, 'badge'>;
 }
 
 export function useDiagnosticsPages({
@@ -38,11 +38,20 @@ export function useDiagnosticsPages({
     databasePagesDisplay,
     accessTitle,
     accessBadge,
-    replicationsTab,
 }: UseDiagnosticsPagesParams): Page[] {
     const isDatabase = isDatabaseEntityType(type) || path === databaseFullPath;
-
-    const {controlPlane, databaseType, metaErrors} = useTenantBaseInfo(isDatabase ? database : '');
+    const {controlPlane, databaseType, databaseData, metaErrors, isError} = useTenantBaseInfo(
+        isDatabase ? database : '',
+    );
+    const hasReplicationsRenderer =
+        isDatabase && typeof uiFactory.renderReplications === 'function';
+    const replicationsTab = useTypedSelector((state) =>
+        hasReplicationsRenderer
+            ? uiFactory.selectReplicationsTab?.(state, database, isError ? undefined : databaseData)
+            : undefined,
+    );
+    const hasReplications =
+        hasReplicationsRenderer && (!uiFactory.selectReplicationsTab || Boolean(replicationsTab));
     const controlPlaneError = metaErrors?.control_plane;
     const {monitoring: clusterMonitoring} = useClusterBaseInfo();
 
@@ -62,7 +71,8 @@ export function useDiagnosticsPages({
             hasBackups:
                 typeof uiFactory.renderBackups === 'function' &&
                 Boolean(controlPlane || controlPlaneError),
-            replicationsTab: isDatabase ? replicationsTab : undefined,
+            hasReplications,
+            replicationsBadge: replicationsTab?.badge,
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
             hasMonitoring: canShowTenantMonitoringTab(controlPlane, clusterMonitoring),
@@ -86,7 +96,8 @@ export function useDiagnosticsPages({
         databasePagesDisplay,
         accessTitle,
         accessBadge,
-        replicationsTab,
+        hasReplications,
+        replicationsTab?.badge,
         userPermissions,
     ]);
 }

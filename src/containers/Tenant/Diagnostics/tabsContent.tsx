@@ -2,7 +2,6 @@ import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/consta
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
 import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
-import type {RenderDatabaseTab} from '../../../uiFactory/types';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 import {Configs} from '../../Configs/Configs';
 import {Heatmap} from '../../Heatmap/Heatmap';
@@ -36,7 +35,6 @@ interface DiagnosticsTabContentOptions {
     path: string;
     databaseFullPath: string;
     additionalTenantProps?: AdditionalTenantsProps;
-    renderReplications?: RenderDatabaseTab;
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }
 
@@ -187,11 +185,8 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
             database,
             scrollContainerRef,
         }),
-    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: ({
-        database,
-        scrollContainerRef,
-        renderReplications,
-    }) => renderReplications?.({database, scrollContainerRef}),
+    [TENANT_DIAGNOSTICS_TABS_IDS.replications]: ({database, scrollContainerRef}) =>
+        uiFactory.renderReplications?.({database, scrollContainerRef}),
     [TENANT_DIAGNOSTICS_TABS_IDS.computationGraph]: ({database, path}) => (
         <StreamingQueryGraph database={database} path={path} />
     ),

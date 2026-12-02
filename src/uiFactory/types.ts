@@ -13,6 +13,7 @@ import type {
     HealthcheckAssistantActionProps,
     HealthcheckAssistantTarget,
 } from '../containers/Tenant/Healthcheck/types';
+import type {RootState} from '../store';
 import type {ClusterInfo} from '../store/reducers/cluster/cluster';
 import type {PreparedStorageNode} from '../store/reducers/storage/types';
 import type {PreparedTenant} from '../store/reducers/tenants/types';
@@ -109,8 +110,13 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getClusterLinks?: GetClusterLinks;
 
     renderBackups?: RenderDatabaseTab;
-    /** The host supplies a renderer for the current database, or undefined to omit the tab. */
-    replicationsTab?: React.Context<ReplicationsTab | undefined>;
+    renderReplications?: RenderDatabaseTab;
+    /** When supplied, returning undefined hides the tab for this database. */
+    selectReplicationsTab?: (
+        state: RootState,
+        database: string,
+        tenant?: PreparedTenant,
+    ) => Pick<Page, 'badge'> | undefined;
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
@@ -266,11 +272,6 @@ export type RenderDatabaseTab = (props: {
 }) => React.ReactNode;
 
 export type RenderBackups = RenderDatabaseTab;
-
-export interface ReplicationsTab {
-    render: RenderDatabaseTab;
-    badge?: Page['badge'];
-}
 
 export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;

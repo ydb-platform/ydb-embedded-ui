@@ -38,7 +38,8 @@ interface GetPagesOptions {
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
-    replicationsTab?: Pick<Page, 'badge'>;
+    hasReplications?: boolean;
+    replicationsBadge?: Page['badge'];
     hasConfigs?: boolean;
     hasAccess?: boolean;
     hasMonitoring?: boolean;
@@ -343,7 +344,7 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     if (!options.hasBackups) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.backups);
     }
-    if (!options.replicationsTab) {
+    if (!options.hasReplications) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.replications);
     }
     if (!options.hasConfigs) {
@@ -369,11 +370,8 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
                     badge: accessBadge ?? page.badge,
                 };
             }
-            if (
-                page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications &&
-                options.replicationsTab?.badge
-            ) {
-                return {...page, badge: options.replicationsTab.badge};
+            if (page.id === TENANT_DIAGNOSTICS_TABS_IDS.replications && options.replicationsBadge) {
+                return {...page, badge: options.replicationsBadge};
             }
             return page;
         });

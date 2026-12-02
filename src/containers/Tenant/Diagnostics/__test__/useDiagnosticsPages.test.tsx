@@ -1,4 +1,6 @@
+import {configureStore} from '@reduxjs/toolkit';
 import {renderHook} from '@testing-library/react';
+import {Provider} from 'react-redux';
 
 import {
     useCapabilitiesLoaded,
@@ -48,9 +50,23 @@ jest.mock('../../../../utils/monitoringVisibility', () => ({
 
 describe('useDiagnosticsPages', () => {
     const originalRenderBackups = uiFactory.renderBackups;
+    const originalRenderReplications = uiFactory.renderReplications;
+    const originalSelectReplicationsTab = uiFactory.selectReplicationsTab;
+    const store = configureStore({reducer: () => ({})});
+    const wrapper = ({children}: React.PropsWithChildren) => (
+        <Provider store={store}>{children}</Provider>
+    );
+
+    function renderDiagnosticsHook<T>(callback: () => T) {
+        return renderHook(callback, {wrapper});
+    }
 
     afterEach(() => {
-        configureUIFactory({renderBackups: originalRenderBackups});
+        configureUIFactory({
+            renderBackups: originalRenderBackups,
+            renderReplications: originalRenderReplications,
+            selectReplicationsTab: originalSelectReplicationsTab,
+        });
     });
 
     beforeEach(() => {
@@ -76,7 +92,7 @@ describe('useDiagnosticsPages', () => {
         (databaseType) => {
             configureUIFactory({renderBackups: () => null});
             (useTenantBaseInfo as jest.Mock).mockReturnValue({databaseType});
-            const {result, rerender} = renderHook(() =>
+            const {result, rerender} = renderDiagnosticsHook(() =>
                 useDiagnosticsPages({
                     path: '/local',
                     database: '/local',
@@ -113,7 +129,7 @@ describe('useDiagnosticsPages', () => {
         (useTenantBaseInfo as jest.Mock).mockReturnValue({
             metaErrors: {control_plane: 'Control plane unavailable'},
         });
-        const {result} = renderHook(() =>
+        const {result} = renderDiagnosticsHook(() =>
             useDiagnosticsPages({
                 path: '/local',
                 database: '/local',
@@ -131,7 +147,7 @@ describe('useDiagnosticsPages', () => {
         (useCapabilitiesLoaded as jest.Mock).mockReturnValue(false);
         (useStorageStatsAvailable as jest.Mock).mockReturnValue(false);
 
-        const {result} = renderHook(() =>
+        const {result} = renderDiagnosticsHook(() =>
             useDiagnosticsPages({
                 path: '/local/table',
                 database: '/local',
@@ -148,7 +164,7 @@ describe('useDiagnosticsPages', () => {
     test('hides storage usage tab when new storage view experiment is disabled', () => {
         (useNewStorageViewEnabled as jest.Mock).mockReturnValue(false);
 
-        const {result} = renderHook(() =>
+        const {result} = renderDiagnosticsHook(() =>
             useDiagnosticsPages({
                 path: '/local/table',
                 database: '/local',
@@ -160,5 +176,30 @@ describe('useDiagnosticsPages', () => {
         expect(result.current.map((page) => page.id)).not.toContain(
             TENANT_DIAGNOSTICS_TABS_IDS.storageUsage,
         );
+    });
+
+    test('uses the renderer by default and respects the host decision for each database', () => {
+        configureUIFactory({renderReplications: () => null});
+        const {result, rerender} = renderHook(
+            (database: string) =>
+                useDiagnosticsPages({database, path: database, databaseFullPath: database}),
+            {initialProps: '/one', wrapper},
+        );
+        const replications = () =>
+            result.current.find((tab) => tab.id === TENANT_DIAGNOSTICS_TABS_IDS.replications);
+        expect(replications()).toBeDefined();
+
+        const tab = {badge: {text: 'New'}};
+        configureUIFactory({
+            selectReplicationsTab: (_state, database) => (database === '/two' ? tab : undefined),
+        });
+        rerender('/one');
+        expect(replications()).toBeUndefined();
+        rerender('/two');
+        expect(replications()?.badge).toEqual(tab.badge);
+
+        configureUIFactory({renderReplications: undefined});
+        rerender('/two');
+        expect(replications()).toBeUndefined();
     });
 });

@@ -22,9 +22,11 @@ describe('DiagnosticsPages', () => {
                 getPagesByType(undefined, undefined, options).find((page) => page.id === id),
             ).toBeUndefined();
             expect(
-                getPagesByType(undefined, undefined, {...options, replicationsTab: {badge}}).find(
-                    (page) => page.id === id,
-                ),
+                getPagesByType(undefined, undefined, {
+                    ...options,
+                    hasReplications: true,
+                    replicationsBadge: badge,
+                }).find((page) => page.id === id),
             ).toEqual({id, title: 'Replications', badge});
         },
     );
