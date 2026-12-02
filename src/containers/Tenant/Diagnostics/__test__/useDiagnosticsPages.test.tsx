@@ -50,8 +50,7 @@ jest.mock('../../../../utils/monitoringVisibility', () => ({
 
 describe('useDiagnosticsPages', () => {
     const originalRenderBackups = uiFactory.renderBackups;
-    const originalRenderReplications = uiFactory.renderReplications;
-    const originalSelectReplicationsTab = uiFactory.selectReplicationsTab;
+    const originalReplications = uiFactory.replications;
     const store = configureStore({reducer: () => ({})});
     const wrapper = ({children}: React.PropsWithChildren) => (
         <Provider store={store}>{children}</Provider>
@@ -64,8 +63,7 @@ describe('useDiagnosticsPages', () => {
     afterEach(() => {
         configureUIFactory({
             renderBackups: originalRenderBackups,
-            renderReplications: originalRenderReplications,
-            selectReplicationsTab: originalSelectReplicationsTab,
+            replications: originalReplications,
         });
     });
 
@@ -178,8 +176,18 @@ describe('useDiagnosticsPages', () => {
         );
     });
 
-    test('uses the renderer by default and respects the host decision for each database', () => {
-        configureUIFactory({renderReplications: () => null});
+    test('shows Replications only for databases selected by the host', () => {
+        const badge = {text: 'New'};
+        const tabs = new Map([
+            ['/one', {}],
+            ['/two', {badge}],
+        ]);
+        configureUIFactory({
+            replications: {
+                render: () => null,
+                selectTab: (_state, database) => tabs.get(database),
+            },
+        });
         const {result, rerender} = renderHook(
             (database: string) =>
                 useDiagnosticsPages({database, path: database, databaseFullPath: database}),
@@ -188,17 +196,14 @@ describe('useDiagnosticsPages', () => {
         const replications = () =>
             result.current.find((tab) => tab.id === TENANT_DIAGNOSTICS_TABS_IDS.replications);
         expect(replications()).toBeDefined();
+        expect(replications()?.badge).toBeUndefined();
 
-        const tab = {badge: {text: 'New'}};
-        configureUIFactory({
-            selectReplicationsTab: (_state, database) => (database === '/two' ? tab : undefined),
-        });
-        rerender('/one');
+        rerender('/hidden');
         expect(replications()).toBeUndefined();
         rerender('/two');
-        expect(replications()?.badge).toEqual(tab.badge);
+        expect(replications()?.badge).toEqual(badge);
 
-        configureUIFactory({renderReplications: undefined});
+        configureUIFactory({replications: undefined});
         rerender('/two');
         expect(replications()).toBeUndefined();
     });

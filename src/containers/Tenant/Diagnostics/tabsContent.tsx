@@ -186,7 +186,7 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
             scrollContainerRef,
         }),
     [TENANT_DIAGNOSTICS_TABS_IDS.replications]: ({database, scrollContainerRef}) =>
-        uiFactory.renderReplications?.({database, scrollContainerRef}),
+        uiFactory.replications?.render({database, scrollContainerRef}),
     [TENANT_DIAGNOSTICS_TABS_IDS.computationGraph]: ({database, path}) => (
         <StreamingQueryGraph database={database} path={path} />
     ),

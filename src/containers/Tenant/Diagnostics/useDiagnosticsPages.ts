@@ -1,5 +1,7 @@
 import React from 'react';
 
+import {shallowEqual} from 'react-redux';
+
 import {
     useConfigAvailable,
     useNewStorageViewEnabled,
@@ -43,15 +45,11 @@ export function useDiagnosticsPages({
     const {controlPlane, databaseType, databaseData, metaErrors, isError} = useTenantBaseInfo(
         isDatabase ? database : '',
     );
-    const hasReplicationsRenderer =
-        isDatabase && typeof uiFactory.renderReplications === 'function';
-    const replicationsTab = useTypedSelector((state) =>
-        hasReplicationsRenderer
-            ? uiFactory.selectReplicationsTab?.(state, database, isError ? undefined : databaseData)
-            : undefined,
+    const replications = isDatabase ? uiFactory.replications : undefined;
+    const replicationsTab = useTypedSelector(
+        (state) => replications?.selectTab(state, database, isError ? undefined : databaseData),
+        shallowEqual,
     );
-    const hasReplications =
-        hasReplicationsRenderer && (!uiFactory.selectReplicationsTab || Boolean(replicationsTab));
     const controlPlaneError = metaErrors?.control_plane;
     const {monitoring: clusterMonitoring} = useClusterBaseInfo();
 
@@ -71,7 +69,7 @@ export function useDiagnosticsPages({
             hasBackups:
                 typeof uiFactory.renderBackups === 'function' &&
                 Boolean(controlPlane || controlPlaneError),
-            hasReplications,
+            hasReplications: Boolean(replicationsTab),
             replicationsBadge: replicationsTab?.badge,
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
@@ -96,8 +94,7 @@ export function useDiagnosticsPages({
         databasePagesDisplay,
         accessTitle,
         accessBadge,
-        hasReplications,
-        replicationsTab?.badge,
+        replicationsTab,
         userPermissions,
     ]);
 }

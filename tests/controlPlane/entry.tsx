@@ -17,8 +17,11 @@ configureUIFactory({
         ? window.resolveTestCloudNames
         : undefined,
     emMetaAvailable: true,
-    renderReplications: databasesFixture.has('replicationsFixture')
-        ? ({database}) => `Replications for ${database}`
+    replications: databasesFixture.has('replicationsFixture')
+        ? {
+              render: ({database}) => `Replications for ${database}`,
+              selectTab: () => ({}),
+          }
         : undefined,
     resolveUser: databasesFixture.has('resolveUsers')
         ? ({userId}) => <Link href={`/accounts/${userId}`}>user@example.test</Link>

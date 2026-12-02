@@ -110,13 +110,15 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getClusterLinks?: GetClusterLinks;
 
     renderBackups?: RenderDatabaseTab;
-    renderReplications?: RenderDatabaseTab;
-    /** When supplied, returning undefined hides the tab for this database. */
-    selectReplicationsTab?: (
-        state: RootState,
-        database: string,
-        tenant?: PreparedTenant,
-    ) => Pick<Page, 'badge'> | undefined;
+    replications?: {
+        render: RenderDatabaseTab;
+        /** Return undefined to omit the tab for this database. */
+        selectTab: (
+            state: RootState,
+            database: string,
+            tenant?: PreparedTenant,
+        ) => Pick<Page, 'badge'> | undefined;
+    };
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
