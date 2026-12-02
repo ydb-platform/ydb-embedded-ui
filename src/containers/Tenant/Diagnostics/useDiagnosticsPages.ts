@@ -47,7 +47,7 @@ export function useDiagnosticsPages({
     );
     const replications = isDatabase ? uiFactory.replications : undefined;
     const replicationsTab = useTypedSelector(
-        (state) => replications?.selectTab(state, database, isError ? undefined : databaseData),
+        (state) => replications?.getTabConfig(state, database, isError ? undefined : databaseData),
         shallowEqual,
     );
     const controlPlaneError = metaErrors?.control_plane;

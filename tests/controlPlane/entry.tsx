@@ -19,8 +19,8 @@ configureUIFactory({
     emMetaAvailable: true,
     replications: databasesFixture.has('replicationsFixture')
         ? {
-              render: ({database}) => `Replications for ${database}`,
-              selectTab: () => ({}),
+              renderTabContent: ({database}) => `Replications for ${database}`,
+              getTabConfig: () => ({}),
           }
         : undefined,
     resolveUser: databasesFixture.has('resolveUsers')

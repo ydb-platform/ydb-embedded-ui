@@ -111,9 +111,9 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
 
     renderBackups?: RenderDatabaseTab;
     replications?: {
-        render: RenderDatabaseTab;
+        renderTabContent: RenderDatabaseTab;
         /** Return undefined to omit the tab for this database. */
-        selectTab: (
+        getTabConfig: (
             state: RootState,
             database: string,
             tenant?: PreparedTenant,

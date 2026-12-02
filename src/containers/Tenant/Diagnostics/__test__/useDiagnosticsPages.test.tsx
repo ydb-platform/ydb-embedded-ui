@@ -184,8 +184,8 @@ describe('useDiagnosticsPages', () => {
         ]);
         configureUIFactory({
             replications: {
-                render: () => null,
-                selectTab: (_state, database) => tabs.get(database),
+                renderTabContent: () => null,
+                getTabConfig: (_state, database) => tabs.get(database),
             },
         });
         const {result, rerender} = renderHook(
