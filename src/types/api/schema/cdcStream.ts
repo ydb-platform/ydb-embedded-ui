@@ -8,6 +8,15 @@ export interface TCdcStreamDescription {
     State?: ECdcStreamState;
     /** uint64 */
     SchemaVersion?: string;
+    /** Valid only in the ECdcStreamStateScan state */
+    ScanProgress?: TCdcStreamScanProgress;
+}
+
+export interface TCdcStreamScanProgress {
+    /** uint32 */
+    ShardsTotal?: number;
+    /** uint32 */
+    ShardsCompleted?: number;
 }
 
 enum ECdcStreamMode {
@@ -25,8 +34,9 @@ enum ECdcStreamFormat {
     ECdcStreamFormatJson = 'ECdcStreamFormatJson',
 }
 
-enum ECdcStreamState {
+export enum ECdcStreamState {
     ECdcStreamStateInvalid = 'ECdcStreamStateInvalid',
     ECdcStreamStateReady = 'ECdcStreamStateReady',
     ECdcStreamStateDisabled = 'ECdcStreamStateDisabled',
+    ECdcStreamStateScan = 'ECdcStreamStateScan',
 }

@@ -1,0 +1,20 @@
+.ydb-diagnostics-changefeed-info {
+    &__state-help {
+        color: inherit;
+    }
+
+    &__state-description {
+        max-width: 360px;
+    }
+
+    &__scan-progress {
+        white-space: nowrap;
+    }
+
+    &__scan-progress-bar {
+        flex: 0 0 auto;
+
+        width: 120px;
+        margin: 0;
+    }
+}
