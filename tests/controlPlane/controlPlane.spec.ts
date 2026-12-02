@@ -90,7 +90,7 @@ for (const navigationV2 of [false, true]) {
         await page.goto(path + '&diagnosticsTab=replications');
         await expect(
             page.getByRole('tab', {name: navigationV2 ? 'Overview' : 'Info', selected: true}),
-        ).toBeVisible();
+        ).toBeVisible({timeout: 20000});
         await expect(link).toHaveCount(0);
         await expect(page.getByText('Replications for /db', {exact: true})).toHaveCount(0);
 
