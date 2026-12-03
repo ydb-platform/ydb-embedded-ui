@@ -1,22 +1,5 @@
-import React from 'react';
-
-import {StringParam, useQueryParams} from 'use-query-params';
+import {useHomePageSearch} from '../HomePage/useHomePageSearch';
 
 export function useClustersQueryParams() {
-    const [{search}, setQueryParams] = useQueryParams({
-        search: StringParam,
-    });
-
-    const handleSearchChange = React.useCallback(
-        (value: string) => {
-            setQueryParams({search: value || undefined}, 'replaceIn');
-        },
-        [setQueryParams],
-    );
-
-    return {
-        search: search || '',
-
-        handleSearchChange,
-    };
+    return useHomePageSearch('clusters');
 }

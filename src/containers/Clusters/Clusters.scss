@@ -89,6 +89,10 @@
     &__balancer-copy-icon {
         color: var(--g-color-text-secondary);
     }
+    &__search {
+        @include mixins.search();
+    }
+
     &__search-icon {
         margin: 0 var(--g-spacing-1);
 
