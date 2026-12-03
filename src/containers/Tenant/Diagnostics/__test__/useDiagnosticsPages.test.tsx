@@ -99,10 +99,13 @@ describe('useDiagnosticsPages', () => {
     });
 
     test('a cold start keeps only the tabs served by the control plane', () => {
-        configureUIFactory({renderBackups: () => null});
+        configureUIFactory({
+            renderBackups: () => null,
+            replications: {renderTabContent: () => null, getTabConfig: () => ({})},
+        });
         (useDatabaseRuntimeState as jest.Mock).mockReturnValue({coldStart: true});
         const getPages = () =>
-            renderHook(() =>
+            renderDiagnosticsHook(() =>
                 useDiagnosticsPages({
                     path: '/local',
                     database: '/local',
@@ -115,6 +118,7 @@ describe('useDiagnosticsPages', () => {
             TENANT_DIAGNOSTICS_TABS_IDS.database,
             TENANT_DIAGNOSTICS_TABS_IDS.monitoring,
             TENANT_DIAGNOSTICS_TABS_IDS.backups,
+            TENANT_DIAGNOSTICS_TABS_IDS.replications,
         ]);
 
         (useControlPlaneOperationsAvailable as jest.Mock).mockReturnValue(true);

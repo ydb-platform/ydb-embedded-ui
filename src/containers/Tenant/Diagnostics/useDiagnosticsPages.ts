@@ -9,6 +9,7 @@ import {
     useTopicDataAvailable,
 } from '../../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
+import {isRuntimeTenant} from '../../../store/reducers/tenant/availability';
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
@@ -32,6 +33,7 @@ const CONTROL_PLANE_TABS = new Set<TenantDiagnosticsTab>([
     TENANT_DIAGNOSTICS_TABS_IDS.monitoring,
     TENANT_DIAGNOSTICS_TABS_IDS.operations,
     TENANT_DIAGNOSTICS_TABS_IDS.backups,
+    TENANT_DIAGNOSTICS_TABS_IDS.replications,
 ]);
 
 export interface UseDiagnosticsPagesParams {
@@ -61,7 +63,13 @@ export function useDiagnosticsPages({
     );
     const replications = isDatabase ? uiFactory.replications : undefined;
     const replicationsTab = useTypedSelector(
-        (state) => replications?.getTabConfig(state, database, isError ? undefined : databaseData),
+        (state) =>
+            replications?.getTabConfig(
+                state,
+                database,
+                // A control plane only record has no prepared runtime data
+                !isError && isRuntimeTenant(databaseData) ? databaseData : undefined,
+            ),
         shallowEqual,
     );
     const controlPlaneError = metaErrors?.control_plane;
@@ -83,7 +91,7 @@ export function useDiagnosticsPages({
             hasTopicData,
             isDatabase,
             hasStorageUsage,
-hasBackups: canShowTenantBackupsTab(controlPlane, controlPlaneError),
+            hasBackups: canShowTenantBackupsTab(controlPlane, controlPlaneError),
             hasReplications: Boolean(replicationsTab),
             hasConfigs: isViewerUser && hasConfigs,
             hasAccess: uiFactory.hasAccess({userPermissions}),
