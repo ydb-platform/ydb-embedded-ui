@@ -3,7 +3,6 @@ import React from 'react';
 import {Pencil, PlugConnection, TrashBin} from '@gravity-ui/icons';
 import {ClipboardButton, Flex, Link, Text} from '@gravity-ui/uikit';
 
-import {getTenantPath} from '../../routes';
 import {useEmMetaAvailable} from '../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../store/reducers/cluster/cluster';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
@@ -23,7 +22,7 @@ import {EntityStatus} from '../EntityStatusNew/EntityStatus';
 import {InternalLink} from '../InternalLink/InternalLink';
 
 import i18n from './i18n';
-import {getTenantBackend} from './utils';
+import {getTenantLink} from './utils';
 
 import './TenantNameWrapper.scss';
 
@@ -49,9 +48,6 @@ export function TenantNameWrapper({
 
     const {settings} = useClusterBaseInfo();
 
-    const backend = getTenantBackend(tenant, additionalTenantsProps);
-    const isExternalLink = externalLink || Boolean(backend);
-
     const legacyLinks = React.useMemo(
         () => getDatabaseLinks(additionalTenantsProps, tenant?.Name, tenant?.Type),
         [additionalTenantsProps, tenant?.Name, tenant?.Type],
@@ -73,14 +69,12 @@ export function TenantNameWrapper({
 
     const useDatabaseId = uiFactory.useDatabaseId && settings?.use_meta_proxy !== false;
 
-    const dbUrl = getTenantPath(
-        {
-            clusterName: tenant.Cluster,
-            database: useDatabaseId ? tenant.Id : tenant.Name,
-            backend,
-        },
-        {withBasename: isExternalLink},
-    );
+    const {getHref, isExternalLink} = getTenantLink(tenant, {
+        additionalTenantsProps,
+        externalLink,
+        useDatabaseId,
+    });
+    const dbUrl = getHref();
     const dbName = tenant.controlPlaneName;
     const dbPath = tenant.Name ?? i18n('context_unknown');
     const dbStatus = tenant.Overall;

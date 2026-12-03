@@ -1,6 +1,7 @@
 import React from 'react';
 
 import type {FetchData} from '../../../components/PaginatedTable';
+import {useStorageGroupsHandlerHasBridgeSyncDetails} from '../../../store/reducers/capabilities/hooks';
 import {requestStorageData} from '../../../store/reducers/storage/requestStorageData';
 import type {
     PreparedStorageGroup,
@@ -13,7 +14,12 @@ import {GROUPS_COLUMNS_TO_DATA_FIELDS, getStorageGroupsColumnSortField} from './
 
 type GetStorageGroups = FetchData<PreparedStorageGroup, PreparedStorageGroupFilters>;
 
-export function useGroupsGetter(shouldUseGroupsHandler: boolean) {
+export function useGroupsGetter(
+    shouldUseGroupsHandler: boolean,
+    bridgeModeSortingAvailable: boolean,
+) {
+    const bridgeSyncDetailsAvailable = useStorageGroupsHandlerHasBridgeSyncDetails();
+
     const fetchData: GetStorageGroups = React.useCallback(
         async (params) => {
             const {limit, offset, sortParams, filters, columnsIds} = params;
@@ -29,9 +35,11 @@ export function useGroupsGetter(shouldUseGroupsHandler: boolean) {
                 filterGroupBy,
             } = filters ?? {};
 
-            const sortField = getStorageGroupsColumnSortField(columnId);
+            const sortField = getStorageGroupsColumnSortField(columnId, bridgeModeSortingAvailable);
             const sortOptions =
-                sortField === 'PileName' || sortField === 'BridgeSyncStatus'
+                sortField === 'PileName' ||
+                sortField === 'BridgeSyncStatus' ||
+                sortField === 'BridgeMode'
                     ? {groupsSort: prepareSortValue(sortField, sortOrder)}
                     : {sort: sortField ? prepareSortValue(sortField, sortOrder) : undefined};
             const dataFieldsRequired = getRequiredDataFields(
@@ -51,7 +59,9 @@ export function useGroupsGetter(shouldUseGroupsHandler: boolean) {
                 pDiskId,
                 filter_group: filterGroup,
                 filter_group_by: filterGroupBy,
-                fieldsRequired: dataFieldsRequired,
+                fieldsRequired: bridgeSyncDetailsAvailable
+                    ? dataFieldsRequired
+                    : dataFieldsRequired.filter((field) => field !== 'BridgeSyncSecondsLeft'),
                 shouldUseGroupsHandler,
             });
 
@@ -61,7 +71,7 @@ export function useGroupsGetter(shouldUseGroupsHandler: boolean) {
                 total: total || 0,
             };
         },
-        [shouldUseGroupsHandler],
+        [shouldUseGroupsHandler, bridgeModeSortingAvailable, bridgeSyncDetailsAvailable],
     );
 
     return fetchData;

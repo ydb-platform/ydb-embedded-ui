@@ -3,6 +3,7 @@ import React from 'react';
 import {LoaderWrapper} from '../../../components/LoaderWrapper/LoaderWrapper';
 import {
     useCapabilitiesLoaded,
+    useNodesBridgePileGroupingAvailable,
     useViewerNodesHandlerHasGrouping,
 } from '../../../store/reducers/capabilities/hooks';
 import {NodesUptimeFilterValues} from '../../../utils/nodes';
@@ -20,6 +21,10 @@ export function PaginatedStorageNodes(props: PaginatedStorageProps) {
 
     const capabilitiesLoaded = useCapabilitiesLoaded();
     const viewerNodesHandlerHasGrouping = useViewerNodesHandlerHasGrouping();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
+    const groupingAllowed =
+        viewerNodesHandlerHasGrouping &&
+        (storageNodesGroupByParam !== 'PileName' || bridgePileGroupingAvailable);
 
     // Other filters do not fit with grouping
     // Reset them if grouping available
@@ -33,7 +38,7 @@ export function PaginatedStorageNodes(props: PaginatedStorageProps) {
     }, [handleShowAllNodes, nodesUptimeFilter, viewerNodesHandlerHasGrouping, visibleEntities]);
 
     const renderContent = () => {
-        if (viewerNodesHandlerHasGrouping && storageNodesGroupByParam) {
+        if (groupingAllowed && storageNodesGroupByParam) {
             return <GroupedStorageNodesComponent {...props} />;
         }
 

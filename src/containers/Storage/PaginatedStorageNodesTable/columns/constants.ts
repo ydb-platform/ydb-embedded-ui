@@ -27,6 +27,7 @@ const STORAGE_NODES_GROUP_BY_PARAMS = [
     'Missing',
     'DiskSpaceUsage',
     'CapacityAlert',
+    'PileName',
 ] as const satisfies NodesGroupByField[];
 
 export const CAPACITY_METRICS_USER_SETTINGS_COLUMNS_IDS: NodesColumnId[] = [

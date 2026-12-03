@@ -4,6 +4,7 @@ import {
     useBlobStorageCapacityMetricsEnabled,
     useBridgeModeEnabled,
     useStorageGroupsHandlerHasBridgeMode,
+    useStorageGroupsHandlerHasBridgeModeSorting,
     useStorageGroupsHandlerHasBridgeSyncStatus,
 } from '../../../../store/reducers/capabilities/hooks';
 import {VISIBLE_ENTITIES} from '../../../../store/reducers/storage/constants';
@@ -35,6 +36,8 @@ export function useStorageGroupsSelectedColumns({
     const isUserAllowedToMakeChanges = useIsUserAllowedToMakeChanges();
     const isViewerUser = useIsViewerUser();
     const bridgeModeEnabled = useBridgeModeEnabled();
+    const handlerHasBridgeModeSorting = useStorageGroupsHandlerHasBridgeModeSorting();
+    const bridgeModeSortingAvailable = bridgeModeEnabled && handlerHasBridgeModeSorting;
     const handlerHasBridgeMode = useStorageGroupsHandlerHasBridgeMode();
     const handlerHasBridgeSyncStatus = useStorageGroupsHandlerHasBridgeSyncStatus();
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
@@ -81,10 +84,10 @@ export function useStorageGroupsSelectedColumns({
     }, [bridgeColumns, blobMetricsEnabled, isUserAllowedToMakeChanges, isViewerUser]);
 
     const columns = React.useMemo(() => {
-        const allColumns = getStorageGroupsColumns({viewContext});
+        const allColumns = getStorageGroupsColumns({viewContext, bridgeModeSortingAvailable});
 
         return allColumns.filter((column) => !skippedColumnIds.some((id) => id === column.name));
-    }, [viewContext, skippedColumnIds]);
+    }, [viewContext, skippedColumnIds, bridgeModeSortingAvailable]);
 
     const requiredColumns = React.useMemo(() => {
         const required = [...REQUIRED_STORAGE_GROUPS_COLUMNS];

@@ -18,13 +18,14 @@ type HoverPopupProps = {
     delayOpen?: number;
     delayClose?: number;
     contentClassName?: string;
-} & Pick<PopupProps, 'placement' | 'offset'>;
+} & Pick<PopupProps, 'placement' | 'offset' | 'hasArrow'>;
 
 export const HoverPopup = ({
     children,
     renderPopupContent,
     showPopup,
     offset,
+    hasArrow = true,
     anchorRef,
     onShowPopup,
     onHidePopup,
@@ -143,7 +144,7 @@ export const HoverPopup = ({
                     }}
                     placement={placement}
                     returnFocus={false}
-                    hasArrow
+                    hasArrow={hasArrow}
                     open={open}
                     // bigger offset for easier switching to neighbour nodes
                     // matches the default offset for popup with arrow out of a sense of beauty
