@@ -1,3 +1,4 @@
+import {getTenantPath} from '../../../store/reducers/tenant/availability';
 import type {TTenant} from '../../../types/api/tenant';
 
 function displayValue(value?: string | null) {
@@ -10,7 +11,7 @@ export function prepareControlPlaneInfo(tenant: TTenant) {
     return {
         name: displayValue(cp.name),
         // The display name is not a path, even when it is the only name of the database
-        path: displayValue(tenant.Name || cp.labels?.database_path),
+        path: displayValue(getTenantPath(tenant)),
         type: displayValue(tenant.Type || cp.type),
         status: displayValue(cp.status),
     };

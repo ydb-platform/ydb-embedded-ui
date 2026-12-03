@@ -21,13 +21,17 @@ export function isRuntimeTenant(tenant?: TenantInfoData): tenant is RuntimeTenan
     return tenant?.availability === 'runtime';
 }
 
+/** Canonical database path. A response without runtime data may have it in the labels only. */
+export function getTenantPath(tenant?: TTenant) {
+    return tenant?.Name || tenant?.ControlPlane?.labels?.database_path || undefined;
+}
+
 /**
- * Database name to show. A response without runtime data may lack `Name`,
- * the control plane then names the database itself.
+ * Database name to show. Without a path the control plane display name is used,
+ * which is a title and never a path or an identity.
  */
 export function getTenantName(tenant?: TTenant) {
-    const controlPlane = tenant?.ControlPlane;
-    return tenant?.Name || controlPlane?.labels?.database_path || controlPlane?.name || undefined;
+    return getTenantPath(tenant) || tenant?.ControlPlane?.name || undefined;
 }
 
 /**

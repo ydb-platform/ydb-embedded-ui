@@ -28,13 +28,14 @@ export function DatabaseDataWrapper({children}: {children: React.ReactNode}) {
 
 function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
     useMetaCapabilitiesQuery();
-    const {availability, retry, scope, runtimeUnavailable, coldStart, databaseName} =
+    const {availability, retry, scope, runtimeUnavailable, coldStart, databasePath} =
         useDatabaseRuntimeState();
     const runtimeResponded = availability.status === 'runtime' && Boolean(availability.tenant);
     useTrackRuntimeSeen(availability.status, runtimeResponded, scope);
     const database = useDatabaseFromQuery() ?? '';
-    // The link may have the database id instead of the path, see the same rule in `Tenant`
-    const databaseAccessPath = databaseName || (database.startsWith('/') ? database : '');
+    // The link may have the database id instead of the path. An unknown path stays empty:
+    // the control plane display name is not a path.
+    const databaseAccessPath = databasePath || (database.startsWith('/') ? database : '');
 
     if (availability.status === 'loading') {
         return (

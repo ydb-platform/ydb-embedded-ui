@@ -3,6 +3,7 @@ import {prepareTenants} from '../../tenants/utils';
 import {
     getDatabaseAvailability,
     getTenantName,
+    getTenantPath,
     isTenantRequestReady,
     matchesDatabase,
 } from '../availability';
@@ -28,6 +29,15 @@ test('the database name falls back to the control plane path, then to its name',
     expect(getTenantName({ControlPlane: {id: 'id', name: 'root/db'}})).toBe('root/db');
     expect(getTenantName({ControlPlane: {id: 'id'}})).toBeUndefined();
     expect(getTenantName(undefined)).toBeUndefined();
+});
+
+test('the database path is never the control plane display name', () => {
+    const labels = {database_path: '/Root/db'};
+    expect(getTenantPath({Name: '/db', ControlPlane: {name: 'Production West', labels}})).toBe(
+        '/db',
+    );
+    expect(getTenantPath({ControlPlane: {name: 'Production West', labels}})).toBe('/Root/db');
+    expect(getTenantPath({ControlPlane: {id: 'id', name: 'Production West'}})).toBeUndefined();
 });
 
 describe('matchesDatabase', () => {

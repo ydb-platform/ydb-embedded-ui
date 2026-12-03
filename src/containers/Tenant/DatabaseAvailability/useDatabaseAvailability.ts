@@ -9,6 +9,7 @@ import {useEmMetaAvailable} from '../../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
 import {
     getDatabaseAvailability,
+    getTenantPath,
     isTenantRequestReady,
 } from '../../../store/reducers/tenant/availability';
 import type {DatabaseAvailability} from '../../../store/reducers/tenant/availability';
@@ -98,8 +99,8 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
         refetchCapabilities,
     ]);
 
-    // The name from the last response stays known when a later request fails
-    return {availability, retry, databaseName: tenant.name};
+    // The path from the last response stays known when a later request fails
+    return {availability, retry, databasePath: getTenantPath(tenant.databaseData)};
 }
 
 /**
@@ -112,7 +113,7 @@ export function useDatabaseRuntimeState() {
     const database = useDatabaseFromQuery() ?? '';
     const databaseId = useDatabaseIdFromQuery(database);
     const clusterName = useClusterNameFromQuery();
-    const {availability, retry, databaseName} = useDatabaseAvailability({skip: !isDatabasePage});
+    const {availability, retry, databasePath} = useDatabaseAvailability({skip: !isDatabasePage});
     const runtimeSeenScope = useTypedSelector((state) => state.tenant.runtimeSeenScope);
 
     // The same identity as the cache key of the tenant request
@@ -121,5 +122,5 @@ export function useDatabaseRuntimeState() {
         availability.status === 'control-plane' || availability.status === 'unavailable';
     const coldStart = runtimeUnavailable && runtimeSeenScope !== scope;
 
-    return {availability, retry, scope, runtimeUnavailable, coldStart, databaseName};
+    return {availability, retry, scope, runtimeUnavailable, coldStart, databasePath};
 }
