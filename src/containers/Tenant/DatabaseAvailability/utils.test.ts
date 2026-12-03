@@ -23,3 +23,12 @@ test('missing, empty and null control plane fields are omitted', () => {
         status: undefined,
     });
 });
+
+test('the display name is never shown as the database path', () => {
+    const data = prepareControlPlaneInfo({ControlPlane: {id: 'id', name: 'Production West'}});
+    expect(data).toMatchObject({name: 'Production West', path: undefined});
+    expect(
+        prepareControlPlaneInfo({ControlPlane: {name: 'Display', labels: {database_path: '/db'}}})
+            .path,
+    ).toBe('/db');
+});

@@ -206,8 +206,44 @@ test('the database id from the link is sent to the composite API and identifies 
 
     // The id is kept while navigating inside the page
     await page.getByRole('tab', {name: 'Backups'}).click();
-    await expect(page.getByTestId('cp-extension-backups')).toBeVisible();
+    // An extension that passes the id gets the same record from the same request
+    await expect(page.getByTestId('cp-extension-backups')).toHaveText('cp-id:scope-a-display');
     expect(new URL(page.url()).searchParams.get('databaseId')).toBe('cp-id');
+    expect(countCalls(state, /\/meta\/databases/)).toBe(1);
+});
+
+test('the access drawer waits for the runtime and gets the selected object', async ({page}) => {
+    const state: MockState = {calls: []};
+    await mockApi(page, state);
+    await page.goto(
+        '/database?database=/db&clusterName=scope-a&schema=/db/table&showGrantAccess=1&accessFixture',
+    );
+    await expect(cpInfo(page)).toBeVisible();
+    await expect(page.getByTestId('access-drawer-path')).toHaveCount(0);
+
+    // The link is kept: the drawer opens for the object from it, not for the database
+    state.healthy = true;
+    await retry(page);
+    await expect(page.getByTestId('access-drawer-path')).toHaveText('/db/table');
+});
+
+test('a failed composite request does not count as a runtime response', async ({page}) => {
+    const state: MockState = {
+        calls: [],
+        compositeStatus: 500,
+        compositeMessage: 'Composite database request failed',
+    };
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&clusterName=scope-a');
+    await expect.poll(() => countCalls(state, /\/meta\/databases/)).toBeGreaterThan(0);
+    await expect(page.getByText('400 Bad Request').first()).toBeVisible();
+
+    // The first successful response has control plane data only: still a cold start
+    state.compositeStatus = undefined;
+    state.compositeMessage = undefined;
+    await page.evaluate(() => window.controlPlaneTest.refreshTenant());
+    await expect(cpInfo(page)).toBeVisible();
+    await expect(page.locator('.ydb-navigation-wrapper__button-wrapper_disabled')).toHaveCount(2);
 });
 
 test('a hidden tab from the link falls back to the overview, a control plane tab is kept', async ({
@@ -322,6 +358,17 @@ test('an access error hides control plane data and keeps the custom access error
     await expect(cpInfo(page)).toHaveCount(0);
     await expect(page.getByText('scope-a-display', {exact: true})).toHaveCount(0);
     expect(countCalls(state, RUNTIME_REQUESTS)).toBe(0);
+});
+
+test('a denied composite request keeps the access error of the package consumer', async ({
+    page,
+}) => {
+    const state: MockState = {calls: [], whoamiStatus: 200, compositeStatus: 403};
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&clusterName=scope-a&accessFixture');
+    await expect(page.getByText('Request access to the database')).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Request access', exact: true})).toBeVisible();
+    await expect(cpInfo(page)).toHaveCount(0);
 });
 
 test('control plane data of another database is not shown', async ({page}) => {

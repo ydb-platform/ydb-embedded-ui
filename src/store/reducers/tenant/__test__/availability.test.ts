@@ -126,24 +126,16 @@ describe('getDatabaseAvailability', () => {
         ).toBe('control-plane');
     });
 
-    test.each(['tenant', 'whoami', 'capabilities'])(
+    test.each(['tenantError', 'whoamiError', 'capabilitiesError'])(
         '%s authorization failure wins over retained data',
         (source) => {
             const error = {status: 403};
-            expect(
-                getDatabaseAvailability({...ready, tenantData: cp, [`${source}Error`]: error}),
-            ).toEqual({status: 'access-error', error, source});
+            expect(getDatabaseAvailability({...ready, tenantData: cp, [source]: error})).toEqual({
+                status: 'access-error',
+                error,
+            });
         },
     );
-
-    test('a denied whoami is reported before a denied tenant request', () => {
-        const availability = getDatabaseAvailability({
-            ...ready,
-            whoamiError: {status: 403},
-            tenantError: {status: 403},
-        });
-        expect(availability).toMatchObject({status: 'access-error', source: 'whoami'});
-    });
 
     test('a failed request never authorizes retained CP, but keeps retained runtime', () => {
         expect(

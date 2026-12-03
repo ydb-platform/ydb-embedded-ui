@@ -71,9 +71,10 @@ export function Tenant({additionalTenantProps}: TenantProps) {
 
     const databaseName = name ?? '';
 
-    // Without the runtime only the database itself can be shown, see `useTenantPage`
+    const path = schema ?? databaseName;
+    // Without the runtime only the database itself is shown, see `useTenantPage`. The selected
+    // object stays in the context: drawers must never get the database instead of it.
     const {coldStart} = useDatabaseRuntimeState();
-    const path = coldStart ? databaseName : (schema ?? databaseName);
 
     const dispatch = useTypedDispatch();
     React.useEffect(() => {
@@ -88,7 +89,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
     const showDatabaseDiagnostics =
         coldStart || (isV2Enabled && tenantPage === TENANT_PAGES_IDS.database);
 
-    const title = path || i18n('title_database');
+    const title = (coldStart ? databaseName : path) || i18n('title_database');
     const {appTitle} = useAppTitle();
 
     const renderContent = () => {
