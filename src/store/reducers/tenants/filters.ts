@@ -36,7 +36,7 @@ function getOwnedDatabaseIds(tenants: PreparedTenant[]) {
 }
 
 /**
- * @param allTenants all databases of the response. Ownership of `database_id` is determined by them,
+ * `allTenants` are all databases of the response. Ownership of `database_id` is determined by them,
  * so that it does not depend on the filters already applied to `tenants`.
  */
 export function filterTenantsBySearch<T extends PreparedTenant>(
