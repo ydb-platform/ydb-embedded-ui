@@ -11,8 +11,13 @@ import {getPDiskType} from './getPDiskType';
 import {getPDiskId, isFullVDiskData, makeVDiskLocationKey} from './helpers';
 import type {PreparedPDisk, PreparedVDisk} from './types';
 
+/**
+ * @param pDiskSlotSize slot size of the PDisk the VDisk is located on.
+ * Used as size limit fallback when VDisk data has no nested PDisk (e.g. in /pdisk/info response)
+ */
 export function prepareWhiteboardVDiskData(
     vDiskState: TVDiskStateInfo | TVSlotId = {},
+    pDiskSlotSize?: string | number,
 ): PreparedVDisk {
     const hasWhiteboardData =
         ('HasWhiteboardData' in vDiskState ? vDiskState.HasWhiteboardData : undefined) ??
@@ -55,7 +60,7 @@ export function prepareWhiteboardVDiskData(
     const vDiskSizeFields = prepareVDiskSizeFields({
         AvailableSize: AvailableSize,
         AllocatedSize: AllocatedSize,
-        SlotSize: PDisk?.EnforcedDynamicSlotSize,
+        SlotSize: PDisk?.EnforcedDynamicSlotSize ?? pDiskSlotSize,
     });
     const WhiteboardSize = hasWhiteboardData ? vDiskSizeFields.DisplaySize : undefined;
 

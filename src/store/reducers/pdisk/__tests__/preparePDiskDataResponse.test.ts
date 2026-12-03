@@ -339,6 +339,13 @@ describe('preparePDiskDataResponse', () => {
         expect(vDiskSlot?.Used).toEqual(20_000_000_000); // 20GB used
         // Since used (20GB) > sizeLimit (15GB), total should be set to used size
         expect(vDiskSlot?.Total).toEqual(20_000_000_000); // Total equals used when used exceeds limit
+        // Actual limit is PDisk slot size, it should be the same as on VDisk page and in VDisk popup
+        expect(vDiskSlot?.SlotData.SizeLimit).toEqual(15_000_000_000);
+        expect(vDiskSlot?.SlotData.WhiteboardSize).toEqual({
+            AllocatedSize: 20_000_000_000,
+            SizeLimit: 15_000_000_000,
+        });
+        expect(vDiskSlot?.UsagePercent).toEqual(133);
     });
 
     test('Should use NumActiveSlots when calculating empty slots', () => {

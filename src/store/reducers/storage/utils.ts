@@ -104,7 +104,7 @@ const prepareStorageNodeData = (
     const vDisks = VDisks?.map((vDisk) => {
         const pDisk = vDisk.PDiskId === undefined ? undefined : pDisksById.get(vDisk.PDiskId);
         return {
-            ...prepareWhiteboardVDiskData({...vDisk, VDiskId: vDisk.VDiskId}),
+            ...prepareWhiteboardVDiskData({...vDisk, VDiskId: vDisk.VDiskId}, pDisk?.SlotSize),
             NodeId,
             PDiskType: pDisk?.Type,
             PDiskPath: pDisk?.Path,

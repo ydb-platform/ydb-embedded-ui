@@ -63,7 +63,9 @@ export function preparePDiskDataResponse([pdiskResponse = {}, nodeResponse]: [
     }
 
     const preparedVDisks = WhiteboardVDisksData.map((disk) => ({
-        ...prepareWhiteboardVDiskData({...disk, NodeId}),
+        // VDisks in pdisk info response have no nested PDisk data,
+        // so PDisk slot size should be passed explicitly to calculate VDisk size limit
+        ...prepareWhiteboardVDiskData({...disk, NodeId}, SlotSize),
         PDiskType: preparedPDisk.Type,
         PDiskPath: preparedPDisk.Path,
     }));

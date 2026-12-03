@@ -186,7 +186,9 @@ function Slot<T extends SlotItemType>({
                                     id={item.Id}
                                     title={item.Title}
                                     used={item.Used}
-                                    total={item.Total}
+                                    // item.Total is raised to used size for slot height calculation,
+                                    // the label should show the actual limit as in VDisk popup
+                                    total={item.SlotData.SizeLimit || item.Total}
                                 />
                             }
                         />
