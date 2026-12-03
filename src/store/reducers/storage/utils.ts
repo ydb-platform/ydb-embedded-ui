@@ -10,6 +10,7 @@ import {
     setDonorRecipientReferences,
 } from '../../../utils/disks/helpers';
 import {
+    getPDiskSlotQuotaSource,
     prepareWhiteboardPDiskData,
     prepareWhiteboardVDiskData,
 } from '../../../utils/disks/prepareDisks';
@@ -103,16 +104,14 @@ const prepareStorageNodeData = (
     const pDisksById = new Map(pDisks?.map((pDisk) => [pDisk.PDiskId, pDisk]));
     const vDisks = VDisks?.map((vDisk) => {
         const pDisk = vDisk.PDiskId === undefined ? undefined : pDisksById.get(vDisk.PDiskId);
+        const pDiskSlot = getPDiskSlotQuotaSource({
+            ...pDisk,
+            EnforcedDynamicSlotSize: pDisk?.SlotSize,
+        });
         return {
             ...prepareWhiteboardVDiskData(
                 {...vDisk, VDiskId: vDisk.VDiskId},
-                {
-                    slotSize: pDisk?.SlotSize,
-                    whiteboardSlotSize: pDisk?.HasWhiteboardData ? pDisk.SlotSize : undefined,
-                    slotSizeInUnits: pDisk?.SlotSizeInUnits,
-                    expectedSlotSize: pDisk?.ExpectedSlotSize,
-                    userChunkPoolSize: pDisk?.UserChunkPoolSize,
-                },
+                {...pDiskSlot, whiteboard: pDisk?.HasWhiteboardData ? pDiskSlot : undefined},
             ),
             NodeId,
             PDiskType: pDisk?.Type,

@@ -3,6 +3,7 @@ import type {TPDiskStateInfo} from '../../../types/api/pdisk';
 import type {TVDiskStateInfo, TVSlotId} from '../../../types/api/vdisk';
 import {
     getVDiskOwnerWeight,
+    getVDiskQuotaFields,
     getVDiskSlotQuota,
     preparePDiskSizeFields,
     prepareVDiskSizeFields,
@@ -301,6 +302,21 @@ describe('getVDiskSlotQuota', () => {
             expected: 150,
         },
         {
+            name: 'uses ExpectedSlotSize as slot size when EnforcedDynamicSlotSize is missing',
+            params: {groupSizeInUnits: 2, expectedSlotSize: '100'},
+            expected: 200,
+        },
+        {
+            name: 'uses ExpectedSlotSize as slot size when EnforcedDynamicSlotSize is zero',
+            params: {slotSize: '0', groupSizeInUnits: 2, expectedSlotSize: '100'},
+            expected: 200,
+        },
+        {
+            name: 'returns zero quota for an empty UserChunkPoolSize',
+            params: {slotSize: '96', expectedSlotSize: '100', userChunkPoolSize: '0'},
+            expected: 0,
+        },
+        {
             name: 'ignores UserChunkPoolSize without ExpectedSlotSize',
             params: {
                 slotSize: '15',
@@ -494,6 +510,25 @@ describe('prepareVDiskSizeFields', () => {
             expect(data.DisplaySize).toEqual({AllocatedSize: undefined, SizeLimit: 500});
         },
     );
+
+    test('keeps zero quota as a limit and leaves usage percent unknown', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '150',
+            AvailableSize: '0',
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                expectedSlotSize: '100',
+                userChunkPoolSize: '0',
+            }),
+        });
+
+        expect(data).toMatchObject({
+            SizeLimit: 0,
+            FreeSize: 0,
+            AllocatedPercent: NaN,
+            DisplaySize: {AllocatedSize: 150, SizeLimit: 0},
+        });
+    });
 
     test('does not infer a display limit from missing available size and a zero slot size', () => {
         const data = prepareVDiskSizeFields({

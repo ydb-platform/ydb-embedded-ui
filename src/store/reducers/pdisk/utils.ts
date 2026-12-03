@@ -4,6 +4,7 @@ import {getArray, valueIsDefined} from '../../../utils';
 import {calculateVDiskSeverity} from '../../../utils/disks/calculateVDiskSeverity';
 import {getSpaceSeverity, setDonorRecipientReferences} from '../../../utils/disks/helpers';
 import {
+    getPDiskSlotQuotaSource,
     prepareWhiteboardPDiskData,
     prepareWhiteboardVDiskData,
 } from '../../../utils/disks/prepareDisks';
@@ -63,12 +64,9 @@ export function preparePDiskDataResponse([pdiskResponse = {}, nodeResponse]: [
     }
 
     const hostPDiskSlot = {
-        slotSize: SlotSize,
-        // BSC slot size should not get into VDisk WhiteboardSize
-        whiteboardSlotSize: WhiteboardPDiskData.EnforcedDynamicSlotSize,
-        slotSizeInUnits: preparedPDisk.SlotSizeInUnits,
-        expectedSlotSize: preparedPDisk.ExpectedSlotSize,
-        userChunkPoolSize: preparedPDisk.UserChunkPoolSize,
+        ...getPDiskSlotQuotaSource({...preparedPDisk, EnforcedDynamicSlotSize: SlotSize}),
+        // BSC data should not get into VDisk WhiteboardSize
+        whiteboard: getPDiskSlotQuotaSource(WhiteboardPDiskData),
     };
 
     const preparedVDisks = WhiteboardVDisksData.map((disk) => ({

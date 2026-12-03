@@ -5,7 +5,7 @@ import {calculateVDiskSeverity} from '../../../utils/disks/calculateVDiskSeverit
 import {getPDiskType} from '../../../utils/disks/getPDiskType';
 import {getPDiskId} from '../../../utils/disks/helpers';
 import {
-    getVDiskSlotQuota,
+    getVDiskQuotaFields,
     preparePDiskSizeFields,
     prepareVDiskSizeFields,
 } from '../../../utils/disks/prepareDisks';
@@ -87,7 +87,7 @@ function prepareGroupsVDiskSizes(
     const vDiskSizeFields = prepareVDiskSizeFields({
         AvailableSize: mergedVDiskData.AvailableSize,
         AllocatedSize: mergedVDiskData.AllocatedSize,
-        SlotSize: getVDiskSlotQuota({
+        ...getVDiskQuotaFields({
             ...quotaParams,
             // Group-level value is a fallback for VDisks without Whiteboard data
             groupSizeInUnits: quotaParams.groupSizeInUnits ?? groupSizeInUnits,
@@ -100,7 +100,7 @@ function prepareGroupsVDiskSizes(
             ? prepareVDiskSizeFields({
                   AvailableSize: whiteboardVDisk.AvailableSize,
                   AllocatedSize: whiteboardVDisk.AllocatedSize,
-                  SlotSize: getVDiskSlotQuota({
+                  ...getVDiskQuotaFields({
                       ...quotaParams,
                       slotSize: PDisk?.Whiteboard?.EnforcedDynamicSlotSize,
                   }),
