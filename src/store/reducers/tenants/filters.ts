@@ -17,7 +17,15 @@ export function filterTenantsBySearch(tenants: PreparedTenant[], search: string)
     const re = new RegExp(escapeRegExp(preparedSearch), 'i');
 
     return tenants.filter((item) => {
-        return re.test(item.Name || '') || re.test(item.controlPlaneName);
+        const searchableValues = [
+            item.Name,
+            item.controlPlaneName,
+            item.Id,
+            item.ControlPlane?.id,
+            item.UserAttributes?.database_id,
+        ];
+
+        return searchableValues.some((value) => value && re.test(value));
     });
 }
 export function filterTenantsByDomain(tenants: PreparedTenant[], showDomainDatabase?: boolean) {

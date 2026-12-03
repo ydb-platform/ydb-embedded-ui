@@ -2,7 +2,7 @@
   "create-database": "Create database",
   "field_databases": "Databases",
   "no-databases": "No such databases",
-  "context_search-databases": "Database name",
+  "context_search-databases": "Database name or ID",
 
   "column-name": "Database",
   "column-type": "Type",
