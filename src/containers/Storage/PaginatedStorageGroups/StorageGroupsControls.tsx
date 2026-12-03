@@ -146,13 +146,13 @@ export function StorageGroupsControls({
                     </Button>
                 ) : null}
             </Flex>
-            {dataIssuesIndicator ? (
-                <div className={b('data-issues')}>{dataIssuesIndicator}</div>
-            ) : null}
             {isExpertModePanelVisible ? (
                 <div className={b('expert-mode-panel')}>
                     <StorageGroupsExpertModePanel />
                 </div>
+            ) : null}
+            {dataIssuesIndicator ? (
+                <div className={b('data-issues')}>{dataIssuesIndicator}</div>
             ) : null}
         </div>
     );

@@ -133,13 +133,13 @@ export function StorageNodesControls({
                 ) : null}
                 <HideUnavailableNodesSwitch className={b('hide-unavailable')} />
             </Flex>
-            {dataIssuesIndicator ? (
-                <div className={b('data-issues')}>{dataIssuesIndicator}</div>
-            ) : null}
             {isExpertModePanelVisible ? (
                 <div className={b('expert-mode-panel')}>
                     <StorageNodesExpertModePanel />
                 </div>
+            ) : null}
+            {dataIssuesIndicator ? (
+                <div className={b('data-issues')}>{dataIssuesIndicator}</div>
             ) : null}
         </div>
     );
