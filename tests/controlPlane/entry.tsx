@@ -55,7 +55,10 @@ configureUIFactory({
         : undefined,
     access: databasesFixture.has('accessFixture')
         ? {
-              getErrorProps: () => ({actions: [<Button key="request">Request access</Button>]}),
+              getErrorProps: ({path}) => ({
+                  description: `Denied object: ${path}`,
+                  actions: [<Button key="request">Request access</Button>],
+              }),
               getDrawerProps: ({path}) => ({
                   drawerId: 'test-access',
                   title: 'Access',

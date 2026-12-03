@@ -378,6 +378,18 @@ test('a denied composite request keeps the access error of the package consumer'
     await expect(page.getByText('400 Bad Request')).toHaveCount(0);
 });
 
+test('a database opened by its id keeps the known path in the access error', async ({page}) => {
+    // The record of `cp-id` has the path `/other`
+    const state: MockState = {calls: [], healthy: true, unrelated: true};
+    await mockApi(page, state);
+    await page.goto('/database?database=cp-id&clusterName=scope-a&accessFixture');
+    await expect(page.locator('header').getByText('other', {exact: true})).toBeVisible();
+
+    state.compositeStatus = 403;
+    await page.evaluate(() => window.controlPlaneTest.refreshTenant());
+    await expect(page.getByText('Denied object: /other')).toBeVisible();
+});
+
 test('control plane data of another database is not shown', async ({page}) => {
     const state: MockState = {calls: [], unrelated: true};
     await mockApi(page, state);

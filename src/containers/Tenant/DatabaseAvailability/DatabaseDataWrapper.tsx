@@ -28,11 +28,13 @@ export function DatabaseDataWrapper({children}: {children: React.ReactNode}) {
 
 function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
     useMetaCapabilitiesQuery();
-    const {availability, retry, scope, runtimeUnavailable, coldStart} = useDatabaseRuntimeState();
+    const {availability, retry, scope, runtimeUnavailable, coldStart, databaseName} =
+        useDatabaseRuntimeState();
     const runtimeResponded = availability.status === 'runtime' && Boolean(availability.tenant);
     useTrackRuntimeSeen(availability.status, runtimeResponded, scope);
     const database = useDatabaseFromQuery() ?? '';
-    const databaseAccessPath = database.startsWith('/') ? database : '';
+    // The link may have the database id instead of the path, see the same rule in `Tenant`
+    const databaseAccessPath = databaseName || (database.startsWith('/') ? database : '');
 
     if (availability.status === 'loading') {
         return (

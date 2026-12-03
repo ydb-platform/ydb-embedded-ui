@@ -98,7 +98,8 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
         refetchCapabilities,
     ]);
 
-    return {availability, retry};
+    // The name from the last response stays known when a later request fails
+    return {availability, retry, databaseName: tenant.name};
 }
 
 /**
@@ -111,7 +112,7 @@ export function useDatabaseRuntimeState() {
     const database = useDatabaseFromQuery() ?? '';
     const databaseId = useDatabaseIdFromQuery(database);
     const clusterName = useClusterNameFromQuery();
-    const {availability, retry} = useDatabaseAvailability({skip: !isDatabasePage});
+    const {availability, retry, databaseName} = useDatabaseAvailability({skip: !isDatabasePage});
     const runtimeSeenScope = useTypedSelector((state) => state.tenant.runtimeSeenScope);
 
     // The same identity as the cache key of the tenant request
@@ -120,5 +121,5 @@ export function useDatabaseRuntimeState() {
         availability.status === 'control-plane' || availability.status === 'unavailable';
     const coldStart = runtimeUnavailable && runtimeSeenScope !== scope;
 
-    return {availability, retry, scope, runtimeUnavailable, coldStart};
+    return {availability, retry, scope, runtimeUnavailable, coldStart, databaseName};
 }
