@@ -1,5 +1,22 @@
 # Changelog
 
+## [22.15.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.14.1...v22.15.0) (2026-12-03)
+
+
+### Features
+
+* add a database replications tab extension ([#4662](https://github.com/ydb-platform/ydb-embedded-ui/issues/4662)) ([ffd525d](https://github.com/ydb-platform/ydb-embedded-ui/commit/ffd525dd757f10f38ba327e7a20b08ce92d15fe7))
+* **Clusters:** show meta database clusters while full list loads ([#4668](https://github.com/ydb-platform/ydb-embedded-ui/issues/4668)) ([19aef55](https://github.com/ydb-platform/ydb-embedded-ui/commit/19aef55c91d24f85bc624180fe4cdbb0ef2db877))
+* **schema:** show dictionary encoding in column schemas ([#4447](https://github.com/ydb-platform/ydb-embedded-ui/issues/4447)) ([8632e68](https://github.com/ydb-platform/ydb-embedded-ui/commit/8632e681e809304b7a6285297c5ac0f173652180))
+* **Tenants:** search databases by id ([#4686](https://github.com/ydb-platform/ydb-embedded-ui/issues/4686)) ([e855347](https://github.com/ydb-platform/ydb-embedded-ui/commit/e855347090f44ad58351b9e782720f0f991664ff))
+
+
+### Bug Fixes
+
+* **database:** resolve shared links using the Meta database list ([#4676](https://github.com/ydb-platform/ydb-embedded-ui/issues/4676)) ([a55e374](https://github.com/ydb-platform/ydb-embedded-ui/commit/a55e374077ac03e4c9e0905eedf12bd2bda13745))
+* give clusters and databases lists their own search ([#4657](https://github.com/ydb-platform/ydb-embedded-ui/issues/4657)) ([77024c0](https://github.com/ydb-platform/ydb-embedded-ui/commit/77024c0b645cfa9c278b3fe6b8ef8b797a14afa2))
+* **Tenants:** sort databases without a value as zero ([#4681](https://github.com/ydb-platform/ydb-embedded-ui/issues/4681)) ([85ce4c7](https://github.com/ydb-platform/ydb-embedded-ui/commit/85ce4c747f8b8790aa955cac95e072902c4bc3c3))
+
 ## [22.14.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.14.0...v22.14.1) (2026-12-01)
 
 
