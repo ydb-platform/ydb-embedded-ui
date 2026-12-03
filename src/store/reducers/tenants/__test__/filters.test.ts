@@ -108,6 +108,35 @@ describe('filterTenantsBySearch', () => {
         });
     });
 
+    test('determines database_id ownership by all databases, not by the filtered rows', () => {
+        const shared = makeTenant({
+            Name: '/Root/yq-shared',
+            Type: 'Shared',
+            Id: 'viewer-shared',
+            UserAttributes: {database_id: 'shared-cp-id'},
+        });
+        const serverlessA = makeTenant({
+            Name: '/Root/yq-a',
+            Type: 'Serverless',
+            Id: 'viewer-a',
+            ResourceId: 'viewer-shared',
+            UserAttributes: {database_id: 'shared-cp-id'},
+        });
+        const serverlessB = makeTenant({
+            Name: '/Root/yq-b',
+            Type: 'Serverless',
+            Id: 'viewer-b',
+            ResourceId: 'viewer-shared',
+            UserAttributes: {database_id: 'shared-cp-id'},
+        });
+        const allTenants = [shared, serverlessA, serverlessB];
+
+        // Rows are already narrowed by another filter, e.g. "With problems"
+        expect(filterTenantsBySearch([serverlessA], 'shared-cp-id', allTenants)).toEqual([]);
+        expect(filterTenantsBySearch(allTenants, 'shared-cp-id', allTenants)).toEqual([]);
+        expect(filterTenantsBySearch([serverlessA], 'viewer-a', allTenants)).toEqual([serverlessA]);
+    });
+
     test('keeps databases without searchable fields when search is empty', () => {
         const rows = [makeTenant({Name: ''}), makeTenant({Name: '/Root/named'})];
 

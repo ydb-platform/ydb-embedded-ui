@@ -35,14 +35,22 @@ function getOwnedDatabaseIds(tenants: PreparedTenant[]) {
     };
 }
 
-export function filterTenantsBySearch(tenants: PreparedTenant[], search: string) {
+/**
+ * @param allTenants all databases of the response. Ownership of `database_id` is determined by them,
+ * so that it does not depend on the filters already applied to `tenants`.
+ */
+export function filterTenantsBySearch<T extends PreparedTenant>(
+    tenants: T[],
+    search: string,
+    allTenants: PreparedTenant[] = tenants,
+) {
     const preparedSearch = search.trim();
     if (!preparedSearch) {
         return tenants;
     }
 
     const re = new RegExp(escapeRegExp(preparedSearch), 'i');
-    const getOwnedDatabaseId = getOwnedDatabaseIds(tenants);
+    const getOwnedDatabaseId = getOwnedDatabaseIds(allTenants);
 
     return tenants.filter((item) => {
         const searchableValues = [
