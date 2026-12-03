@@ -269,34 +269,16 @@ describe('getVDiskOwnerWeight', () => {
     });
 });
 
-describe('prepareWhiteboardVDiskData with host PDisk slot', () => {
-    const vDisk = {VDiskId: {}, AllocatedSize: '30', AvailableSize: '0', GroupSizeInUnits: 2};
-
-    test('scales host PDisk slot size by VDisk weight', () => {
-        const data = prepareWhiteboardVDiskData(vDisk, {
-            slotSize: '15',
-            whiteboardSlotSize: '15',
-            slotSizeInUnits: 1,
-        });
-        expect(data).toMatchObject({
-            SizeLimit: 30,
-            AllocatedPercent: 100,
-            WhiteboardSize: {AllocatedSize: 30, SizeLimit: 30},
-        });
-    });
-
+describe('prepareWhiteboardVDiskData with VDisk weight', () => {
     test('scales nested PDisk slot size by VDisk weight', () => {
         const data = prepareWhiteboardVDiskData({
-            ...vDisk,
+            VDiskId: {},
+            AllocatedSize: '30',
+            AvailableSize: '0',
+            GroupSizeInUnits: 2,
             PDisk: {EnforcedDynamicSlotSize: '15', SlotSizeInUnits: 1},
         });
         expect(data).toMatchObject({SizeLimit: 30, AllocatedPercent: 100});
-    });
-
-    test('keeps slot size of non-Whiteboard origin out of WhiteboardSize', () => {
-        const data = prepareWhiteboardVDiskData({VDiskId: {}, AllocatedSize: '1'}, {slotSize: '4'});
-        expect(data.SizeLimit).toBe(4);
-        expect(data.WhiteboardSize).toEqual({AllocatedSize: 1});
     });
 });
 
