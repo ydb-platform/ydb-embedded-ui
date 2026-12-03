@@ -109,11 +109,13 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
 export function useDatabaseRuntimeState() {
     const isDatabasePage = Boolean(useRouteMatch(routes.tenant));
     const database = useDatabaseFromQuery() ?? '';
+    const databaseId = useDatabaseIdFromQuery(database);
     const clusterName = useClusterNameFromQuery();
     const {availability, retry} = useDatabaseAvailability({skip: !isDatabasePage});
     const runtimeSeenScope = useTypedSelector((state) => state.tenant.runtimeSeenScope);
 
-    const scope = `${clusterName}/${database}`;
+    // The same identity as the cache key of the tenant request
+    const scope = [clusterName, database, databaseId].join('/');
     const runtimeUnavailable =
         availability.status === 'control-plane' || availability.status === 'unavailable';
     const coldStart = runtimeUnavailable && runtimeSeenScope !== scope;

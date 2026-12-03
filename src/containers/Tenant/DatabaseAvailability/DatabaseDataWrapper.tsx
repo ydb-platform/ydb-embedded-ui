@@ -36,7 +36,8 @@ function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
             </LoaderWrapper>
         );
     }
-    if (availability.status === 'access-error') {
+    // A denied whoami or capabilities request is reported by the regular page below
+    if (availability.status === 'access-error' && availability.source === 'tenant') {
         return (
             <PageError
                 error={availability.error}

@@ -1,7 +1,7 @@
 {
   "title_runtime-unavailable": "Database runtime is unavailable",
   "description_runtime-unavailable": "Only control plane information is shown. Runtime health, metrics, schema and queries cannot be loaded. Control plane status does not indicate runtime health.",
-  "description_runtime-lost": "The last response came from the control plane only. Runtime data on this page may be outdated or fail to load.",
+  "description_runtime-lost": "The database runtime stopped responding. Runtime data on this page may be outdated or fail to load.",
   "action_retry": "Retry runtime connection",
   "field_name": "Display name",
   "field_path": "Database path",

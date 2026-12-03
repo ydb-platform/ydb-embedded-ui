@@ -53,7 +53,11 @@ export type DatabaseAvailability =
     /** The composite meta API is not used for this database, the regular data flow applies. */
     | {status: 'legacy'}
     | {status: 'loading'}
-    | {status: 'access-error'; error: unknown}
+    /**
+     * `source` is the denied request. The regular page reports a denied whoami or capabilities
+     * request itself, with the access error UI of the package consumer.
+     */
+    | {status: 'access-error'; error: unknown; source: 'whoami' | 'capabilities' | 'tenant'}
     /** The regular database page. `tenant` is set only when runtime access is confirmed. */
     | {status: 'runtime'; tenant?: RuntimeTenant}
     | {status: 'control-plane'; tenant: TTenant}
@@ -106,9 +110,14 @@ export function getDatabaseAvailability({
     tenantError,
 }: DatabaseAvailabilityParams): DatabaseAvailability {
     // An authorization failure from any source wins over data retained from earlier requests.
-    const accessError = [tenantError, whoamiError, capabilitiesError].find(isAccessError);
-    if (accessError) {
-        return {status: 'access-error', error: accessError};
+    const requests = [
+        {source: 'whoami', error: whoamiError},
+        {source: 'capabilities', error: capabilitiesError},
+        {source: 'tenant', error: tenantError},
+    ] as const;
+    const denied = requests.find(({error}) => isAccessError(error));
+    if (denied) {
+        return {status: 'access-error', ...denied};
     }
     if (!isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved})) {
         return {status: 'loading'};
@@ -117,21 +126,23 @@ export function getDatabaseAvailability({
         return {status: 'legacy'};
     }
 
-    const runtimeAuthorized = Boolean(whoamiData && !whoamiError);
-    const getRuntime = (tenant?: RuntimeTenant): DatabaseAvailability => ({
-        status: 'runtime',
-        tenant: runtimeAuthorized ? tenant : undefined,
-    });
-
+    // The composite API answered without a record of this database and without the runtime.
+    const viewerError = getReportedViewerError(tenantError);
+    if (viewerError) {
+        return {status: 'unavailable', error: {status: 503, data: viewerError}};
+    }
     if (!tenantData) {
         // A cold composite failure keeps the regular page and its own error handling.
-        return tenantError ? getRuntime() : {status: 'loading'};
+        return tenantError ? {status: 'runtime'} : {status: 'loading'};
     }
     if (tenantError) {
         // Retained data from a failed request never authorizes control plane mode.
-        return isRuntimeTenant(tenantData)
-            ? getRuntime(tenantData)
-            : {status: 'unavailable', error: tenantError};
+        if (!isRuntimeTenant(tenantData)) {
+            return {status: 'unavailable', error: tenantError};
+        }
+        return whoamiError
+            ? {status: 'unavailable', error: whoamiError}
+            : {status: 'runtime', tenant: tenantData};
     }
 
     const controlPlaneUsable =
@@ -143,8 +154,17 @@ export function getDatabaseAvailability({
             : {status: 'unavailable', error: {status: 503, data: tenantData.metaErrors?.viewer}};
     }
     // The composite request reached the runtime, but the runtime cannot serve this user.
-    if (whoamiError && controlPlaneUsable) {
-        return {status: 'control-plane', tenant: tenantData};
+    if (whoamiError) {
+        return controlPlaneUsable
+            ? {status: 'control-plane', tenant: tenantData}
+            : {status: 'unavailable', error: whoamiError};
     }
-    return getRuntime(tenantData);
+    return {status: 'runtime', tenant: tenantData};
+}
+
+/** The runtime error of a composite response that has no record of the requested database. */
+function getReportedViewerError(tenantError: unknown) {
+    const viewerError = (tenantError as {metaErrors?: {viewer?: unknown}} | undefined)?.metaErrors
+        ?.viewer;
+    return hasMetaError(viewerError) ? viewerError : undefined;
 }

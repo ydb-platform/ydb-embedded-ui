@@ -85,11 +85,11 @@ function getMockResponse(url: URL, state: MockState): {status: number; body: unk
     return {status: 200, body: {}};
 }
 
-async function mockApi(page: Page, state: MockState) {
-    await page.addInitScript(() => {
-        localStorage.setItem('enableTenantNavigationV2', 'true');
+async function mockApi(page: Page, state: MockState, {navigationV2 = true} = {}) {
+    await page.addInitScript((v2) => {
+        localStorage.setItem('enableTenantNavigationV2', String(v2));
         localStorage.setItem('saved_tenant_initial_tab', JSON.stringify('query'));
-    });
+    }, navigationV2);
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
         if (!/\/(?:meta|viewer|scheme|capabilities)(?:\/|$)/.test(url.pathname)) {
@@ -160,6 +160,34 @@ test('cold runtime outage shows control plane data in the regular page without r
     expect(await page.evaluate(() => localStorage.getItem('saved_tenant_initial_tab'))).toBe(
         '"query"',
     );
+});
+
+test('the previous navigation reports the outage and offers a retry', async ({page}) => {
+    const state: MockState = {calls: []};
+    await mockApi(page, state, {navigationV2: false});
+    await page.goto('/database?database=/db&clusterName=scope-a');
+    await expect(cpInfo(page)).toBeVisible();
+    await expect(runtimeLabel(page)).toBeVisible();
+
+    state.healthy = true;
+    await retry(page);
+    await expect(runtimeLabel(page)).toHaveCount(0);
+    await expect(cpInfo(page)).toHaveCount(0);
+});
+
+test('a healthcheck link does not open the drawer without the runtime', async ({page}) => {
+    // The user is known, so healthcheck itself is allowed
+    const state: MockState = {calls: [], whoamiStatus: 200};
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&clusterName=scope-a&showHealthcheck=1');
+    await expect(cpInfo(page)).toBeVisible();
+    await expect(page.getByTestId('tenant-healthcheck-details')).toHaveCount(0);
+    expect(countCalls(state, RUNTIME_REQUESTS)).toBe(0);
+
+    // The link is kept: the drawer opens once the runtime responds
+    state.healthy = true;
+    await retry(page);
+    await expect(page.getByTestId('tenant-healthcheck-details')).toBeVisible();
 });
 
 test('the database id from the link is sent to the composite API and identifies the record', async ({
@@ -300,8 +328,9 @@ test('control plane data of another database is not shown', async ({page}) => {
     const state: MockState = {calls: [], unrelated: true};
     await mockApi(page, state);
     await page.goto('/database?database=/db&clusterName=scope-a');
-    // The regular page reports its own runtime errors
-    await expect(page.getByText('400 Bad Request')).toBeVisible();
+    // Neither the runtime nor a record of this database: the outage page with a retry
+    await expect(page.getByRole('button', {name: 'Retry runtime connection'})).toBeVisible();
+    await expect(page.getByText('Failed to resolve database nodes')).toBeVisible();
     await expect(cpInfo(page)).toHaveCount(0);
     await expect(page.getByText('scope-a-display', {exact: true})).toHaveCount(0);
 });

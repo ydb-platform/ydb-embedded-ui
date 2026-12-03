@@ -80,11 +80,12 @@ describe('getDatabaseAvailability', () => {
         });
     });
 
-    test('runtime data is exposed only with a confirmed whoami', () => {
+    test('an operational whoami failure without CP reports the outage', () => {
         expect(getDatabaseAvailability({...ready, tenantData: runtime})).toEqual({
             status: 'runtime',
             tenant: runtime,
         });
+        // Not `runtime`: the regular page would replace an open editor with the whoami error
         expect(
             getDatabaseAvailability({
                 ...ready,
@@ -92,7 +93,15 @@ describe('getDatabaseAvailability', () => {
                 whoamiError: operational,
                 tenantData: {...runtime, ControlPlane: undefined},
             }),
-        ).toEqual({status: 'runtime', tenant: undefined});
+        ).toEqual({status: 'unavailable', error: operational});
+        expect(
+            getDatabaseAvailability({
+                ...ready,
+                whoamiError: operational,
+                tenantData: runtime,
+                tenantError: operational,
+            }),
+        ).toEqual({status: 'unavailable', error: operational});
     });
 
     test('a healthy composite with an operational whoami failure shows CP', () => {
@@ -107,7 +116,7 @@ describe('getDatabaseAvailability', () => {
                 whoamiError: operational,
                 tenantData: runtime,
             }).status,
-        ).toBe('runtime');
+        ).toBe('unavailable');
     });
 
     test('operational capabilities failure does not block CP', () => {
@@ -117,16 +126,24 @@ describe('getDatabaseAvailability', () => {
         ).toBe('control-plane');
     });
 
-    test.each(['tenantError', 'whoamiError', 'capabilitiesError'])(
+    test.each(['tenant', 'whoami', 'capabilities'])(
         '%s authorization failure wins over retained data',
         (source) => {
             const error = {status: 403};
-            expect(getDatabaseAvailability({...ready, tenantData: cp, [source]: error})).toEqual({
-                status: 'access-error',
-                error,
-            });
+            expect(
+                getDatabaseAvailability({...ready, tenantData: cp, [`${source}Error`]: error}),
+            ).toEqual({status: 'access-error', error, source});
         },
     );
+
+    test('a denied whoami is reported before a denied tenant request', () => {
+        const availability = getDatabaseAvailability({
+            ...ready,
+            whoamiError: {status: 403},
+            tenantError: {status: 403},
+        });
+        expect(availability).toMatchObject({status: 'access-error', source: 'whoami'});
+    });
 
     test('a failed request never authorizes retained CP, but keeps retained runtime', () => {
         expect(
@@ -143,6 +160,19 @@ describe('getDatabaseAvailability', () => {
             tenant: undefined,
         });
         expect(getDatabaseAvailability(ready)).toEqual({status: 'loading'});
+    });
+
+    test('a response without the database and without the runtime is an outage', () => {
+        const tenantError = {code: 'EMPTY_TENANT_INFO', metaErrors: {viewer: 'no nodes'}};
+        const unavailable = {status: 'unavailable', error: {status: 503, data: 'no nodes'}};
+        expect(getDatabaseAvailability({...ready, tenantError})).toEqual(unavailable);
+        expect(getDatabaseAvailability({...ready, tenantData: runtime, tenantError})).toEqual(
+            unavailable,
+        );
+        // A composite response without errors has just no such database
+        expect(
+            getDatabaseAvailability({...ready, tenantError: {code: 'EMPTY_TENANT_INFO'}}).status,
+        ).toBe('runtime');
     });
 
     test('without the composite API the regular data flow is used', () => {

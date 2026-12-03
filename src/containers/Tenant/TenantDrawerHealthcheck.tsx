@@ -7,6 +7,7 @@ import {
 import {useTypedSelector} from '../../utils/hooks';
 import {useDatabaseHealthcheckAvailable} from '../../utils/hooks/useDatabaseHealthcheckAvailable';
 
+import {useDatabaseRuntimeState} from './DatabaseAvailability/useDatabaseAvailability';
 import {Healthcheck} from './Healthcheck/Healthcheck';
 import {HealthcheckDrawer} from './Healthcheck/components/HealthcheckDrawer';
 import {getDatabaseHealthcheckAssistantTarget} from './Healthcheck/utils';
@@ -22,6 +23,8 @@ interface TenantDrawerHealthcheckProps {
 export function TenantDrawerHealthcheck({children, clusterName}: TenantDrawerHealthcheckProps) {
     const healthcheckAvailable = useDatabaseHealthcheckAvailable();
     const {database} = useCurrentSchema();
+    // Healthcheck needs the runtime. Its URL params are kept: the drawer opens after recovery.
+    const {coldStart} = useDatabaseRuntimeState();
     const {
         handleShowHealthcheckChange,
         showHealthcheck,
@@ -69,7 +72,7 @@ export function TenantDrawerHealthcheck({children, clusterName}: TenantDrawerHea
                       })
                     : undefined
             }
-            isDrawerVisible={Boolean(healthcheckAvailable && showHealthcheck)}
+            isDrawerVisible={Boolean(healthcheckAvailable && showHealthcheck && !coldStart)}
             onCloseDrawer={handleCloseDrawer}
             renderDrawerContent={renderDrawerContent}
             drawerId="tenant-healthcheck-details"

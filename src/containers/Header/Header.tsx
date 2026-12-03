@@ -1,3 +1,5 @@
+import {RuntimeUnavailableLabel} from '../Tenant/DatabaseAvailability/RuntimeUnavailableLabel';
+
 import {HeaderBreadcrumbs} from './HeaderBreadcrumbs';
 import {HeaderLeftControls} from './HeaderLeftControls';
 import {HeaderRightControls} from './HeaderRightControls';
@@ -80,14 +82,21 @@ export function Header() {
         if (page === 'pDisk') {
             return <PDiskLeftControls />;
         }
-        return database && isDatabasePage && isV2NavigationEnabled ? (
-            <HeaderLeftControls
-                database={database}
-                databaseData={databaseData}
-                isDatabaseDataLoading={isDatabaseDataLoading}
-                isRuntimeUnavailable={isRuntimeUnavailable}
-            />
-        ) : null;
+        if (!database || !isDatabasePage) {
+            return null;
+        }
+        if (isV2NavigationEnabled) {
+            return (
+                <HeaderLeftControls
+                    database={database}
+                    databaseData={databaseData}
+                    isDatabaseDataLoading={isDatabaseDataLoading}
+                    isRuntimeUnavailable={isRuntimeUnavailable}
+                />
+            );
+        }
+        // The previous navigation has no database controls here, the outage is still reported
+        return isRuntimeUnavailable ? <RuntimeUnavailableLabel /> : null;
     };
 
     return (
