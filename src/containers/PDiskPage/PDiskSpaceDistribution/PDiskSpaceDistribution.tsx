@@ -8,6 +8,7 @@ import {VDiskPopup} from '../../../components/VDiskPopup/VDiskPopup';
 import type {YDBDefinitionListItem} from '../../../components/YDBDefinitionList/YDBDefinitionList';
 import {YDBDefinitionList} from '../../../components/YDBDefinitionList/YDBDefinitionList';
 import {useVDiskPagePath} from '../../../routes';
+import {useBlobStorageCapacityMetricsEnabled} from '../../../store/reducers/capabilities/hooks';
 import type {
     EmptySlotData,
     LogSlotData,
@@ -22,9 +23,11 @@ import {cn} from '../../../utils/cn';
 import {formatStorageValuesToGb} from '../../../utils/dataFormatters/dataFormatters';
 import {DISK_COLOR_STATE_TO_NUMERIC_SEVERITY} from '../../../utils/disks/constants';
 import {getDiskBarTone} from '../../../utils/disks/getDiskBarTone';
+import {formatStorageMetricPair} from '../../../utils/storageMetrics';
 import {pDiskPageKeyset} from '../i18n';
 
-import {isEmptySlot, isLogSlot, isVDiskSlot} from './utils';
+import type {SlotSizes} from './utils';
+import {getSlotSizes, isEmptySlot, isLogSlot, isVDiskSlot} from './utils';
 
 import './PDiskSpaceDistribution.scss';
 
@@ -47,6 +50,13 @@ export function PDiskSpaceDistribution({data}: PDiskSpaceDistributionProps) {
 
     const {PDiskId, NodeId} = data;
 
+    const capacityMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
+
+    const slotsSizes = React.useMemo(
+        () => SlotItems?.map((item) => getSlotSizes(item, {capacityMetricsEnabled})) ?? [],
+        [SlotItems, capacityMetricsEnabled],
+    );
+
     // Find the minimum Total among non-log slots to use as the base unit for height scaling.
     // Slots with missing/zero Total are skipped so that they don't collapse the base unit to 1
     // and inflate every other slot's computed height to an unrenderable value.
@@ -57,11 +67,11 @@ export function PDiskSpaceDistribution({data}: PDiskSpaceDistributionProps) {
 
         let minTotal = Infinity;
 
-        for (const item of SlotItems) {
+        for (const [index, item] of SlotItems.entries()) {
             if (item.SlotType === 'log') {
                 continue;
             }
-            const value = Number(item.Total);
+            const value = Number(slotsSizes[index]?.total);
             if (!value || value <= 0) {
                 continue;
             }
@@ -71,13 +81,14 @@ export function PDiskSpaceDistribution({data}: PDiskSpaceDistributionProps) {
         }
 
         return minTotal === Infinity ? 1 : minTotal;
-    }, [SlotItems]);
+    }, [SlotItems, slotsSizes]);
 
     const renderSlots = () => {
         return SlotItems?.map((item, index) => {
             return (
                 <Slot
                     item={item}
+                    sizes={slotsSizes[index] ?? {}}
                     minNonLogTotal={minNonLogTotal}
                     pDiskId={PDiskId}
                     nodeId={NodeId}
@@ -113,6 +124,7 @@ export function PDiskSpaceDistribution({data}: PDiskSpaceDistributionProps) {
 
 interface SlotProps<T extends SlotItemType> {
     item: SlotItem<T>;
+    sizes: SlotSizes;
     minNonLogTotal: number;
 
     pDiskId?: string | number;
@@ -124,7 +136,11 @@ interface SlotProps<T extends SlotItemType> {
     ) => string | undefined;
 }
 
-function getSlotHeight<T extends SlotItemType>(item: SlotItem<T>, minNonLogTotal: number) {
+function getSlotHeight<T extends SlotItemType>(
+    item: SlotItem<T>,
+    total: number | undefined,
+    minNonLogTotal: number,
+) {
     // Log slots get a fixed half-height.
     if (item.SlotType === 'log') {
         return BASE_SLOT_HEIGHT / 2;
@@ -132,7 +148,7 @@ function getSlotHeight<T extends SlotItemType>(item: SlotItem<T>, minNonLogTotal
     // Slots with a missing/non-numeric/zero Total fall back to BASE_SLOT_HEIGHT so they
     // stay visible and never produce NaN in the inline style.
     // Same falsy-check pattern as in minNonLogTotal: catches NaN, 0, undefined, null.
-    const totalValue = Number(item.Total);
+    const totalValue = Number(total);
     if (!totalValue || totalValue < 0) {
         return BASE_SLOT_HEIGHT;
     }
@@ -144,6 +160,7 @@ function getSlotHeight<T extends SlotItemType>(item: SlotItem<T>, minNonLogTotal
 
 function Slot<T extends SlotItemType>({
     item,
+    sizes,
     minNonLogTotal,
     nodeId,
     nodeData,
@@ -179,16 +196,20 @@ function Slot<T extends SlotItemType>({
                                 severity: item.Severity,
                                 isDonor,
                             })}
-                            allocation={item.UsagePercent}
+                            allocation={sizes.usagePercent}
                             striped={isReplicatingColor || isDonor}
                             content={
                                 <SlotContent
                                     id={item.Id}
                                     title={item.Title}
-                                    used={item.Used}
-                                    // item.Total is raised to used size for slot height calculation,
-                                    // the label should show the actual limit as in VDisk popup
-                                    total={item.SlotData.SizeLimit || item.Total}
+                                    used={sizes.used}
+                                    total={sizes.limit}
+                                    // Unknown values are shown the same way as in VDisk popup
+                                    size={
+                                        sizes.used === undefined || !sizes.limit
+                                            ? formatStorageMetricPair(sizes.used, sizes.limit, 0)
+                                            : undefined
+                                    }
                                 />
                             }
                         />
@@ -245,7 +266,7 @@ function Slot<T extends SlotItemType>({
         return null;
     };
 
-    const slotHeight = getSlotHeight(item, minNonLogTotal);
+    const slotHeight = getSlotHeight(item, sizes.total, minNonLogTotal);
 
     return (
         <div className={b('slot-wrapper')} style={{height: slotHeight}}>
@@ -259,10 +280,16 @@ interface SlotContentProps {
     title?: string;
     used?: number;
     total?: number;
+    /** Preformatted size, overrides used and total */
+    size?: string;
 }
 
-function SlotContent({id, title, used, total}: SlotContentProps) {
+function SlotContent({id, title, used, total, size}: SlotContentProps) {
     const renderSize = () => {
+        if (size !== undefined) {
+            return size;
+        }
+
         const [formattedUsed, formattedTotal] = formatStorageValuesToGb(used, total);
 
         if (!total) {

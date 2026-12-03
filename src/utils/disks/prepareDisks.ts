@@ -18,6 +18,8 @@ export interface VDiskHostPDiskSlot {
     /** Slot size reported by Whiteboard only, used for WhiteboardSize */
     whiteboardSlotSize?: string | number;
     slotSizeInUnits?: number;
+    expectedSlotSize?: string | number;
+    userChunkPoolSize?: string | number;
 }
 
 // hostPDiskSlot is used as size limit fallback source
@@ -126,17 +128,22 @@ function prepareWhiteboardVDiskSizes(
 ) {
     const {PDisk, AvailableSize, AllocatedSize, GroupSizeInUnits} = vDiskState;
 
-    const weight = getVDiskOwnerWeight(
-        GroupSizeInUnits,
-        PDisk?.SlotSizeInUnits ?? hostPDiskSlot.slotSizeInUnits,
-    );
+    const quotaParams = {
+        groupSizeInUnits: GroupSizeInUnits,
+        slotSizeInUnits: PDisk?.SlotSizeInUnits ?? hostPDiskSlot.slotSizeInUnits,
+        expectedSlotSize: PDisk?.ExpectedSlotSize ?? hostPDiskSlot.expectedSlotSize,
+        userChunkPoolSize: PDisk?.UserChunkPoolSize ?? hostPDiskSlot.userChunkPoolSize,
+    };
     // Nested PDisk is Whiteboard data, so it is a valid source for both sizes
     const nestedSlotSize = PDisk?.EnforcedDynamicSlotSize;
 
     const vDiskSizeFields = prepareVDiskSizeFields({
         AvailableSize,
         AllocatedSize,
-        SlotSize: getVDiskSlotQuota(nestedSlotSize ?? hostPDiskSlot.slotSize, weight),
+        SlotSize: getVDiskSlotQuota({
+            ...quotaParams,
+            slotSize: nestedSlotSize ?? hostPDiskSlot.slotSize,
+        }),
     });
 
     // Slot size from other sources (e.g. BSC) should not get into Whiteboard size
@@ -144,10 +151,10 @@ function prepareWhiteboardVDiskSizes(
         ? prepareVDiskSizeFields({
               AvailableSize,
               AllocatedSize,
-              SlotSize: getVDiskSlotQuota(
-                  nestedSlotSize ?? hostPDiskSlot.whiteboardSlotSize,
-                  weight,
-              ),
+              SlotSize: getVDiskSlotQuota({
+                  ...quotaParams,
+                  slotSize: nestedSlotSize ?? hostPDiskSlot.whiteboardSlotSize,
+              }),
           }).DisplaySize
         : undefined;
 
@@ -168,12 +175,56 @@ export function getVDiskOwnerWeight(groupSizeInUnits?: number, slotSizeInUnits?:
     return Math.ceil(getPositiveUnits(groupSizeInUnits) / getPositiveUnits(slotSizeInUnits));
 }
 
-/** VDisk quota on PDisk: slot size multiplied by the number of slots occupied by VDisk */
-export function getVDiskSlotQuota(slotSize: string | number | undefined, weight: number) {
-    if (weight === 1 || !isNumeric(slotSize)) {
+export interface VDiskSlotQuotaParams {
+    slotSize?: string | number;
+    groupSizeInUnits?: number;
+    slotSizeInUnits?: number;
+    expectedSlotSize?: string | number;
+    userChunkPoolSize?: string | number;
+}
+
+/**
+ * VDisk quota on PDisk: slot size multiplied by the number of slots occupied by VDisk
+ *
+ * Mirrors TPDiskConfig::GetOwnerQuota:
+ * with ExpectedSlotSize set, slot size is multiplied by group size
+ * and the result is limited by UserChunkPoolSize when it is known
+ */
+export function getVDiskSlotQuota({
+    slotSize,
+    groupSizeInUnits,
+    slotSizeInUnits,
+    expectedSlotSize,
+    userChunkPoolSize,
+}: VDiskSlotQuotaParams) {
+    if (!isNumeric(slotSize)) {
         return slotSize;
     }
-    return Number(slotSize) * weight;
+
+    const hasExpectedSlotSize = Number(expectedSlotSize) > 0;
+    const multiplier = hasExpectedSlotSize
+        ? getPositiveUnits(groupSizeInUnits)
+        : getVDiskOwnerWeight(groupSizeInUnits, slotSizeInUnits);
+    const quota = Number(slotSize) * multiplier;
+
+    const poolSize = parseOptionalNonNegativeNumber(userChunkPoolSize);
+    if (hasExpectedSlotSize && poolSize !== undefined) {
+        return Math.min(quota, poolSize);
+    }
+
+    // Keep the source value as is when there is nothing to scale
+    return multiplier === 1 ? slotSize : quota;
+}
+
+/**
+ * VDisk size to display: Whiteboard data when capacity metrics are enabled,
+ * otherwise data merged from all sources. Missing values stay unknown.
+ */
+export function getVDiskDisplaySize(
+    data: Pick<PreparedVDisk, 'AllocatedSize' | 'SizeLimit' | 'DisplaySize' | 'WhiteboardSize'>,
+    {capacityMetricsEnabled}: {capacityMetricsEnabled: boolean},
+): {AllocatedSize?: number; SizeLimit?: number} {
+    return (capacityMetricsEnabled ? data.WhiteboardSize : undefined) ?? data.DisplaySize ?? data;
 }
 
 export function prepareWhiteboardPDiskData(

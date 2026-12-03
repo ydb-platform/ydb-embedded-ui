@@ -3,6 +3,7 @@ import type {TPDiskStateInfo} from '../../../types/api/pdisk';
 import type {TVDiskStateInfo, TVSlotId} from '../../../types/api/vdisk';
 import {
     getVDiskOwnerWeight,
+    getVDiskSlotQuota,
     preparePDiskSizeFields,
     prepareVDiskSizeFields,
     prepareWhiteboardPDiskData,
@@ -266,6 +267,51 @@ describe('getVDiskOwnerWeight', () => {
         {group: 1, slot: 4, expected: 1},
     ])('returns $expected for $group / $slot units', ({group, slot, expected}) => {
         expect(getVDiskOwnerWeight(group, slot)).toBe(expected);
+    });
+});
+
+describe('getVDiskSlotQuota', () => {
+    test.each([
+        {name: 'keeps slot size without units', params: {slotSize: '96'}, expected: '96'},
+        {name: 'keeps unknown slot size', params: {groupSizeInUnits: 2}, expected: undefined},
+        {
+            name: 'multiplies slot size by VDisk weight',
+            params: {slotSize: '15', groupSizeInUnits: 2, slotSizeInUnits: 1},
+            expected: 30,
+        },
+        {
+            name: 'multiplies slot size by group size when ExpectedSlotSize is set',
+            params: {
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 2,
+                expectedSlotSize: '100',
+            },
+            expected: 192,
+        },
+        {
+            name: 'limits quota by UserChunkPoolSize when ExpectedSlotSize is set',
+            params: {
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '150',
+            },
+            expected: 150,
+        },
+        {
+            name: 'ignores UserChunkPoolSize without ExpectedSlotSize',
+            params: {
+                slotSize: '15',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 1,
+                userChunkPoolSize: '20',
+            },
+            expected: 30,
+        },
+    ])('$name', ({params, expected}) => {
+        expect(getVDiskSlotQuota(params)).toBe(expected);
     });
 });
 

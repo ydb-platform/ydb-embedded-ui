@@ -67,6 +67,8 @@ export function preparePDiskDataResponse([pdiskResponse = {}, nodeResponse]: [
         // BSC slot size should not get into VDisk WhiteboardSize
         whiteboardSlotSize: WhiteboardPDiskData.EnforcedDynamicSlotSize,
         slotSizeInUnits: preparedPDisk.SlotSizeInUnits,
+        expectedSlotSize: preparedPDisk.ExpectedSlotSize,
+        userChunkPoolSize: preparedPDisk.UserChunkPoolSize,
     };
 
     const preparedVDisks = WhiteboardVDisksData.map((disk) => ({

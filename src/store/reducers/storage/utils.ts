@@ -110,6 +110,8 @@ const prepareStorageNodeData = (
                     slotSize: pDisk?.SlotSize,
                     whiteboardSlotSize: pDisk?.HasWhiteboardData ? pDisk.SlotSize : undefined,
                     slotSizeInUnits: pDisk?.SlotSizeInUnits,
+                    expectedSlotSize: pDisk?.ExpectedSlotSize,
+                    userChunkPoolSize: pDisk?.UserChunkPoolSize,
                 },
             ),
             NodeId,
@@ -256,7 +258,7 @@ export function prepareGroupsResponse(data: StorageGroupsResponse): PreparedStor
             CapacityAlert,
         } = group;
 
-        const vDisks = VDisks.map(prepareGroupsVDisk);
+        const vDisks = VDisks.map((vDisk) => prepareGroupsVDisk(vDisk, group.GroupSizeInUnits));
 
         const diskSpaceStatus = getGroupDiskSpaceStatus(group);
 

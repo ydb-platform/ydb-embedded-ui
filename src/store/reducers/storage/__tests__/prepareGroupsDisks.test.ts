@@ -416,6 +416,19 @@ describe('prepareGroupsVDisk', () => {
             WhiteboardSize: {AllocatedSize: 30, SizeLimit: 30},
         });
     });
+
+    test('Should use group size in units when VDisk has no Whiteboard data', () => {
+        const preparedData = prepareGroupsVDisk(
+            {
+                AllocatedSize: '30',
+                AvailableSize: '0',
+                PDisk: {SlotSize: '15', Whiteboard: {SlotSizeInUnits: 1}},
+            },
+            2,
+        );
+
+        expect(preparedData).toMatchObject({SizeLimit: 30, AllocatedPercent: 100});
+    });
 });
 
 describe('prepareGroupsPDisk', () => {

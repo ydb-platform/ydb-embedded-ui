@@ -53,6 +53,10 @@ export interface TPDiskStateInfo {
     NumActiveSlots?: number;
     /** uint32; slot size in allocation units. */
     SlotSizeInUnits?: number;
+    /** uint64; when set, VDisk quota is slot size multiplied by group size in units. */
+    ExpectedSlotSize?: string;
+    /** uint64; physical upper bound for one owner's quota, in bytes. */
+    UserChunkPoolSize?: string;
     /** float; percent in the 0..100 scale. */
     PDiskUsage?: number;
     PDiskCapacityAlert?: ECapacityAlert | string;
