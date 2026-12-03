@@ -62,6 +62,10 @@
         color: var(--g-color-text-secondary);
     }
 
+    &__help-popup {
+        max-width: calc(100vw - var(--g-spacing-2));
+    }
+
     &__limit-rows,
     &__output-chunk-max-size,
     &__pragmas,
@@ -87,6 +91,26 @@
         margin-right: var(--g-spacing-2);
 
         color: var(--g-color-text-secondary);
+    }
+
+    &__grouped-rows {
+        display: none;
+    }
+
+    &__limit-rows_grouped:not(:focus-within) input {
+        color: transparent;
+        forced-color-adjust: none;
+    }
+
+    &__limit-rows_grouped:not(:focus-within) &__grouped-rows {
+        position: absolute;
+        inset-inline-start: calc(var(--g-spacing-2) + var(--g-text-input-border-width, 1px));
+
+        display: inline;
+
+        pointer-events: none;
+
+        color: var(--g-color-text-primary);
     }
 
     .g-dialog-footer__bts-wrapper {

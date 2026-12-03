@@ -283,6 +283,7 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.settingsDialog.getLimitRowsValue()).resolves.toBe(
             validValue.toString(),
         );
+        await expect(page.getByText('50 000', {exact: true})).toBeVisible();
         await expect(transactionMode).toHaveText('Snapshot Read-Write');
 
         await queryEditor.settingsDialog.changeTransactionMode(TRANSACTION_MODES.serializable);
@@ -389,6 +390,7 @@ test.describe('Test Query Settings', async () => {
         await expect.poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
         await queryEditor.settingsDialog.expandAdvanced();
         const chunkSize = page.getByRole('spinbutton', {name: 'Output chunk max size'});
+        await expect(chunkSize).toHaveAttribute('placeholder', /^1\s000\s000$/);
         await chunkSize.pressSequentially('1e');
         await page.getByRole('button', {name: 'Advanced settings'}).click();
         await expect(chunkSize).toBeHidden();

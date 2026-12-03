@@ -53,12 +53,7 @@ export function QuerySettingsSelect<T extends string>(props: QuerySettingsSelect
                         })}
                     >
                         <div className={b('item-content')}>
-                            <div className={b('item-label')}>
-                                <div className={b('item-title')}>{option.content}</div>
-                                {option.text && (
-                                    <span className={b('item-description')}>{option.text}</span>
-                                )}
-                            </div>
+                            <div className={b('item-title')}>{option.content}</div>
                             {option.badge && (
                                 <Label
                                     theme={badgeThemes[option.badge]}
@@ -69,6 +64,7 @@ export function QuerySettingsSelect<T extends string>(props: QuerySettingsSelect
                                 </Label>
                             )}
                         </div>
+                        {option.text && <div className={b('item-description')}>{option.text}</div>}
                     </div>
                 )}
                 width="max"

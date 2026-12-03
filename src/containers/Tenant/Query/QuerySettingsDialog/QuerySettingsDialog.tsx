@@ -28,6 +28,7 @@ import {
 import type {QueryMode, QuerySettings} from '../../../../types/store/query';
 import {cn} from '../../../../utils/cn';
 import {BRAND_BUTTON_CLASS} from '../../../../utils/constants';
+import {formatNumber} from '../../../../utils/dataFormatters/dataFormatters';
 import {
     useQuerySettings,
     useQueryStreamingSetting,
@@ -36,6 +37,7 @@ import {
     useTypedSelector,
 } from '../../../../utils/hooks';
 import {
+    DEFAULT_QUERY_SETTINGS,
     RESOURCE_POOL_NO_OVERRIDE_VALUE,
     TRACING_LEVELS,
     TRANSACTION_MODES,
@@ -121,7 +123,10 @@ function SettingRow({
             <div className={b('field-title')}>
                 <label htmlFor={labelFor}>{title}</label>
                 {help && (
-                    <HelpMark aria-label={i18n('context_field-help', {field: title})}>
+                    <HelpMark
+                        aria-label={i18n('context_field-help', {field: title})}
+                        popoverProps={{placement: ['top', 'bottom'], className: b('help-popup')}}
+                    >
                         {help}
                     </HelpMark>
                 )}
@@ -326,22 +331,33 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
                     <Controller
                         name="limitRows"
                         control={control}
-                        render={({field: {ref, ...field}}) => (
-                            <TextInput
-                                id="limitRows"
-                                type="number"
-                                {...field}
-                                controlRef={ref}
-                                value={field.value?.toString() ?? ''}
-                                className={b('limit-rows')}
-                                placeholder="10000"
-                                validationState={errors.limitRows ? 'invalid' : undefined}
-                                errorMessage={errors.limitRows?.message}
-                                endContent={
-                                    <span className={b('postfix')}>{i18n('form.limit.rows')}</span>
-                                }
-                            />
-                        )}
+                        render={({field: {ref, ...field}}) => {
+                            const rows = Number(field.value);
+                            const grouped = Number.isSafeInteger(rows) && rows >= 1000;
+                            return (
+                                <TextInput
+                                    id="limitRows"
+                                    type="number"
+                                    {...field}
+                                    controlRef={ref}
+                                    value={field.value?.toString() ?? ''}
+                                    className={b('limit-rows', {grouped})}
+                                    placeholder={formatNumber(DEFAULT_QUERY_SETTINGS.limitRows)}
+                                    validationState={errors.limitRows ? 'invalid' : undefined}
+                                    errorMessage={errors.limitRows?.message}
+                                    endContent={
+                                        <span className={b('postfix')}>
+                                            {grouped && (
+                                                <span className={b('grouped-rows')} aria-hidden>
+                                                    {formatNumber(rows)}
+                                                </span>
+                                            )}
+                                            {i18n('form.limit.rows')}
+                                        </span>
+                                    }
+                                />
+                            );
+                        }}
                     />
                 </SettingRow>
                 <SettingRow name="transactionMode" help={i18n('context_transaction-mode')}>
@@ -480,7 +496,7 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
                                             controlRef={ref}
                                             value={field.value?.toString() ?? ''}
                                             className={b('output-chunk-max-size')}
-                                            placeholder="1000000"
+                                            placeholder={formatNumber(1_000_000)}
                                             validationState={
                                                 errors.outputChunkMaxSize ? 'invalid' : undefined
                                             }
