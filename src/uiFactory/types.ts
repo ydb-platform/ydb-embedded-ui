@@ -115,8 +115,10 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
         renderTabContent: RenderDatabaseTab;
         /**
          * Return undefined to omit the tab for this database.
-         * While the database runtime does not respond, `tenant` is the control plane record
-         * (`availability: 'control-plane'`) without prepared runtime fields.
+         * `tenant.availability` describes the data of the tenant response, not the page mode:
+         * `'control-plane'` is the control plane record without prepared runtime fields, sent
+         * when the response has no runtime data. The page may show control plane data with a
+         * `'runtime'` record too, e.g. when only the whoami request of the database fails.
          */
         getTabConfig: (
             state: RootState,

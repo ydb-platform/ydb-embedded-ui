@@ -365,10 +365,17 @@ test('a denied composite request keeps the access error of the package consumer'
 }) => {
     const state: MockState = {calls: [], whoamiStatus: 200, compositeStatus: 403};
     await mockApi(page, state);
+    const requestAccess = page.getByRole('button', {name: 'Request access', exact: true});
     await page.goto('/database?database=/db&clusterName=scope-a&accessFixture');
     await expect(page.getByText('Request access to the database')).toBeVisible();
-    await expect(page.getByRole('button', {name: 'Request access', exact: true})).toBeVisible();
+    await expect(requestAccess).toBeVisible();
     await expect(cpInfo(page)).toHaveCount(0);
+
+    // An operational whoami failure does not hide the denied database
+    state.whoamiStatus = 400;
+    await page.reload();
+    await expect(requestAccess).toBeVisible();
+    await expect(page.getByText('400 Bad Request')).toHaveCount(0);
 });
 
 test('control plane data of another database is not shown', async ({page}) => {

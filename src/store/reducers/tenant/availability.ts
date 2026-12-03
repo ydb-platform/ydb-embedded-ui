@@ -53,8 +53,8 @@ export type DatabaseAvailability =
     /** The composite meta API is not used for this database, the regular data flow applies. */
     | {status: 'legacy'}
     | {status: 'loading'}
-    /** Reported by the regular page, with the access error UI of the package consumer. */
-    | {status: 'access-error'; error: unknown}
+    /** `source` is the denied request: the regular page reports only its own whoami errors. */
+    | {status: 'access-error'; error: unknown; source: 'whoami' | 'capabilities' | 'tenant'}
     /** The regular database page. `tenant` is set only when runtime access is confirmed. */
     | {status: 'runtime'; tenant?: RuntimeTenant}
     | {status: 'control-plane'; tenant: TTenant}
@@ -107,9 +107,14 @@ export function getDatabaseAvailability({
     tenantError,
 }: DatabaseAvailabilityParams): DatabaseAvailability {
     // An authorization failure from any source wins over data retained from earlier requests.
-    const accessError = [whoamiError, capabilitiesError, tenantError].find(isAccessError);
-    if (accessError) {
-        return {status: 'access-error', error: accessError};
+    const requests = [
+        {source: 'whoami', error: whoamiError},
+        {source: 'capabilities', error: capabilitiesError},
+        {source: 'tenant', error: tenantError},
+    ] as const;
+    const denied = requests.find(({error}) => isAccessError(error));
+    if (denied) {
+        return {status: 'access-error', ...denied};
     }
     if (!isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved})) {
         return {status: 'loading'};
