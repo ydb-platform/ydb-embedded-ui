@@ -202,9 +202,10 @@ function TenantsTableContent({
                 ? filterTenantsByProblems(rows, withProblems)
                 : rows;
 
-            return filterTenantsBySearch(filteredByProblems, search);
+            // Ownership of database ids is determined by the whole response, not by the filtered rows
+            return filterTenantsBySearch(filteredByProblems, search, currentData ?? EMPTY_TENANTS);
         },
-        [withProblems, search, showWithProblemsFilter],
+        [withProblems, search, showWithProblemsFilter, currentData],
     );
 
     const myDatabasesView = useMyDatabasesView({

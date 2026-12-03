@@ -12,12 +12,57 @@ export function filterTenantsByProblems(tenants: PreparedTenant[], withProblems:
     }
     return tenants;
 }
-export function filterTenantsBySearch(tenants: PreparedTenant[], search: string) {
+/**
+ * `UserAttributes.database_id` is inherited by serverless databases from their shared database,
+ * so it identifies a database only when a single database claims it.
+ */
+function getOwnedDatabaseIds(tenants: PreparedTenant[]) {
+    const claims = new Map<string, number>();
+
+    for (const tenant of tenants) {
+        const databaseId = tenant.UserAttributes?.database_id;
+        if (databaseId) {
+            claims.set(databaseId, (claims.get(databaseId) ?? 0) + 1);
+        }
+    }
+
+    return (tenant: PreparedTenant) => {
+        const databaseId = tenant.UserAttributes?.database_id;
+        const isOwned =
+            databaseId && databaseId !== tenant.ResourceId && claims.get(databaseId) === 1;
+
+        return isOwned ? databaseId : undefined;
+    };
+}
+
+/**
+ * `allTenants` are all databases of the response. Ownership of `database_id` is determined by them,
+ * so that it does not depend on the filters already applied to `tenants`.
+ */
+export function filterTenantsBySearch<T extends PreparedTenant>(
+    tenants: T[],
+    search: string,
+    allTenants: PreparedTenant[] = tenants,
+) {
     const preparedSearch = search.trim();
+    if (!preparedSearch) {
+        return tenants;
+    }
+
     const re = new RegExp(escapeRegExp(preparedSearch), 'i');
+    const getOwnedDatabaseId = getOwnedDatabaseIds(allTenants);
 
     return tenants.filter((item) => {
-        return re.test(item.Name || '') || re.test(item.controlPlaneName);
+        const searchableValues = [
+            item.Name,
+            item.controlPlaneName,
+            item.Id,
+            ...(item.KnownIds ?? []),
+            item.ControlPlane?.id,
+            getOwnedDatabaseId(item),
+        ];
+
+        return searchableValues.some((value) => value && re.test(value));
     });
 }
 export function filterTenantsByDomain(tenants: PreparedTenant[], showDomainDatabase?: boolean) {
