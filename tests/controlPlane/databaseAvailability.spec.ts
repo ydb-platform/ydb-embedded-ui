@@ -9,6 +9,8 @@ type MockState = {
     compositeMessage?: string;
     /** The composite response describes another database */
     unrelated?: boolean;
+    /** The record has no path, only the control plane display name */
+    displayNameOnly?: boolean;
     /** Hold composite and cluster settings responses until the flag is reset */
     holdCluster?: boolean;
     useMetaProxy?: boolean;
@@ -27,7 +29,7 @@ function getCompositeResponse(url: URL, state: MockState) {
             databases: [
                 {
                     Id: state.unrelated ? 'unrelated' : 'cp-id',
-                    Name: state.unrelated ? '/other' : database,
+                    ...(state.displayNameOnly ? {} : {Name: state.unrelated ? '/other' : database}),
                     Type: 'Dedicated',
                     ...(state.healthy ? {NodeIds: [1], Overall: 'Green'} : {}),
                     ControlPlane: {
@@ -160,6 +162,16 @@ test('cold runtime outage shows control plane data in the regular page without r
     expect(await page.evaluate(() => localStorage.getItem('saved_tenant_initial_tab'))).toBe(
         '"query"',
     );
+});
+
+test('a display name is shown to the user and is never passed as the database path', async ({
+    page,
+}) => {
+    const state: MockState = {calls: [], displayNameOnly: true};
+    await mockApi(page, state);
+    await page.goto('/database?database=cp-id&clusterName=scope-a&diagnosticsTab=monitoring');
+    await expect(page.locator('header').getByText('scope-a-display', {exact: true})).toBeVisible();
+    await expect(page.getByTestId('cp-extension-monitoring')).toHaveAttribute('data-full-path', '');
 });
 
 test('the previous navigation reports the outage and offers a retry', async ({page}) => {

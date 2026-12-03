@@ -17,7 +17,15 @@ const databasesFixture = new URLSearchParams(window.location.search);
 
 // Mirrors package consumers that read tenant data themselves: the database id from the link
 // is a part of the request, without it the response is neither shared nor matched by the id.
-function ExternalExtension({database, kind}: {database: string; kind: string}) {
+function ExternalExtension({
+    database,
+    kind,
+    fullPath,
+}: {
+    database: string;
+    kind: string;
+    fullPath?: string;
+}) {
     const {name: clusterName} = useClusterBaseInfo();
     const isMetaDatabasesAvailable = useDatabasesV2();
     const databaseId = useDatabaseIdFromQuery(database);
@@ -30,7 +38,7 @@ function ExternalExtension({database, kind}: {database: string; kind: string}) {
         backend,
     });
     return (
-        <div data-qa={`cp-extension-${kind}`}>
+        <div data-qa={`cp-extension-${kind}`} data-full-path={fullPath}>
             {data?.ControlPlane?.id}:{data?.ControlPlane?.name}
         </div>
     );
@@ -69,7 +77,9 @@ configureUIFactory({
     hideNewFeaturesNotifications: {navigationV2: true},
     clusterOrDatabaseAccessError: {title: 'Request access to the database'},
     renderBackups: ({database}) => <ExternalExtension database={database} kind="backups" />,
-    renderMonitoring: ({database}) => <ExternalExtension database={database} kind="monitoring" />,
+    renderMonitoring: ({database, databaseFullPath}) => (
+        <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
+    ),
     onEditDB: () => {
         throw new Error('Runtime edit callback must not be available without runtime');
     },

@@ -49,7 +49,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
 
     const {database, schema} = useTenantQueryParams();
 
-    const {name, isLoading, error} = useTenantBaseInfo(database ?? '');
+    const {name, path: databasePath, isLoading, error} = useTenantBaseInfo(database ?? '');
 
     if (!database) {
         throw new Error('Tenant name is not defined');
@@ -69,9 +69,12 @@ export function Tenant({additionalTenantProps}: TenantProps) {
         }
     }, [database]);
 
+    // The name is shown to the user. Requests, extensions and drawers get the canonical path,
+    // which stays empty when a control plane record has a display name only.
     const databaseName = name ?? '';
+    const databaseFullPath = databasePath ?? '';
 
-    const path = schema ?? databaseName;
+    const path = schema ?? databaseFullPath;
     // Without the runtime only the database itself is shown, see `useTenantPage`. The selected
     // object stays in the context: drawers must never get the database instead of it.
     const {coldStart} = useDatabaseRuntimeState();
@@ -82,7 +85,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
     }, [databaseName, database, dispatch]);
 
     const showBlockingError = isAccessError(error);
-    const databaseAccessPath = databaseName || (database.startsWith('/') ? database : '');
+    const databaseAccessPath = databaseFullPath || (database.startsWith('/') ? database : '');
 
     const isV2Enabled = useNavigationV2Enabled();
     const {tenantPage} = useTenantPage();
@@ -98,8 +101,8 @@ export function Tenant({additionalTenantProps}: TenantProps) {
                 <div className={b('main')}>
                     <Diagnostics
                         database={database}
-                        path={databaseName}
-                        databaseFullPath={databaseName}
+                        path={databaseFullPath}
+                        databaseFullPath={databaseFullPath}
                         databasePagesDisplay="database"
                         additionalTenantProps={additionalTenantProps}
                     />
@@ -111,7 +114,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
             <TreePagesContent
                 path={path}
                 database={database}
-                databaseName={databaseName}
+                databaseName={databaseFullPath}
                 useMetaProxy={useMetaProxy}
                 additionalTenantProps={additionalTenantProps}
             />
@@ -136,7 +139,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
                         <TenantContextProvider
                             database={database}
                             path={path}
-                            databaseFullPath={databaseName}
+                            databaseFullPath={databaseFullPath}
                         >
                             <TenantDrawerWrapper>{renderContent()}</TenantDrawerWrapper>
                         </TenantContextProvider>
