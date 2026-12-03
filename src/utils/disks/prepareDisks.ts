@@ -11,13 +11,20 @@ import {getPDiskType} from './getPDiskType';
 import {getPDiskId, isFullVDiskData, makeVDiskLocationKey} from './helpers';
 import type {PreparedPDisk, PreparedVDisk} from './types';
 
-/**
- * @param pDiskSlotSize slot size of the PDisk the VDisk is located on.
- * Used as size limit fallback when VDisk data has no nested PDisk (e.g. in /pdisk/info response)
- */
+/** Slot data of the PDisk the VDisk is located on, for VDisks without nested PDisk data */
+export interface VDiskHostPDiskSlot {
+    /** Slot size merged from all sources, used for regular size limit */
+    slotSize?: string | number;
+    /** Slot size reported by Whiteboard only, used for WhiteboardSize */
+    whiteboardSlotSize?: string | number;
+    slotSizeInUnits?: number;
+}
+
+// hostPDiskSlot is used as size limit fallback source
+// when VDisk data has no nested PDisk (e.g. in /pdisk/info response)
 export function prepareWhiteboardVDiskData(
     vDiskState: TVDiskStateInfo | TVSlotId = {},
-    pDiskSlotSize?: string | number,
+    hostPDiskSlot?: VDiskHostPDiskSlot,
 ): PreparedVDisk {
     const hasWhiteboardData =
         ('HasWhiteboardData' in vDiskState ? vDiskState.HasWhiteboardData : undefined) ??
@@ -45,8 +52,8 @@ export function prepareWhiteboardVDiskData(
         VDiskId,
         NodeId,
         Donors,
-        AvailableSize,
-        AllocatedSize,
+        AvailableSize: _availableSize,
+        AllocatedSize: _allocatedSize,
         ...restVDiskFields
     } = vDiskState;
 
@@ -57,12 +64,11 @@ export function prepareWhiteboardVDiskData(
 
     const actualPDiskId = PDiskId ?? preparedPDisk?.PDiskId;
 
-    const vDiskSizeFields = prepareVDiskSizeFields({
-        AvailableSize: AvailableSize,
-        AllocatedSize: AllocatedSize,
-        SlotSize: PDisk?.EnforcedDynamicSlotSize ?? pDiskSlotSize,
-    });
-    const WhiteboardSize = hasWhiteboardData ? vDiskSizeFields.DisplaySize : undefined;
+    const {vDiskSizeFields, WhiteboardSize} = prepareWhiteboardVDiskSizes(
+        vDiskState,
+        hasWhiteboardData,
+        hostPDiskSlot,
+    );
 
     const Severity = calculateVDiskSeverity(vDiskState);
 
@@ -111,6 +117,63 @@ export function prepareWhiteboardVDiskData(
         Severity,
         StringifiedId,
     };
+}
+
+function prepareWhiteboardVDiskSizes(
+    vDiskState: TVDiskStateInfo,
+    hasWhiteboardData: boolean,
+    hostPDiskSlot: VDiskHostPDiskSlot = {},
+) {
+    const {PDisk, AvailableSize, AllocatedSize, GroupSizeInUnits} = vDiskState;
+
+    const weight = getVDiskOwnerWeight(
+        GroupSizeInUnits,
+        PDisk?.SlotSizeInUnits ?? hostPDiskSlot.slotSizeInUnits,
+    );
+    // Nested PDisk is Whiteboard data, so it is a valid source for both sizes
+    const nestedSlotSize = PDisk?.EnforcedDynamicSlotSize;
+
+    const vDiskSizeFields = prepareVDiskSizeFields({
+        AvailableSize,
+        AllocatedSize,
+        SlotSize: getVDiskSlotQuota(nestedSlotSize ?? hostPDiskSlot.slotSize, weight),
+    });
+
+    // Slot size from other sources (e.g. BSC) should not get into Whiteboard size
+    const WhiteboardSize = hasWhiteboardData
+        ? prepareVDiskSizeFields({
+              AvailableSize,
+              AllocatedSize,
+              SlotSize: getVDiskSlotQuota(
+                  nestedSlotSize ?? hostPDiskSlot.whiteboardSlotSize,
+                  weight,
+              ),
+          }).DisplaySize
+        : undefined;
+
+    return {vDiskSizeFields, WhiteboardSize};
+}
+
+function getPositiveUnits(units: number | undefined) {
+    return isNumeric(units) && Number(units) > 0 ? Number(units) : 1;
+}
+
+/**
+ * Number of PDisk slots occupied by VDisk
+ *
+ * Mirrors TPDiskConfig::GetOwnerWeight
+ * https://github.com/ydb-platform/ydb/blob/main/ydb/core/blobstorage/pdisk/blobstorage_pdisk_config.h
+ */
+export function getVDiskOwnerWeight(groupSizeInUnits?: number, slotSizeInUnits?: number) {
+    return Math.ceil(getPositiveUnits(groupSizeInUnits) / getPositiveUnits(slotSizeInUnits));
+}
+
+/** VDisk quota on PDisk: slot size multiplied by the number of slots occupied by VDisk */
+export function getVDiskSlotQuota(slotSize: string | number | undefined, weight: number) {
+    if (weight === 1 || !isNumeric(slotSize)) {
+        return slotSize;
+    }
+    return Number(slotSize) * weight;
 }
 
 export function prepareWhiteboardPDiskData(

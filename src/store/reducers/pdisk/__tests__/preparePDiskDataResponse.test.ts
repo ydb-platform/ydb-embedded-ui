@@ -348,6 +348,67 @@ describe('preparePDiskDataResponse', () => {
         expect(vDiskSlot?.UsagePercent).toEqual(133);
     });
 
+    test('Should scale VDisk size limit by the number of slots it occupies', () => {
+        const data: TPDiskInfoResponse = {
+            ...rawData,
+            Whiteboard: {
+                ...rawData.Whiteboard,
+                PDisk: {
+                    ...rawData.Whiteboard?.PDisk,
+                    EnforcedDynamicSlotSize: '15000000000',
+                    SlotSizeInUnits: 1,
+                },
+                VDisks: [
+                    {
+                        ...rawData.Whiteboard?.VDisks?.[0],
+                        GroupSizeInUnits: 2,
+                        AllocatedSize: '30000000000',
+                        AvailableSize: '0',
+                    },
+                ],
+            },
+        };
+        const vDiskSlot = preparePDiskDataResponse([data, {}]).SlotItems?.find(
+            (slot) => slot.SlotType === 'vDisk',
+        );
+
+        expect(vDiskSlot?.SlotData.SizeLimit).toEqual(30_000_000_000);
+        expect(vDiskSlot?.SlotData.WhiteboardSize).toEqual({
+            AllocatedSize: 30_000_000_000,
+            SizeLimit: 30_000_000_000,
+        });
+        expect(vDiskSlot?.UsagePercent).toEqual(100);
+    });
+
+    test('Should not use BSC slot size for VDisk WhiteboardSize', () => {
+        const {EnforcedDynamicSlotSize: _slotSize, ...whiteboardPDisk} =
+            rawData.Whiteboard?.PDisk ?? {};
+        const data: TPDiskInfoResponse = {
+            ...rawData,
+            Whiteboard: {
+                ...rawData.Whiteboard,
+                PDisk: whiteboardPDisk,
+                VDisks: [
+                    {
+                        ...rawData.Whiteboard?.VDisks?.[0],
+                        AllocatedSize: '1000000000',
+                        AvailableSize: undefined,
+                    },
+                ],
+            },
+            BSC: {
+                ...rawData.BSC,
+                PDisk: {...rawData.BSC?.PDisk, EnforcedDynamicSlotSize: '4000000000'},
+            },
+        };
+        const vDiskSlot = preparePDiskDataResponse([data, {}]).SlotItems?.find(
+            (slot) => slot.SlotType === 'vDisk',
+        );
+
+        expect(vDiskSlot?.SlotData.SizeLimit).toEqual(4_000_000_000);
+        expect(vDiskSlot?.SlotData.WhiteboardSize).toEqual({AllocatedSize: 1_000_000_000});
+    });
+
     test('Should use NumActiveSlots when calculating empty slots', () => {
         // Scenario: 1 VDisk that occupies 2 physical slots (GroupSizeInUnits: 2)
         const dataWithMultiSlotVDisk: TPDiskInfoResponse = {

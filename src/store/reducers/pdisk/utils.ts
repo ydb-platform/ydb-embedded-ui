@@ -62,10 +62,17 @@ export function preparePDiskDataResponse([pdiskResponse = {}, nodeResponse]: [
         };
     }
 
+    const hostPDiskSlot = {
+        slotSize: SlotSize,
+        // BSC slot size should not get into VDisk WhiteboardSize
+        whiteboardSlotSize: WhiteboardPDiskData.EnforcedDynamicSlotSize,
+        slotSizeInUnits: preparedPDisk.SlotSizeInUnits,
+    };
+
     const preparedVDisks = WhiteboardVDisksData.map((disk) => ({
         // VDisks in pdisk info response have no nested PDisk data,
         // so PDisk slot size should be passed explicitly to calculate VDisk size limit
-        ...prepareWhiteboardVDiskData({...disk, NodeId}, SlotSize),
+        ...prepareWhiteboardVDiskData({...disk, NodeId}, hostPDiskSlot),
         PDiskType: preparedPDisk.Type,
         PDiskPath: preparedPDisk.Path,
     }));
