@@ -44,10 +44,12 @@ export function getSlotSizes(
         capacityMetricsEnabled,
     });
 
-    if (!limit) {
+    if (limit === undefined) {
         // Unknown limit: no fill and base slot height
         return {used, limit};
     }
+
+    const hasUsagePercent = used !== undefined && limit > 0;
 
     return {
         used,
@@ -55,6 +57,7 @@ export function getSlotSizes(
         // In case used size is more than limit
         // use used size as total to show correct slot relative size
         total: Math.max(limit, used ?? 0),
-        usagePercent: used === undefined ? undefined : Math.floor((used * 100) / limit),
+        // Zero limit is a known value, but usage percent is unknown for it
+        usagePercent: hasUsagePercent ? Math.floor((used * 100) / limit) : undefined,
     };
 }

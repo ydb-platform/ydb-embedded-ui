@@ -136,6 +136,10 @@ export interface TPDiskInfo {
     ExpectedSlotCount?: number;
     NumActiveSlots?: number;
     /** uint64 */
+    ExpectedSlotSize?: string;
+    /** uint64 */
+    UserChunkPoolSize?: string;
+    /** uint64 */
     Category?: string;
     DecommitStatus?: EDecommitStatus;
     MaintenanceStatus?: EMaintenanceStatus;

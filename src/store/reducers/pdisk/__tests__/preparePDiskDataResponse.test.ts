@@ -442,7 +442,7 @@ describe('preparePDiskDataResponse', () => {
     });
 
     test('Should not use BSC quota limits for VDisk WhiteboardSize', () => {
-        const data = {
+        const data: TPDiskInfoResponse = {
             ...rawData,
             Whiteboard: {
                 ...rawData.Whiteboard,
@@ -462,10 +462,9 @@ describe('preparePDiskDataResponse', () => {
             },
             BSC: {
                 ...rawData.BSC,
-                // The field is not expected in BSC data, but merged PDisk data is not typed by source
                 PDisk: {...rawData.BSC?.PDisk, UserChunkPoolSize: '150000000000'},
             },
-        } as TPDiskInfoResponse;
+        };
         const vDiskSlot = preparePDiskDataResponse([data, {}]).SlotItems?.find(
             (slot) => slot.SlotType === 'vDisk',
         );

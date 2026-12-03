@@ -530,6 +530,67 @@ describe('prepareVDiskSizeFields', () => {
         });
     });
 
+    test('uses hard quota as a limit and clamps available size by its remainder', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '25',
+            AvailableSize: '900',
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 2,
+                expectedSlotSize: '100',
+            }),
+        });
+
+        expect(data).toMatchObject({
+            SizeLimit: 192,
+            AvailableSize: 167,
+            FreeSize: 167,
+            AllocatedPercent: 13,
+            DisplaySize: {AllocatedSize: 25, SizeLimit: 192},
+        });
+    });
+
+    test('preserves available size smaller than hard quota remainder', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '25',
+            AvailableSize: '50',
+            ...getVDiskQuotaFields({slotSize: '96', groupSizeInUnits: 2, expectedSlotSize: '100'}),
+        });
+
+        expect(data).toMatchObject({SizeLimit: 192, AvailableSize: 50, FreeSize: 50});
+    });
+
+    test('keeps zero hard quota with positive available size', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '150',
+            AvailableSize: '900',
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                expectedSlotSize: '100',
+                userChunkPoolSize: '0',
+            }),
+        });
+
+        expect(data).toMatchObject({
+            SizeLimit: 0,
+            AvailableSize: 0,
+            FreeSize: 0,
+            AllocatedPercent: NaN,
+            DisplaySize: {AllocatedSize: 150, SizeLimit: 0},
+        });
+    });
+
+    test('does not treat nominal weight-based quota as a hard limit', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '25',
+            AvailableSize: '900',
+            ...getVDiskQuotaFields({slotSize: '96', groupSizeInUnits: 2, slotSizeInUnits: 1}),
+        });
+
+        expect(data).toMatchObject({SizeLimit: 925, AvailableSize: 900});
+    });
+
     test('does not infer a display limit from missing available size and a zero slot size', () => {
         const data = prepareVDiskSizeFields({
             AllocatedSize: '100',

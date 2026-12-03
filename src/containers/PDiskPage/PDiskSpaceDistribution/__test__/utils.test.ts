@@ -47,6 +47,20 @@ describe('getSlotSizes', () => {
         });
     });
 
+    test('keeps relative size of a slot with a known zero limit', () => {
+        const slot: SlotItem<'vDisk'> = {
+            SlotType: 'vDisk',
+            SlotData: {DisplaySize: {AllocatedSize: 150 * GB, SizeLimit: 0}},
+        };
+
+        expect(getSlotSizes(slot, {capacityMetricsEnabled: false})).toEqual({
+            used: 150 * GB,
+            limit: 0,
+            total: 150 * GB,
+            usagePercent: undefined,
+        });
+    });
+
     test('keeps log and empty slots sizes as is', () => {
         const slot: SlotItem<'empty'> = {SlotType: 'empty', Total: 15 * GB, SlotData: {Size: 15}};
 

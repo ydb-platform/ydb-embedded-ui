@@ -248,9 +248,9 @@ export function getVDiskQuotaFields(params: VDiskSlotQuotaParams) {
 
     return {
         SlotSize,
-        // Unlike zero slot size, which means unknown, zero quota is a real limit:
-        // physical pool for the slot is empty
-        IsZeroQuota: SlotSize === 0 && Number(params.expectedSlotSize) > 0,
+        // Quota based on ExpectedSlotSize is a hard limit, even when it is zero
+        // (physical pool for the slot is empty). Nominal weight-based quota may be exceeded
+        IsHardQuota: Number(params.expectedSlotSize) > 0 && isNumeric(SlotSize),
     };
 }
 
@@ -340,26 +340,37 @@ export function prepareVDiskSizeFields({
     AvailableSize,
     AllocatedSize,
     SlotSize,
-    IsZeroQuota = false,
+    IsHardQuota = false,
 }: {
     AvailableSize: string | number | undefined;
     AllocatedSize: string | number | undefined;
     SlotSize: string | number | undefined;
-    /** Zero SlotSize is a known limit, not an unknown value */
-    IsZeroQuota?: boolean;
+    /**
+     * SlotSize is a hard limit: it defines size limit regardless of available size,
+     * and available size could not exceed the rest of it
+     */
+    IsHardQuota?: boolean;
 }) {
     const parsedAvailable = Number(AvailableSize);
     const hasKnownAvailableSize = isNumeric(AvailableSize) && parsedAvailable >= 0;
-    const available = hasKnownAvailableSize ? parsedAvailable : 0;
     // Unlike available, allocated is displayed in UI, it is incorrect to fallback it to 0
     const allocated = Number(AllocatedSize);
     const slotSize = Number(SlotSize);
-    const hasSizeLimitFallback = !available && (Boolean(slotSize) || IsZeroQuota);
+    const hasHardQuota = IsHardQuota && isNumeric(SlotSize) && slotSize >= 0;
+
+    let available = hasKnownAvailableSize ? parsedAvailable : 0;
+    if (hasHardQuota) {
+        // Smaller available size reported by VDisk is preserved
+        available = Math.min(available, getQuotaRemainder(slotSize, allocated));
+    }
+
+    // If no available size or available size is 0, slot size should be used as limit.
+    // Zero slot size means unknown, unless it is a hard quota
+    const hasSizeLimitFallback = !available && (Boolean(slotSize) || hasHardQuota);
 
     let sizeLimit = allocated + available;
 
-    // If no available size or available size is 0, slot size should be used as limit
-    if (hasSizeLimitFallback) {
+    if (hasSizeLimitFallback || hasHardQuota) {
         sizeLimit = slotSize;
     }
 
@@ -377,7 +388,7 @@ export function prepareVDiskSizeFields({
     const displayAvailableSize = parseOptionalNonNegativeNumber(AvailableSize);
     const displaySlotSize = parseOptionalNonNegativeNumber(SlotSize);
     let displaySizeLimit: number | undefined;
-    if (!displayAvailableSize && (displaySlotSize || IsZeroQuota)) {
+    if (hasHardQuota || (!displayAvailableSize && displaySlotSize)) {
         displaySizeLimit = displaySlotSize;
     } else if (displayAllocatedSize !== undefined && displayAvailableSize !== undefined) {
         displaySizeLimit = displayAllocatedSize + displayAvailableSize;
@@ -394,6 +405,13 @@ export function prepareVDiskSizeFields({
             SizeLimit: displaySizeLimit,
         },
     };
+}
+
+function getQuotaRemainder(quota: number, allocated: number) {
+    if (!Number.isFinite(allocated) || allocated < 0) {
+        return quota;
+    }
+    return Math.max(quota - allocated, 0);
 }
 
 function getVDiskFreeSize({
