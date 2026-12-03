@@ -12,17 +12,46 @@ export function filterTenantsByProblems(tenants: PreparedTenant[], withProblems:
     }
     return tenants;
 }
+/**
+ * `UserAttributes.database_id` is inherited by serverless databases from their shared database,
+ * so it identifies a database only when a single database claims it.
+ */
+function getOwnedDatabaseIds(tenants: PreparedTenant[]) {
+    const claims = new Map<string, number>();
+
+    for (const tenant of tenants) {
+        const databaseId = tenant.UserAttributes?.database_id;
+        if (databaseId) {
+            claims.set(databaseId, (claims.get(databaseId) ?? 0) + 1);
+        }
+    }
+
+    return (tenant: PreparedTenant) => {
+        const databaseId = tenant.UserAttributes?.database_id;
+        const isOwned =
+            databaseId && databaseId !== tenant.ResourceId && claims.get(databaseId) === 1;
+
+        return isOwned ? databaseId : undefined;
+    };
+}
+
 export function filterTenantsBySearch(tenants: PreparedTenant[], search: string) {
     const preparedSearch = search.trim();
+    if (!preparedSearch) {
+        return tenants;
+    }
+
     const re = new RegExp(escapeRegExp(preparedSearch), 'i');
+    const getOwnedDatabaseId = getOwnedDatabaseIds(tenants);
 
     return tenants.filter((item) => {
         const searchableValues = [
             item.Name,
             item.controlPlaneName,
             item.Id,
+            ...(item.KnownIds ?? []),
             item.ControlPlane?.id,
-            item.UserAttributes?.database_id,
+            getOwnedDatabaseId(item),
         ];
 
         return searchableValues.some((value) => value && re.test(value));

@@ -36,6 +36,8 @@ export interface TBridgeDatabaseSyncInfo {
 export interface TTenant {
     Name?: string;
     Id?: string;
+    /** Other ids of the database, e.g. the viewer id when meta puts the control plane id into `Id` */
+    KnownIds?: string[];
     Cluster?: string;
     Type?: ETenantType;
     BridgeMode?: boolean;

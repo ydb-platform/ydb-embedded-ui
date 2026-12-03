@@ -55,6 +55,67 @@ describe('filterTenantsBySearch', () => {
         expect(getNames('etn0bbbb')).toEqual(['/Root/second']);
     });
 
+    test('finds databases by ids from KnownIds', () => {
+        const metaTenants = [
+            makeTenant({
+                Name: '/Root/warehouse',
+                Id: 'warehouse-cp-id',
+                KnownIds: ['72057594046678944-101'],
+                ControlPlane: {id: 'warehouse-cp-id'},
+            }),
+            makeTenant({Name: '/Root/other', Id: '72057594046678944-202'}),
+        ];
+
+        const result = filterTenantsBySearch(metaTenants, '72057594046678944-101');
+
+        expect(result.map((tenant) => tenant.Name)).toEqual(['/Root/warehouse']);
+    });
+
+    describe('database_id shared with serverless databases', () => {
+        const shared = makeTenant({
+            Name: '/Root/yq-shared',
+            Type: 'Shared',
+            Id: 'shared-cp-id',
+            KnownIds: ['72057594046678944-1'],
+            ControlPlane: {id: 'shared-cp-id'},
+            UserAttributes: {database_id: 'shared-cp-id'},
+        });
+        const serverlessA = makeTenant({
+            Name: '/Root/yq-a',
+            Type: 'Serverless',
+            Id: '72057594046678944-2',
+            ResourceId: 'shared-cp-id',
+            UserAttributes: {database_id: 'shared-cp-id'},
+        });
+        const serverlessB = makeTenant({
+            Name: '/Root/yq-b',
+            Type: 'Serverless',
+            Id: '72057594046678944-3',
+            ResourceId: 'shared-cp-id',
+            UserAttributes: {database_id: 'shared-cp-id'},
+        });
+
+        const searchNames = (rows: PreparedTenant[]) =>
+            filterTenantsBySearch(rows, 'shared-cp-id').map((tenant) => tenant.Name);
+
+        test('finds only the shared database by its id', () => {
+            expect(searchNames([shared, serverlessA, serverlessB])).toEqual(['/Root/yq-shared']);
+        });
+
+        test('finds nothing when the shared database is not in the list', () => {
+            expect(searchNames([serverlessA, serverlessB])).toEqual([]);
+            expect(searchNames([serverlessA])).toEqual([]);
+        });
+    });
+
+    test('keeps databases without searchable fields when search is empty', () => {
+        const rows = [makeTenant({Name: ''}), makeTenant({Name: '/Root/named'})];
+
+        expect(filterTenantsBySearch(rows, '')).toBe(rows);
+        expect(filterTenantsBySearch(rows, '   ')).toBe(rows);
+        expect(filterTenantsBySearch(rows, 'literal')).toEqual([]);
+    });
+
     test('returns nothing when no field matches', () => {
         expect(getNames('missing')).toEqual([]);
     });
