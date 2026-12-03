@@ -9,7 +9,6 @@ import {
     useTopicDataAvailable,
 } from '../../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
-import {isRuntimeTenant} from '../../../store/reducers/tenant/availability';
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
@@ -63,13 +62,7 @@ export function useDiagnosticsPages({
     );
     const replications = isDatabase ? uiFactory.replications : undefined;
     const replicationsTab = useTypedSelector(
-        (state) =>
-            replications?.getTabConfig(
-                state,
-                database,
-                // A control plane only record has no prepared runtime data
-                !isError && isRuntimeTenant(databaseData) ? databaseData : undefined,
-            ),
+        (state) => replications?.getTabConfig(state, database, isError ? undefined : databaseData),
         shallowEqual,
     );
     const controlPlaneError = metaErrors?.control_plane;

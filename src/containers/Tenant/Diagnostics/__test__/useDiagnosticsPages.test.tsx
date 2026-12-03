@@ -99,9 +99,15 @@ describe('useDiagnosticsPages', () => {
     });
 
     test('a cold start keeps only the tabs served by the control plane', () => {
+        const controlPlaneRecord = {availability: 'control-plane', ControlPlane: {id: 'db-id'}};
+        const getTabConfig = jest.fn().mockReturnValue({});
         configureUIFactory({
             renderBackups: () => null,
-            replications: {renderTabContent: () => null, getTabConfig: () => ({})},
+            replications: {renderTabContent: () => null, getTabConfig},
+        });
+        (useTenantBaseInfo as jest.Mock).mockReturnValue({
+            controlPlane: controlPlaneRecord.ControlPlane,
+            databaseData: controlPlaneRecord,
         });
         (useDatabaseRuntimeState as jest.Mock).mockReturnValue({coldStart: true});
         const getPages = () =>
@@ -120,6 +126,12 @@ describe('useDiagnosticsPages', () => {
             TENANT_DIAGNOSTICS_TABS_IDS.backups,
             TENANT_DIAGNOSTICS_TABS_IDS.replications,
         ]);
+        // Replications get the control plane record: there is no runtime data to prepare
+        expect(getTabConfig).toHaveBeenLastCalledWith(
+            expect.anything(),
+            '/local',
+            controlPlaneRecord,
+        );
 
         (useControlPlaneOperationsAvailable as jest.Mock).mockReturnValue(true);
         expect(getPages()).toContain(TENANT_DIAGNOSTICS_TABS_IDS.operations);
