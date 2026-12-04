@@ -94,11 +94,9 @@ export function StorageGroupsControls({
     const displayTypeSelector = withTypeSelector && isUserAllowedToMakeChanges;
     const canUseStorageExpertMode =
         storageExpertModeAvailable && Boolean(isUserAllowedToMakeChanges);
-    const isExpertModePanelVisible =
-        canUseStorageExpertMode && isStorageExpertMode && isVDisksPDisksColumnVisible;
 
     return (
-        <div className={b('controls')}>
+        <Flex direction="column" gap={2} width="100%">
             <Flex gap={2} alignItems="center" wrap className={b('controls-row')}>
                 <Search
                     tableFilter
@@ -145,16 +143,14 @@ export function StorageGroupsControls({
                         {i18n('controls_expert-mode')}
                     </Button>
                 ) : null}
+                {dataIssuesIndicator ? (
+                    <div className={b('data-issues')}>{dataIssuesIndicator}</div>
+                ) : null}
             </Flex>
-            {isExpertModePanelVisible ? (
-                <div className={b('expert-mode-panel')}>
-                    <StorageGroupsExpertModePanel />
-                </div>
+            {canUseStorageExpertMode && isStorageExpertMode && isVDisksPDisksColumnVisible ? (
+                <StorageGroupsExpertModePanel />
             ) : null}
-            {dataIssuesIndicator ? (
-                <div className={b('data-issues')}>{dataIssuesIndicator}</div>
-            ) : null}
-        </div>
+        </Flex>
     );
 }
 

@@ -9,25 +9,9 @@
         @include mixins.search();
     }
 
-    // The data issues label sits next to the controls row in a column of its own, and the
-    // expert mode panel takes only the first column: the label has room in the controls,
-    // and the panel stays as wide as the row when the label comes and goes.
-    &__controls {
-        display: grid;
-        align-items: center;
-        grid-template-columns: max-content max-content;
-        row-gap: var(--g-spacing-2);
-    }
-
     &__data-issues {
         display: flex;
-        grid-area: 1 / 2;
-
-        margin-inline-start: var(--g-spacing-2);
-    }
-
-    &__expert-mode-panel {
-        grid-area: 2 / 1;
+        flex-shrink: 0;
     }
 
     &__table {
