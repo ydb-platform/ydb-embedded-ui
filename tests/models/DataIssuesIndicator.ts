@@ -28,7 +28,7 @@ export class DataIssuesIndicator {
      */
     async getPlaceInControls() {
         return this.button.evaluate((label) => {
-            // In the storage controls the label stands in a zero-width slot of the row
+            // In the storage controls the label stands in a wrapper of its own in the row
             let rowItem: Element = label;
             while (rowItem.parentElement && rowItem.parentElement.children.length === 1) {
                 rowItem = rowItem.parentElement;

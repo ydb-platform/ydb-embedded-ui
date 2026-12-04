@@ -65,7 +65,9 @@ TableWithControlsLayout.Controls = function TableControls({
 }: TableWithControlsLayoutItemProps) {
     return (
         <Flex justifyContent="space-between" className={b('controls-wrapper')} gap={2}>
-            <div className={b('controls', className)}>{children}</div>
+            <div className={b('controls-area')}>
+                <div className={b('controls', className)}>{children}</div>
+            </div>
             <div className={b('extra-controls')}>{renderExtraControls?.()}</div>
         </Flex>
     );

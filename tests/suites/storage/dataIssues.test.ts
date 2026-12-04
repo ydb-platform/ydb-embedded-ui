@@ -87,7 +87,7 @@ test.describe('Storage groups data issues', () => {
         await expect(indicator.button).toHaveCount(0);
     });
 
-    test('keeps the width of the expert mode panel when the label appears', async ({page}) => {
+    test('gives the label room in the controls over the expert mode panel', async ({page}) => {
         let broken = false;
         await setupDataIssuesMocks(page, {
             groups: () => createGroupsResponse(broken ? {Problems: ['bsc-timeout']} : {}),
@@ -109,7 +109,6 @@ test.describe('Storage groups data issues', () => {
         const indicator = new DataIssuesIndicator(page);
         await expect(panel).toBeVisible();
         await expect(indicator.button).toHaveCount(0);
-        const panelWidth = (await panel.boundingBox())?.width;
 
         broken = true;
         const tableResponse = waitForTableResponse(page, 'groups');
@@ -118,7 +117,12 @@ test.describe('Storage groups data issues', () => {
 
         await expect(indicator.button).toBeVisible();
         expect(await indicator.getPlaceInControls()).toEqual(LAST_IN_CONTROLS);
-        expect((await panel.boundingBox())?.width).toBe(panelWidth);
+        // The label takes its width in the row, so it never sticks out of the controls,
+        // where the column setup would cover it at the end of the horizontal scroll
+        const rightEdge = (element: Element) => element.getBoundingClientRect().right;
+        const labelRight = await indicator.button.evaluate(rightEdge);
+        const panelRight = await panel.evaluate(rightEdge);
+        expect(labelRight).toBeLessThanOrEqual(panelRight + 0.5);
     });
 
     test('shows the reason in place of the groups when grouping was not applied', async ({
