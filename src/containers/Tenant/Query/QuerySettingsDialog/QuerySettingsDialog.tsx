@@ -13,7 +13,7 @@ import {
 } from '@gravity-ui/uikit';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {flushSync} from 'react-dom';
-import type {FieldErrors} from 'react-hook-form';
+import type {ControllerProps, FieldErrors} from 'react-hook-form';
 import {Controller, useForm} from 'react-hook-form';
 import type {z} from 'zod';
 
@@ -62,6 +62,13 @@ import {useQueryProfileRecovery} from './useQueryProfileRecovery';
 import './QuerySettingsDialog.scss';
 
 const b = cn('ydb-query-settings-dialog');
+const transactionModes = QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.options;
+const selectableTransactionModes = transactionModes.filter(
+    (option) => option.value !== TRANSACTION_MODES.snapshotrw,
+);
+const tracingLevels = QUERY_SETTINGS_FIELD_SETTINGS.tracingLevel.options.filter(
+    (option) => option.value !== TRACING_LEVELS.off,
+);
 
 function focusRecoveryError(element: HTMLDivElement | null) {
     element?.focus();
@@ -106,22 +113,25 @@ const advancedFields = [
     'timeout',
 ] as const;
 
-function SettingRow({
-    name,
-    labelFor = name,
+function SettingRow<Name extends keyof QuerySettings>({
+    labelFor,
     help,
     children,
-}: {
-    name: keyof QuerySettings;
+    ...controller
+}: Pick<
+    ControllerProps<QuerySettingsFormInput, Name, QuerySettings>,
+    'name' | 'control' | 'render'
+> & {
     labelFor?: string;
     help?: string;
-    children: React.ReactNode;
+    children?: React.ReactNode;
 }) {
+    const {name} = controller;
     const title = QUERY_SETTINGS_FIELD_SETTINGS[name].title;
     return (
         <div className={b('dialog-row')}>
             <div className={b('field-title')}>
-                <label htmlFor={labelFor}>{title}</label>
+                <label htmlFor={labelFor ?? name}>{title}</label>
                 {help && (
                     <HelpMark
                         aria-label={i18n('context_field-help', {field: title})}
@@ -131,7 +141,10 @@ function SettingRow({
                     </HelpMark>
                 )}
             </div>
-            <div className={b('control-wrapper', {[name]: true})}>{children}</div>
+            <div className={b('control-wrapper', {[name]: true})}>
+                <Controller {...controller} />
+                {children}
+            </div>
         </div>
     );
 }
@@ -194,18 +207,11 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         setBaselineSettings((settings) => ({...settings, resourcePool: normalizedResourcePool}));
     }, [isResourcePoolsLoading, resourcePool, normalizedResourcePool, setValue]);
 
-    const transactionModeOptions = React.useMemo(
-        () =>
-            QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.options.filter((option) => {
-                // Keep a previously saved mode available for this draft, including undoing an unsaved change.
-                return (
-                    option.value !== TRANSACTION_MODES.snapshotrw ||
-                    (enableSnapshotReadWrite &&
-                        baselineSettings.transactionMode === TRANSACTION_MODES.snapshotrw)
-                );
-            }),
-        [enableSnapshotReadWrite, baselineSettings.transactionMode],
-    );
+    // The saved Snapshot Read-Write remains selectable for undoing changes to this draft.
+    const transactionModeOptions =
+        enableSnapshotReadWrite && baselineSettings.transactionMode === TRANSACTION_MODES.snapshotrw
+            ? transactionModes
+            : selectableTransactionModes;
 
     const updateTimeoutForQueryMode = (mode: QueryMode) => {
         if (mode === 'query') {
@@ -216,13 +222,9 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         }
     };
 
-    const automaticTimeoutFor = (initial: QuerySettings, mode: QueryMode) =>
+    const timeoutInMode = (settings: QuerySettings, mode: QueryMode, resetTimeout = false) =>
         getEffectiveQueryTimeout(
-            {
-                ...initial,
-                queryMode: mode,
-                timeout: timeoutResetByMode.current ? null : initial.timeout,
-            },
+            {...settings, queryMode: mode, timeout: resetTimeout ? null : settings.timeout},
             isQueryStreamingEnabled,
         );
 
@@ -230,15 +232,11 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         let initial = baselineSettings;
         let applied = data;
         if (recovery.read) {
-            const initialTimeoutInDraftMode = getEffectiveQueryTimeout(
-                {...initial, queryMode: data.queryMode},
-                isQueryStreamingEnabled,
-            );
             const {changed} = getQuerySettingsChanges(
                 initial,
                 data,
                 isQueryStreamingEnabled,
-                initialTimeoutInDraftMode,
+                timeoutInMode(initial, data.queryMode),
             );
             if (!changed.length) {
                 onClose();
@@ -266,7 +264,7 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
             initial,
             applied,
             isQueryStreamingEnabled,
-            automaticTimeoutFor(initial, applied.queryMode),
+            timeoutInMode(initial, applied.queryMode, timeoutResetByMode.current),
         );
         if (params) {
             try {
@@ -296,29 +294,23 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
                         <Alert theme="danger" message={i18n('error_read-settings')} />
                     </div>
                 )}
-                <SettingRow name="statisticsMode">
-                    <Controller
-                        name="statisticsMode"
-                        control={control}
-                        render={({field}) => (
-                            <SegmentedRadioGroup
-                                {...field}
-                                aria-label={QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.title}
-                                onUpdate={field.onChange}
-                            >
-                                {QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.options.map(
-                                    (option) => (
-                                        <SegmentedRadioGroup.Option
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.content}
-                                        </SegmentedRadioGroup.Option>
-                                    ),
-                                )}
-                            </SegmentedRadioGroup>
-                        )}
-                    />
+                <SettingRow
+                    name="statisticsMode"
+                    control={control}
+                    render={({field}) => (
+                        <SegmentedRadioGroup
+                            {...field}
+                            aria-label={QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.title}
+                            onUpdate={field.onChange}
+                        >
+                            {QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.options.map((option) => (
+                                <SegmentedRadioGroup.Option key={option.value} value={option.value}>
+                                    {option.content}
+                                </SegmentedRadioGroup.Option>
+                            ))}
+                        </SegmentedRadioGroup>
+                    )}
+                >
                     <div className={b('description')}>
                         {
                             QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.options.find(
@@ -327,80 +319,75 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
                         }
                     </div>
                 </SettingRow>
-                <SettingRow name="limitRows" help={i18n('context_limit-rows')}>
-                    <Controller
-                        name="limitRows"
-                        control={control}
-                        render={({field: {ref, ...field}}) => {
-                            const rows = Number(field.value);
-                            const grouped = Number.isSafeInteger(rows) && rows >= 1000;
-                            return (
-                                <TextInput
-                                    id="limitRows"
-                                    type="number"
-                                    {...field}
-                                    controlRef={ref}
-                                    value={field.value?.toString() ?? ''}
-                                    className={b('limit-rows', {grouped})}
-                                    placeholder={formatNumber(DEFAULT_QUERY_SETTINGS.limitRows)}
-                                    validationState={errors.limitRows ? 'invalid' : undefined}
-                                    errorMessage={errors.limitRows?.message}
-                                    endContent={
-                                        <span className={b('postfix')}>
-                                            {grouped && (
-                                                <span className={b('grouped-rows')} aria-hidden>
-                                                    {formatNumber(rows)}
-                                                </span>
-                                            )}
-                                            {i18n('form.limit.rows')}
-                                        </span>
-                                    }
-                                />
-                            );
-                        }}
-                    />
-                </SettingRow>
-                <SettingRow name="transactionMode" help={i18n('context_transaction-mode')}>
-                    <Controller
-                        name="transactionMode"
-                        control={control}
-                        render={({field}) => {
-                            const effectiveMode = getEffectiveTransactionMode(
-                                field.value,
-                                enableSnapshotReadWrite,
-                            );
-                            // A fallback is a placeholder so explicitly picking it updates the draft.
-                            return (
-                                <QuerySettingsSelect
-                                    id="transactionMode"
-                                    ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.title}
-                                    setting={
-                                        field.value === effectiveMode ? field.value : undefined
-                                    }
-                                    placeholder={TRANSACTION_MODES_TITLES[effectiveMode]}
-                                    onUpdateSetting={field.onChange}
-                                    settingOptions={transactionModeOptions}
-                                />
-                            );
-                        }}
-                    />
-                </SettingRow>
-                <SettingRow name="resourcePool" help={i18n('context_resource-pool')}>
-                    <Controller
-                        name="resourcePool"
-                        control={control}
-                        render={({field}) => (
-                            <QuerySettingsSelect
-                                id="resourcePool"
-                                ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.resourcePool.title}
-                                setting={field.value ?? RESOURCE_POOL_NO_OVERRIDE_VALUE}
-                                disabled={isResourcePoolsLoading || !resourcePools.length}
-                                onUpdateSetting={field.onChange}
-                                settingOptions={resourcePoolOptions}
+                <SettingRow
+                    name="limitRows"
+                    help={i18n('context_limit-rows')}
+                    control={control}
+                    render={({field: {ref, ...field}}) => {
+                        const rows = Number(field.value);
+                        const grouped = Number.isSafeInteger(rows) && rows >= 1000;
+                        return (
+                            <TextInput
+                                id="limitRows"
+                                type="number"
+                                {...field}
+                                controlRef={ref}
+                                value={field.value?.toString() ?? ''}
+                                className={b('limit-rows', {grouped})}
+                                placeholder={formatNumber(DEFAULT_QUERY_SETTINGS.limitRows)}
+                                validationState={errors.limitRows ? 'invalid' : undefined}
+                                errorMessage={errors.limitRows?.message}
+                                endContent={
+                                    <span className={b('postfix')}>
+                                        {grouped && (
+                                            <span className={b('grouped-rows')} aria-hidden>
+                                                {formatNumber(rows)}
+                                            </span>
+                                        )}
+                                        {i18n('form.limit.rows')}
+                                    </span>
+                                }
                             />
-                        )}
-                    />
-                </SettingRow>
+                        );
+                    }}
+                />
+                <SettingRow
+                    name="transactionMode"
+                    help={i18n('context_transaction-mode')}
+                    control={control}
+                    render={({field}) => {
+                        const effectiveMode = getEffectiveTransactionMode(
+                            field.value,
+                            enableSnapshotReadWrite,
+                        );
+                        // A fallback is a placeholder so explicitly picking it updates the draft.
+                        return (
+                            <QuerySettingsSelect
+                                id="transactionMode"
+                                ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.title}
+                                setting={field.value === effectiveMode ? field.value : undefined}
+                                placeholder={TRANSACTION_MODES_TITLES[effectiveMode]}
+                                onUpdateSetting={field.onChange}
+                                settingOptions={transactionModeOptions}
+                            />
+                        );
+                    }}
+                />
+                <SettingRow
+                    name="resourcePool"
+                    help={i18n('context_resource-pool')}
+                    control={control}
+                    render={({field}) => (
+                        <QuerySettingsSelect
+                            id="resourcePool"
+                            ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.resourcePool.title}
+                            setting={field.value ?? RESOURCE_POOL_NO_OVERRIDE_VALUE}
+                            disabled={isResourcePoolsLoading || !resourcePools.length}
+                            onUpdateSetting={field.onChange}
+                            settingOptions={resourcePoolOptions}
+                        />
+                    )}
+                />
                 <Disclosure
                     className={b('advanced')}
                     summary={i18n('action_advanced-settings')}
@@ -419,117 +406,103 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
                         hidden={!advancedExpanded}
                         onInvalid={revealInvalidField}
                     >
-                        <SettingRow name="queryMode" help={i18n('context_query-type')}>
-                            <Controller
-                                name="queryMode"
-                                control={control}
-                                render={({field}) => (
-                                    <QuerySettingsSelect
-                                        id="queryMode"
-                                        ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.queryMode.title}
-                                        setting={field.value}
-                                        onUpdateSetting={(mode) => {
-                                            field.onChange(mode);
-                                            updateTimeoutForQueryMode(mode);
-                                        }}
-                                        settingOptions={
-                                            QUERY_SETTINGS_FIELD_SETTINGS.queryMode.options
-                                        }
-                                    />
-                                )}
-                            />
-                        </SettingRow>
+                        <SettingRow
+                            name="queryMode"
+                            help={i18n('context_query-type')}
+                            control={control}
+                            render={({field}) => (
+                                <QuerySettingsSelect
+                                    id="queryMode"
+                                    ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.queryMode.title}
+                                    setting={field.value}
+                                    onUpdateSetting={(mode) => {
+                                        field.onChange(mode);
+                                        updateTimeoutForQueryMode(mode);
+                                    }}
+                                    settingOptions={QUERY_SETTINGS_FIELD_SETTINGS.queryMode.options}
+                                />
+                            )}
+                        />
                         {enableTracingLevel && (
                             <SettingRow
                                 name="tracingLevel"
                                 labelFor="tracing-switch"
                                 help={i18n('context_tracing')}
-                            >
-                                <Controller
-                                    name="tracingLevel"
-                                    control={control}
-                                    render={({field}) => (
-                                        <div className={b('tracing')}>
-                                            <Switch
-                                                id="tracing-switch"
-                                                checked={field.value !== TRACING_LEVELS.off}
-                                                onUpdate={(enabled) =>
-                                                    field.onChange(
-                                                        enabled
-                                                            ? TRACING_LEVELS.toplevel
-                                                            : TRACING_LEVELS.off,
-                                                    )
-                                                }
-                                            />
-                                            <QuerySettingsSelect
-                                                id="tracingLevel"
-                                                ariaLabel={i18n('form.tracing-level')}
-                                                disabled={field.value === TRACING_LEVELS.off}
-                                                setting={
-                                                    field.value === TRACING_LEVELS.off
+                                control={control}
+                                render={({field}) => (
+                                    <div className={b('tracing')}>
+                                        <Switch
+                                            id="tracing-switch"
+                                            checked={field.value !== TRACING_LEVELS.off}
+                                            onUpdate={(enabled) =>
+                                                field.onChange(
+                                                    enabled
                                                         ? TRACING_LEVELS.toplevel
-                                                        : field.value
-                                                }
-                                                onUpdateSetting={field.onChange}
-                                                settingOptions={QUERY_SETTINGS_FIELD_SETTINGS.tracingLevel.options.filter(
-                                                    (option) => option.value !== TRACING_LEVELS.off,
-                                                )}
-                                            />
-                                        </div>
-                                    )}
-                                />
-                            </SettingRow>
+                                                        : TRACING_LEVELS.off,
+                                                )
+                                            }
+                                        />
+                                        <QuerySettingsSelect
+                                            id="tracingLevel"
+                                            ariaLabel={i18n('form.tracing-level')}
+                                            disabled={field.value === TRACING_LEVELS.off}
+                                            setting={
+                                                field.value === TRACING_LEVELS.off
+                                                    ? TRACING_LEVELS.toplevel
+                                                    : field.value
+                                            }
+                                            onUpdateSetting={field.onChange}
+                                            settingOptions={tracingLevels}
+                                        />
+                                    </div>
+                                )}
+                            />
                         )}
                         {isQueryStreamingEnabled && (
                             <SettingRow
                                 name="outputChunkMaxSize"
                                 help={i18n('context_output-chunk-max-size')}
-                            >
-                                <Controller
-                                    name="outputChunkMaxSize"
-                                    control={control}
-                                    render={({field: {ref, ...field}}) => (
-                                        <TextInput
-                                            id="outputChunkMaxSize"
-                                            type="number"
-                                            {...field}
-                                            controlRef={ref}
-                                            value={field.value?.toString() ?? ''}
-                                            className={b('output-chunk-max-size')}
-                                            placeholder={formatNumber(1_000_000)}
-                                            validationState={
-                                                errors.outputChunkMaxSize ? 'invalid' : undefined
-                                            }
-                                            errorMessage={errors.outputChunkMaxSize?.message}
-                                            endContent={
-                                                <span className={b('postfix')}>
-                                                    {i18n('form.output.chunk.max.size.bytes')}
-                                                </span>
-                                            }
-                                        />
-                                    )}
-                                />
-                            </SettingRow>
-                        )}
-                        <SettingRow name="pragmas" help={i18n('context_query-prefix')}>
-                            <Controller
-                                name="pragmas"
                                 control={control}
-                                render={({field}) => (
-                                    <TextArea
-                                        id="pragmas"
+                                render={({field: {ref, ...field}}) => (
+                                    <TextInput
+                                        id="outputChunkMaxSize"
+                                        type="number"
                                         {...field}
-                                        className={b('pragmas')}
-                                        placeholder="PRAGMA OrderedColumns;"
-                                        rows={3}
-                                        hasClear
-                                        validationState={errors.pragmas ? 'invalid' : undefined}
-                                        errorMessage={errors.pragmas?.message}
-                                        errorPlacement="inside"
+                                        controlRef={ref}
+                                        value={field.value?.toString() ?? ''}
+                                        className={b('output-chunk-max-size')}
+                                        placeholder={formatNumber(1_000_000)}
+                                        validationState={
+                                            errors.outputChunkMaxSize ? 'invalid' : undefined
+                                        }
+                                        errorMessage={errors.outputChunkMaxSize?.message}
+                                        endContent={
+                                            <span className={b('postfix')}>
+                                                {i18n('form.output.chunk.max.size.bytes')}
+                                            </span>
+                                        }
                                     />
                                 )}
                             />
-                        </SettingRow>
+                        )}
+                        <SettingRow
+                            name="pragmas"
+                            help={i18n('context_query-prefix')}
+                            control={control}
+                            render={({field}) => (
+                                <TextArea
+                                    id="pragmas"
+                                    {...field}
+                                    className={b('pragmas')}
+                                    placeholder="PRAGMA OrderedColumns;"
+                                    rows={3}
+                                    hasClear
+                                    validationState={errors.pragmas ? 'invalid' : undefined}
+                                    errorMessage={errors.pragmas?.message}
+                                    errorPlacement="inside"
+                                />
+                            )}
+                        />
                         <div className={b('dialog-row')}>
                             <Controller
                                 name="timeout"
