@@ -40,8 +40,8 @@ export function QuerySettingsTimeout({
         [onChange],
     );
 
-    const isChecked = value !== null;
     const [isQueryStreamingEnabled] = useQueryStreamingSetting();
+    const isChecked = !isQueryStreamingEnabled || isDisabled || value !== null;
     const switchId = id ? `${id}-switch` : undefined;
 
     return (

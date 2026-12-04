@@ -6,6 +6,7 @@ import {
     DEFAULT_QUERY_SETTINGS,
     MAX_QUERY_TIMEOUT_SECONDS,
     QUERY_MODES,
+    STATISTICS_MODES,
     TRANSACTION_MODES,
 } from '../../../../src/utils/query';
 import {backend, database} from '../../../utils/constants';
@@ -14,6 +15,8 @@ import {NavigationTabs, TenantPage, VISIBILITY_TIMEOUT} from '../TenantPage';
 import {longRunningQuery} from '../constants';
 
 import {ButtonNames, QueryEditor} from './models/QueryEditor';
+
+const querySettingsKey = 'queryExecutionSettings';
 
 async function fulfillResourcePools(route: Route, pools: string[]) {
     await route.fulfill({
@@ -45,17 +48,14 @@ async function setupResourcePoolMock(page: Page, pending?: Promise<void>) {
     });
 }
 
-async function reopenEditorWithOfflineSettings(page: Page) {
+async function reopenEditorWithMetaSettings(
+    page: Page,
+    mockSettings: (route: Route) => Promise<void>,
+) {
     const tenant = new TenantPage(page);
     await tenant.goto({database, schema: database, databasePage: 'database'});
-    await page.route('**/meta/*user_settings*', (route) => route.fulfill({status: 503}));
+    await page.route('**/meta/*user_settings*', mockSettings);
     await page.waitForFunction(() => Boolean(window.api));
-    const failedRead = page.waitForResponse(
-        (response) =>
-            response.status() === 503 &&
-            response.url().includes('/meta/get_user_settings') &&
-            response.request().postDataJSON().name.includes('queryExecutionSettings'),
-    );
     // Enable the real MetaSettings client before the standalone editor mounts.
     await page.evaluate(() => {
         const Api = window.api.constructor as typeof YdbEmbeddedAPI;
@@ -70,7 +70,22 @@ async function reopenEditorWithOfflineSettings(page: Page) {
             defaults: undefined,
         }).metaSettings;
     });
-    await Promise.all([failedRead, tenant.selectNavigationTab(NavigationTabs.Query)]);
+    await tenant.selectNavigationTab(NavigationTabs.Query);
+}
+
+async function reopenEditorWithOfflineSettings(
+    page: Page,
+    mockSettings = (route: Route) => route.fulfill({status: 503}),
+) {
+    await Promise.all([
+        page.waitForResponse(
+            (response) =>
+                response.status() === 503 &&
+                response.url().includes('/meta/get_user_settings') &&
+                response.request().postDataJSON().name.includes(querySettingsKey),
+        ),
+        reopenEditorWithMetaSettings(page, mockSettings),
+    ]);
 }
 
 async function mockQueryRuns(page: Page, editor: QueryEditor, paths: string[]) {
@@ -132,6 +147,10 @@ test.describe('Test Query Settings', async () => {
 
         await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
         await expect(queryEditor.settingsDialog.selectedStatsLevel).toHaveAccessibleName('Full');
+        await expect(page.getByRole('radiogroup', {name: 'Statistic collection'})).toHaveAttribute(
+            'aria-labelledby',
+            /\S/,
+        );
         const advanced = page.getByRole('button', {name: 'Advanced settings', exact: true});
         await expect(advanced).toHaveAttribute('aria-expanded', 'false');
         await queryEditor.settingsDialog.expandAdvanced();
@@ -347,9 +366,7 @@ test.describe('Test Query Settings', async () => {
         expect(await run('SELECT 2;')).not.toHaveProperty('timeout');
     });
 
-    test('When Query Streaming is off, timeout has label and input is visible by default', async ({
-        page,
-    }) => {
+    test('Timeout stays editable when switching query types without streaming', async ({page}) => {
         const queryEditor = new QueryEditor(page);
 
         // Turn off Query Streaming
@@ -365,12 +382,144 @@ test.describe('Test Query Settings', async () => {
         // Verify timeout input is visible by default
         await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(true);
 
-        // Close dialog
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
+        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.scan);
+        await queryEditor.settingsDialog.changeTimeout(30);
+        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
+        await queryEditor.clickGearButton();
+        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.query);
+        await expect(queryEditor.settingsDialog.timeoutInput).toHaveValue('30');
+        await queryEditor.settingsDialog.changeTimeout(45);
+        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
         await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
 
         // Restore Query Streaming
         await toggleEditorSetting(page, 'on', 'Query Streaming');
+    });
+
+    const localSettings = {...DEFAULT_QUERY_SETTINGS, queryMode: QUERY_MODES.scan, timeout: 30};
+    const savedSettings = {
+        ...localSettings,
+        transactionMode: TRANSACTION_MODES.snapshotrw,
+        statisticsMode: STATISTICS_MODES.none,
+        futureField: true,
+    };
+    for (const {profile, batchValue, expected} of [
+        {profile: 'saved', batchValue: JSON.stringify(savedSettings), expected: savedSettings},
+        {profile: 'missing', batchValue: undefined, expected: localSettings},
+        {profile: 'corrupt', batchValue: '[1,2]', expected: localSettings},
+        {profile: 'unknown content type', batchValue: null, expected: savedSettings},
+    ]) {
+        test(`Apply retries after a failed settings read (${profile} profile)`, async ({page}) => {
+            const {timeout, ...expectedProfile} = expected;
+            await page.setViewportSize({width: 390, height: 730});
+            await page.evaluate(
+                ({name, value}) => localStorage.setItem(name, JSON.stringify(value)),
+                {name: querySettingsKey, value: localSettings},
+            );
+
+            let available = false;
+            const writes: unknown[] = [];
+            await reopenEditorWithOfflineSettings(page, async (route) => {
+                const request = route.request();
+                const url = new URL(request.url());
+                if (url.pathname.endsWith('/meta/get_user_settings') && available) {
+                    await route.fulfill({
+                        json: {[querySettingsKey]: batchValue},
+                    });
+                } else if (
+                    available &&
+                    request.method() === 'GET' &&
+                    url.searchParams.get('name') === querySettingsKey
+                ) {
+                    await route.fulfill({
+                        contentType: 'text/plain',
+                        body: JSON.stringify(expected),
+                    });
+                } else if (
+                    request.method() === 'POST' &&
+                    url.searchParams.get('name') === querySettingsKey
+                ) {
+                    writes.push(JSON.parse(request.postDataJSON()));
+                    await route.fulfill({json: {status: 'SUCCESS'}});
+                } else {
+                    await route.fulfill({status: 503});
+                }
+            });
+
+            const queryEditor = new QueryEditor(page);
+            const {settingsDialog} = queryEditor;
+            await queryEditor.clickGearButton();
+            await expect(settingsDialog.getTimeoutValue()).resolves.toBe(String(timeout));
+            await settingsDialog.clickButton(ButtonNames.Apply);
+            await expect(settingsDialog.isHidden()).resolves.toBe(true);
+
+            await queryEditor.clickGearButton();
+            await settingsDialog.changeQueryMode(QUERY_MODES.query);
+            await settingsDialog.changeQueryMode(QUERY_MODES.scan);
+            await settingsDialog.clickButton(ButtonNames.Apply);
+            const alert = page.getByRole('alert').filter({hasText: 'Click Apply to try again'});
+            await expect(alert).toBeFocused();
+            await expect(alert).toBeInViewport({ratio: 1});
+            await expect(settingsDialog.timeoutInput).toHaveValue('');
+            expect(writes).toEqual([]);
+
+            available = true;
+            await settingsDialog.clickButton(ButtonNames.Apply);
+            await expect(settingsDialog.isHidden()).resolves.toBe(true);
+            await expect.poll(() => writes).toEqual([expectedProfile]);
+        });
+    }
+
+    test('A delayed profile fills untouched fields and preserves draft edits', async ({page}) => {
+        const reply = Promise.withResolvers<void>();
+        const editor = new QueryEditor(page);
+        const saved = {
+            ...DEFAULT_QUERY_SETTINGS,
+            statisticsMode: STATISTICS_MODES.none,
+            timeout: 61,
+            futureField: true,
+        };
+        const writes: unknown[] = [];
+        await reopenEditorWithMetaSettings(page, async (route) => {
+            const request = route.request();
+            const url = new URL(request.url());
+            if (
+                url.pathname.endsWith('/meta/get_user_settings') &&
+                request.postDataJSON().name.includes(querySettingsKey)
+            ) {
+                // Let the layout bootstrap finish; hold the editor's own profile read.
+                if (request.postDataJSON().name.includes('drawer-width')) {
+                    await route.fulfill({status: 503});
+                    return;
+                }
+                await reply.promise;
+                await route.fulfill({json: {[querySettingsKey]: JSON.stringify(saved)}});
+            } else if (
+                request.method() === 'POST' &&
+                url.searchParams.get('name') === querySettingsKey
+            ) {
+                writes.push(JSON.parse(request.postDataJSON()));
+                await route.fulfill({json: {status: 'SUCCESS'}});
+            } else {
+                await route.fulfill({json: {}});
+            }
+        });
+        const {settingsDialog} = editor;
+        try {
+            await editor.clickGearButton();
+            await expect(settingsDialog.selectedStatsLevel).toHaveAccessibleName('Full');
+            await settingsDialog.changeLimitRows(49);
+            await settingsDialog.changeQueryMode(QUERY_MODES.scan);
+        } finally {
+            reply.resolve();
+        }
+        await expect(settingsDialog.selectedStatsLevel).toHaveAccessibleName('None');
+        await expect(settingsDialog.limitRowsInput).toHaveValue('49');
+        await expect(settingsDialog.timeoutInput).toHaveValue('61');
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        await expect
+            .poll(() => writes)
+            .toEqual([{...saved, queryMode: QUERY_MODES.scan, limitRows: 49}]);
     });
 
     test('Resource pool selection persists and controls the outgoing query', async ({page}) => {

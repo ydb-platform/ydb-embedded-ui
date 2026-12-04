@@ -131,6 +131,10 @@ function getRemoteSettingsClient() {
     return client;
 }
 
+function isReadingForUpdate(name: string, client: MetaSettingsAPI) {
+    return [...readsForUpdate].some((read) => read.name === name && read.client === client);
+}
+
 function applySettingsRead({
     name,
     remoteValue,
@@ -149,10 +153,7 @@ function applySettingsRead({
     }
 
     // A pending user write will create the missing setting with the edited value.
-    if (
-        inFlightLocalStorageMigrations.has(name) ||
-        [...readsForUpdate].some((read) => read.name === name && read.client === client)
-    ) {
+    if (inFlightLocalStorageMigrations.has(name) || isReadingForUpdate(name, client)) {
         return;
     }
 
@@ -183,6 +184,10 @@ export const settingsApi = api.injectEndpoints({
                         preventBatching: SETTINGS_OPTIONS[name]?.preventBatching,
                     });
                     if (!isValidRemoteSetting(name, remoteValue)) {
+                        if (isReadingForUpdate(name, client)) {
+                            // Keep the local copy until the user applies the edit.
+                            return {data: remoteValue};
+                        }
                         throw new Error('Invalid remote setting');
                     }
                     if (shouldSnapshotBeforeOverwriteLocalStorage({name, remoteValue})) {
@@ -299,7 +304,15 @@ export const readSettingForUpdate = (name: string) => async (dispatch: AppDispat
             ),
         ).unwrap();
         await inFlightLocalStorageMigrations.get(name);
-        return value;
+        if (isValidRemoteSetting(name, value)) {
+            return value;
+        }
+        // A batch null can hide a stored record with an unrecognized content type in EM.
+        if (value === null && read.client) {
+            const original = await read.client.getSingleSetting({name, preventBatching: true});
+            return isValidRemoteSetting(name, original) ? original : undefined;
+        }
+        return undefined;
     } finally {
         readsForUpdate.delete(read);
     }

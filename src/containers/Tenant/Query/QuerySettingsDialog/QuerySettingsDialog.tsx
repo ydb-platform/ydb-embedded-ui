@@ -115,6 +115,7 @@ const advancedFields = [
 
 function SettingRow<Name extends keyof QuerySettings>({
     labelFor,
+    groupLabelId,
     help,
     children,
     ...controller
@@ -123,6 +124,7 @@ function SettingRow<Name extends keyof QuerySettings>({
     'name' | 'control' | 'render'
 > & {
     labelFor?: string;
+    groupLabelId?: string;
     help?: string;
     children?: React.ReactNode;
 }) {
@@ -131,7 +133,11 @@ function SettingRow<Name extends keyof QuerySettings>({
     return (
         <div className={b('dialog-row')}>
             <div className={b('field-title')}>
-                <label htmlFor={labelFor ?? name}>{title}</label>
+                {groupLabelId ? (
+                    <span id={groupLabelId}>{title}</span>
+                ) : (
+                    <label htmlFor={labelFor ?? name}>{title}</label>
+                )}
                 {help && (
                     <HelpMark
                         aria-label={i18n('context_field-help', {field: title})}
@@ -160,15 +166,18 @@ function SettingsFields({disabled, children}: React.PropsWithChildren<{disabled:
 function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettingsFormProps) {
     const [initialValues, updateSettings, recoverProfile] = querySettings;
     const [baselineSettings, setBaselineSettings] = React.useState(initialValues);
+    const awaitingInitialProfile = React.useRef(Boolean(recoverProfile));
     const recovery = useQueryProfileRecovery(open, recoverProfile);
     const timeoutResetByMode = React.useRef(false);
+    const statisticsLabelId = React.useId();
     const [advancedExpanded, setAdvancedExpanded] = React.useState(false);
     const {
         control,
         handleSubmit,
+        reset,
         setValue,
         watch,
-        formState: {errors},
+        formState: {dirtyFields, errors},
     } = useForm<QuerySettingsFormInput, unknown, QuerySettings>({
         defaultValues: baselineSettings,
         resolver: zodResolver(querySettingsValidationSchema),
@@ -194,9 +203,19 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         [resourcePools],
     );
 
-    const timeout = watch('timeout');
     const queryMode = watch('queryMode');
     const statisticsMode = watch('statisticsMode');
+
+    React.useEffect(() => {
+        if (open && awaitingInitialProfile.current && !recoverProfile) {
+            awaitingInitialProfile.current = false;
+            setBaselineSettings(initialValues);
+            reset(initialValues, {
+                keepDirtyValues: Object.keys(dirtyFields).length > 0,
+                keepErrors: true,
+            });
+        }
+    }, [open, recoverProfile, initialValues, dirtyFields, reset]);
 
     React.useEffect(() => {
         if (isResourcePoolsLoading || !resourcePool || resourcePool === normalizedResourcePool) {
@@ -214,11 +233,9 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
             : selectableTransactionModes;
 
     const updateTimeoutForQueryMode = (mode: QueryMode) => {
-        if (mode === 'query') {
+        if (isQueryStreamingEnabled && mode === 'query') {
             timeoutResetByMode.current = true;
-            setValue('timeout', null);
-        } else if (timeout === null) {
-            setValue('timeout', '');
+            setValue('timeout', null, {shouldDirty: true});
         }
     };
 
@@ -228,7 +245,12 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
             isQueryStreamingEnabled,
         );
 
-    const submit = async (data: QuerySettings) => {
+    const submit = async (draft: QuerySettings) => {
+        // Only a streaming QueryService query can store the switch's off state.
+        const data =
+            draft.timeout === null
+                ? {...draft, timeout: getEffectiveQueryTimeout(draft, isQueryStreamingEnabled)}
+                : draft;
         let initial = baselineSettings;
         let applied = data;
         if (recovery.read) {
@@ -296,11 +318,12 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
                 )}
                 <SettingRow
                     name="statisticsMode"
+                    groupLabelId={statisticsLabelId}
                     control={control}
                     render={({field}) => (
                         <SegmentedRadioGroup
                             {...field}
-                            aria-label={QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.title}
+                            aria-labelledby={statisticsLabelId}
                             onUpdate={field.onChange}
                         >
                             {QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.options.map((option) => (

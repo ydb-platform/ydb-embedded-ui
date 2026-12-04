@@ -24,7 +24,7 @@
   "field_timeout-in-seconds": "Таймаут в секундах",
   "action_advanced-settings": "Расширенные настройки",
   "value_recommended": "Рекомендуется",
-  "value_legacy": "Устаревший",
+  "value_legacy": "Прежний API",
   "value_deprecated": "Устаревший",
   "context_query-service": "Основной API для выполнения запросов",
   "context_field-help": "Справка: {{field}}",

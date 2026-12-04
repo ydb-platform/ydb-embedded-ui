@@ -5,7 +5,7 @@ import type {SettingsObject} from '../../../../store/reducers/settings/types';
 type ReadProfile = () => Promise<SettingsObject>;
 
 export function useQueryProfileRecovery(open: boolean, readBeforeWrite?: ReadProfile) {
-    // A late success doesn't change the values used to initialize the open draft.
+    // A draft opened before profile confirmation still merges only its edits on Apply.
     const [readAtOpen] = React.useState(() => readBeforeWrite);
     const recover = readAtOpen ?? readBeforeWrite;
     const pending = React.useRef<Promise<SettingsObject> | null>(null);
