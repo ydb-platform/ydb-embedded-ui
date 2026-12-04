@@ -1,13 +1,14 @@
 import React from 'react';
 
-import {skipToken} from '@reduxjs/toolkit/query';
+import {QueryStatus, skipToken} from '@reduxjs/toolkit/query';
 
 import {useTypedDispatch} from '../../../utils/hooks/useTypedDispatch';
 import {useTypedSelector} from '../../../utils/hooks/useTypedSelector';
 
-import {SUPERSEDED_SETTINGS_WRITE_ERROR, settingsApi} from './api';
+import {SUPERSEDED_SETTINGS_WRITE_ERROR, readSettingForUpdate, settingsApi} from './api';
 import {getSettingValue, setSettingValue} from './settings';
 import type {SettingSaveTarget} from './types';
+import {isValidRemoteSetting, parseSettingValue} from './utils';
 
 type SaveSettingValue<T> = (value: T | undefined) => boolean;
 
@@ -18,6 +19,7 @@ export function useSetting<T>(
     value: T | undefined;
     saveValue: SaveSettingValue<T>;
     isLoading: boolean;
+    readBeforeWrite?: () => Promise<T | undefined>;
 } {
     const remoteAvailable = Boolean(window.api?.metaSettings);
     const dispatch = useTypedDispatch();
@@ -29,7 +31,11 @@ export function useSetting<T>(
         return skipToken;
     }, [remoteAvailable, name]);
 
-    const {isLoading} = settingsApi.useGetSingleSettingQuery(params);
+    const {isLoading, status, currentData} = settingsApi.useGetSingleSettingQuery(params);
+    const valid = React.useMemo(
+        () => !name || isValidRemoteSetting(name, currentData),
+        [name, currentData],
+    );
     const [setMetaSetting] = settingsApi.useSetSingleSettingMutation();
     const settingValue = useTypedSelector((state) => getSettingValue(state, name)) as T | undefined;
 
@@ -64,5 +70,14 @@ export function useSetting<T>(
         [dispatch, remoteAvailable, name, onSaveError, setMetaSetting],
     );
 
-    return {value: settingValue, saveValue, isLoading} as const;
+    return {
+        value: settingValue,
+        saveValue,
+        isLoading,
+        readBeforeWrite:
+            params !== skipToken && (status !== QueryStatus.fulfilled || !valid)
+                ? async () =>
+                      parseSettingValue<T>(await dispatch(readSettingForUpdate(params.name)))
+                : undefined,
+    };
 }
