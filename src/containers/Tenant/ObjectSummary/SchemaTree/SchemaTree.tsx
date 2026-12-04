@@ -62,7 +62,7 @@ import {useDispatchTreeKey, useTreeKey} from '../UpdateTreeContext';
 import {isDomain, transformPath} from '../transformPath';
 
 interface SchemaTreeProps {
-    rootName: string;
+    rootName?: string;
     rootType?: EPathType;
     currentPath?: string;
     onActivePathUpdate: (path: string) => void;
@@ -77,21 +77,16 @@ export function SchemaTree(props: SchemaTreeProps) {
         useDocumentTableDatabase({database, databaseFullPath});
     const useMetaProxy = useClusterWithProxy();
     const scopeKey = getSchemaScopeKey({database, databaseFullPath, useMetaProxy});
-    const selection = React.useMemo(() => ({scopeKey, currentPath}), [scopeKey, currentPath]);
+    const getCurrentProxySetting = useEventHandler(() => useMetaProxy);
+    const selection = React.useMemo(() => ({currentPath}), [currentPath]);
     const getCurrentSelection = useEventHandler(() => selection);
     const updateActivePath = useEventHandler(onActivePathUpdate);
     const databaseController = React.useRef<AbortController>();
-    React.useEffect(() => {
+    React.useLayoutEffect(() => {
         const controller = new AbortController();
         databaseController.current = controller;
         return () => controller.abort();
-    }, [scopeKey]);
-    const isCurrentDatabase = React.useCallback(
-        () =>
-            databaseController.current?.signal.aborted === false &&
-            getCurrentSelection().scopeKey === scopeKey,
-        [getCurrentSelection, scopeKey],
-    );
+    }, []);
     const dispatch = useTypedDispatch();
     const isMultiTabEnabled = useMultiTabQueryEditorEnabled();
     const input = useTypedSelector(selectUserInput);
@@ -158,67 +153,67 @@ export function SchemaTree(props: SchemaTreeProps) {
     const refreshAfterDocumentTableChange = React.useCallback(
         async (tablePath: string, shouldExist: boolean, onConfirmed?: () => void) => {
             const signal = databaseController.current?.signal;
-            if (!signal || !isCurrentDatabase()) {
+            if (!signal || signal.aborted) {
                 return;
             }
 
-            const isActive = () => !signal.aborted && isCurrentDatabase();
             const deadline = Date.now() + 30_000;
             const separator = tablePath.lastIndexOf('/');
             const path = tablePath.slice(0, separator) || databaseFullPath;
-            const folderArgs = {path, databaseFullPath, useMetaProxy};
             const name = tablePath.slice(separator + 1);
 
-            while (isActive()) {
+            while (!signal.aborted) {
                 const timeout = deadline - Date.now();
                 if (timeout <= 0) {
                     break;
                 }
+                const folderArgs = {path, databaseFullPath, useMetaProxy: getCurrentProxySetting()};
                 const folder = await window.api.viewer
                     .getSchema({database, path: folderArgs}, {signal, timeout})
                     .catch(() => null);
+                if (signal.aborted) {
+                    return;
+                }
+                if (folderArgs.useMetaProxy !== getCurrentProxySetting()) {
+                    continue;
+                }
                 if (folder?.Status === 'StatusSuccess' && folder.PathDescription) {
                     const present = folder.PathDescription.Children?.some(
                         (child) => child.Name === name,
                     );
                     if (Boolean(present) === shouldExist) {
-                        if (isActive() && Date.now() < deadline) {
+                        if (Date.now() < deadline) {
                             onConfirmed?.();
                         }
                         await dispatch(
                             schemaApi.util.getRunningQueryThunk('getSchema', {
                                 database,
                                 ...folderArgs,
-                                scopeKey,
+                                scopeKey: getSchemaScopeKey({database, ...folderArgs}),
                             }),
                         );
                         break;
                     }
                 }
                 const delay = Math.min(2_000, deadline - Date.now());
-                if (!signal.aborted && delay > 0) {
+                if (delay > 0) {
                     await wait(delay);
                 }
             }
 
-            if (isActive()) {
+            if (!signal.aborted) {
                 setSchemaTreeKey(nanoid());
             }
         },
-        [
-            database,
-            databaseFullPath,
-            dispatch,
-            isCurrentDatabase,
-            scopeKey,
-            setSchemaTreeKey,
-            useMetaProxy,
-        ],
+        [database, databaseFullPath, dispatch, getCurrentProxySetting, setSchemaTreeKey],
     );
 
     React.useEffect(() => {
         setMenu(undefined);
-    }, [schemaTreeKey, scopeKey]);
+        if (!rootName) {
+            setCreateDirectoryOpen(false);
+        }
+    }, [rootName, schemaTreeKey, scopeKey]);
 
     // Compaction feature flag check
     const {compactionEnabled} = useCompactionFeature(database);
@@ -267,7 +262,10 @@ export function SchemaTree(props: SchemaTreeProps) {
                     schemaData = data?.[path];
                     break;
                 }
-            } while (isCurrentDatabase());
+            } while (
+                databaseController.current?.signal.aborted === false &&
+                getCurrentProxySetting() === useMetaProxy
+            );
 
             if (!schemaData) {
                 throw new Error(`No describe data about path ${path}`);
@@ -287,14 +285,14 @@ export function SchemaTree(props: SchemaTreeProps) {
                 meta: {subType: PathSubType, parentIsDocumentTable},
             }));
         },
-        [dispatch, database, databaseFullPath, useMetaProxy, scopeKey, isCurrentDatabase],
+        [dispatch, database, databaseFullPath, useMetaProxy, scopeKey, getCurrentProxySetting],
     );
     React.useEffect(() => {
         // if the cached path is not in the current tree, show root
-        if (!currentPath?.startsWith(databaseFullPath)) {
+        if (rootName && !currentPath?.startsWith(databaseFullPath)) {
             onActivePathUpdate(databaseFullPath);
         }
-    }, [currentPath, onActivePathUpdate, databaseFullPath]);
+    }, [currentPath, onActivePathUpdate, databaseFullPath, rootName]);
 
     const handleSuccessSubmit = (relativePath: string) => {
         const newPath = `${parentPath}/${relativePath}`;
@@ -375,11 +373,15 @@ export function SchemaTree(props: SchemaTreeProps) {
                     const context = getCurrentTableContext(tablePath);
                     return context?.connectionId === connectionId ? context : undefined;
                 },
-                isCurrentDatabase: () => !databaseSignal?.aborted && isCurrentDatabase(),
+                isCurrentDatabase: () => databaseSignal?.aborted === false,
                 onRefresh: (tablePath, type, dialogOpen) => {
                     if (type === 'document') {
                         refreshAfterDocumentTableChange(tablePath, true, () => {
-                            if (dialogOpen && getCurrentSelection() === selectionAtOpen) {
+                            if (
+                                dialogOpen &&
+                                getCurrentSelection() === selectionAtOpen &&
+                                getCurrentTableContext(tablePath)?.connectionId === connectionId
+                            ) {
                                 updateActivePath(tablePath);
                             }
                         });
@@ -397,7 +399,6 @@ export function SchemaTree(props: SchemaTreeProps) {
             connectionId,
             getCurrentTableContext,
             getCurrentSelection,
-            isCurrentDatabase,
             refreshAfterDocumentTableChange,
             setSchemaTreeKey,
             updateActivePath,
@@ -424,12 +425,11 @@ export function SchemaTree(props: SchemaTreeProps) {
         async (path: string) => {
             const context = getTableContext(path);
             const databaseSignal = databaseController.current?.signal;
-            if (!context?.connectionId || !databaseSignal || !isCurrentDatabase()) {
+            if (!context?.connectionId || !databaseSignal || databaseSignal.aborted) {
                 return;
             }
             const isCurrentContext = () =>
                 !databaseSignal.aborted &&
-                isCurrentDatabase() &&
                 getCurrentTableContext(path)?.connectionId === context.connectionId;
             const accepted = await uiFactory.documentTables?.onDelete?.({
                 context,
@@ -448,7 +448,6 @@ export function SchemaTree(props: SchemaTreeProps) {
         },
         [
             getTableContext,
-            isCurrentDatabase,
             getCurrentTableContext,
             getCurrentSelection,
             updateActivePath,
@@ -545,6 +544,10 @@ export function SchemaTree(props: SchemaTreeProps) {
         schemaSecretsEnabled,
         topicsSqlIoOperationsEnabled,
     ]);
+
+    if (!rootName) {
+        return null;
+    }
 
     return (
         <React.Fragment>

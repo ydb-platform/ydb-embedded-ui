@@ -17,12 +17,15 @@ import {
 export const tableApi = api.injectEndpoints({
     endpoints: (build) => ({
         getTable: build.query({
-            queryFn: async ({database, path}: {database: string; path: SchemaPathParam}) => {
+            queryFn: async (
+                {database, path}: {database: string; path: SchemaPathParam; scopeKey?: string},
+                {signal, queryCacheKey},
+            ) => {
                 try {
-                    const response = await window.api.viewer.getDescribe({
-                        path,
-                        database,
-                    });
+                    const response = await window.api.viewer.getDescribe(
+                        {path, database},
+                        {signal, concurrentId: queryCacheKey},
+                    );
 
                     if (!response) {
                         return {error: {message: 'Table not found'}};

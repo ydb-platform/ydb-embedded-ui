@@ -1,6 +1,6 @@
 import {Loader} from '../../../components/Loader';
 import {useClusterWithProxy} from '../../../store/reducers/cluster/cluster';
-import {useGetSchemaQuery} from '../../../store/reducers/schema/schema';
+import {getSchemaScopeKey, useGetSchemaQuery} from '../../../store/reducers/schema/schema';
 import {useTenantQueryParams} from '../useTenantQueryParams';
 
 import {SchemaTree} from './SchemaTree/SchemaTree';
@@ -30,33 +30,26 @@ export function ObjectTree({database, path, databaseFullPath}: ObjectTreeProps) 
         useMetaProxy,
     });
     const pathData = tenantData?.PathDescription?.Self;
-
+    const showLoader = !pathData && isLoading;
     const {handleSchemaChange} = useTenantQueryParams();
-
-    if (!pathData && isLoading) {
-        // If Loader isn't wrapped with div, SplitPane doesn't calculate panes height correctly
-        return (
-            <div>
-                <Loader />
-            </div>
-        );
-    }
 
     return (
         <div className={b('tree-wrapper')}>
-            <div className={b('tree-header')}>{i18n('title_navigation')}</div>
-            <div className={b('tree')}>
-                {pathData ? (
-                    <SchemaTree
-                        database={database}
-                        databaseFullPath={databaseFullPath}
-                        // ensure it has the leading slash
-                        rootName={prepareSchemaRootName(pathData.Name, databaseFullPath)}
-                        rootType={pathData.PathType}
-                        currentPath={path}
-                        onActivePathUpdate={handleSchemaChange}
-                    />
-                ) : null}
+            {showLoader ? (
+                <Loader />
+            ) : (
+                <div className={b('tree-header')}>{i18n('title_navigation')}</div>
+            )}
+            <div className={b('tree')} hidden={showLoader}>
+                <SchemaTree
+                    key={getSchemaScopeKey({database, databaseFullPath})}
+                    database={database}
+                    databaseFullPath={databaseFullPath}
+                    rootName={pathData && prepareSchemaRootName(pathData.Name, databaseFullPath)}
+                    rootType={pathData?.PathType}
+                    currentPath={path}
+                    onActivePathUpdate={handleSchemaChange}
+                />
             </div>
         </div>
     );
