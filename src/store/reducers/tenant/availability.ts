@@ -59,12 +59,8 @@ export type DatabaseAvailability =
     | {status: 'loading'}
     /** `source` is the denied request: the regular page reports only its own whoami errors. */
     | {status: 'access-error'; error: unknown; source: 'whoami' | 'capabilities' | 'tenant'}
-    /**
-     * The regular database page. `tenant` is absent when the tenant request failed.
-     * `pageOpen` - the page is shown to the user: runtime data or the whoami of the database
-     * was received, so a later outage must not replace what the user works with.
-     */
-    | {status: 'runtime'; tenant?: RuntimeTenant; pageOpen: boolean}
+    /** The regular database page. `tenant` is absent when the tenant request failed. */
+    | {status: 'runtime'; tenant?: RuntimeTenant}
     | {status: 'control-plane'; tenant: TTenant}
     /** Runtime is unavailable and control plane data cannot be shown either. */
     | {status: 'unavailable'; error: unknown};
@@ -138,8 +134,7 @@ export function getDatabaseAvailability({
     }
     if (!tenantData) {
         // A cold composite failure keeps the regular page and its own error handling.
-        // The page opens only with a whoami response, otherwise it shows the whoami error.
-        return tenantError ? {status: 'runtime', pageOpen: !whoamiError} : {status: 'loading'};
+        return tenantError ? {status: 'runtime'} : {status: 'loading'};
     }
     if (tenantError) {
         // Retained data from a failed request never authorizes control plane mode.
@@ -148,7 +143,7 @@ export function getDatabaseAvailability({
         }
         return whoamiError
             ? {status: 'unavailable', error: whoamiError}
-            : {status: 'runtime', tenant: tenantData, pageOpen: true};
+            : {status: 'runtime', tenant: tenantData};
     }
 
     const controlPlaneUsable =
@@ -165,7 +160,7 @@ export function getDatabaseAvailability({
             ? {status: 'control-plane', tenant: tenantData}
             : {status: 'unavailable', error: whoamiError};
     }
-    return {status: 'runtime', tenant: tenantData, pageOpen: true};
+    return {status: 'runtime', tenant: tenantData};
 }
 
 /** The runtime error of a composite response that has no record of the requested database. */

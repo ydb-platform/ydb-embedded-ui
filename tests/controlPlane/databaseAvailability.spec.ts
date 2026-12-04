@@ -13,6 +13,8 @@ type MockState = {
     displayNameOnly?: boolean;
     /** Hold composite and cluster settings responses until the flag is reset */
     holdCluster?: boolean;
+    /** Hold the capabilities response of the database runtime until the flag is reset */
+    holdCapabilities?: boolean;
     useMetaProxy?: boolean;
     calls: string[];
 };
@@ -100,8 +102,13 @@ async function mockApi(page: Page, state: MockState, {navigationV2 = true} = {})
         }
         state.calls.push(url.pathname + url.search);
 
+        const isRuntimeCapabilities =
+            url.pathname.includes('/viewer/') && url.pathname.endsWith('/capabilities');
         const isHeld = () =>
-            Boolean(state.holdCluster && url.pathname.endsWith('/meta/db_clusters'));
+            Boolean(
+                (state.holdCluster && url.pathname.endsWith('/meta/db_clusters')) ||
+                    (state.holdCapabilities && isRuntimeCapabilities),
+            );
         while (isHeld()) {
             await new Promise((resolve) => setTimeout(resolve, 10));
         }
@@ -260,6 +267,30 @@ test('a failed composite request does not count as a runtime response', async ({
     await page.evaluate(() => window.controlPlaneTest.refreshTenant());
     await expect(cpInfo(page)).toBeVisible();
     await expect(page.locator('.ydb-navigation-wrapper__button-wrapper_disabled')).toHaveCount(2);
+});
+
+test('a page that still waits for capabilities is not counted as opened', async ({page}) => {
+    const state: MockState = {
+        calls: [],
+        whoamiStatus: 200,
+        compositeStatus: 503,
+        compositeMessage: 'Composite database request failed',
+        holdCapabilities: true,
+    };
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&clusterName=scope-a&databasePage=query');
+    await expect.poll(() => countCalls(state, /\/meta\/databases/)).toBeGreaterThan(0);
+    await expect.poll(() => countCalls(state, /\/viewer\/.*capabilities/)).toBeGreaterThan(0);
+
+    // Control plane data arrives before the page is shown: this is a cold start
+    state.compositeStatus = undefined;
+    state.compositeMessage = undefined;
+    await page.evaluate(() => window.controlPlaneTest.refreshTenant());
+    state.holdCapabilities = false;
+    await expect(cpInfo(page)).toBeVisible();
+    await expect(page.locator('.query-editor__monaco')).toHaveCount(0);
+    // The workspace was never opened, so it requested nothing
+    expect(countCalls(state, /describe|\/query/)).toBe(0);
 });
 
 test('a page opened despite a failed composite request survives a later outage', async ({page}) => {

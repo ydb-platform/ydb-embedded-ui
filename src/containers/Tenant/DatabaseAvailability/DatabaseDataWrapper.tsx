@@ -30,8 +30,7 @@ function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
     useMetaCapabilitiesQuery();
     const {availability, retry, scope, runtimeUnavailable, coldStart, databasePath} =
         useDatabaseRuntimeState();
-    const pageOpen = availability.status === 'runtime' && availability.pageOpen;
-    useTrackRuntimeSeen(availability.status, pageOpen, scope);
+    useResetRuntimeSeen(availability.status);
     const database = useDatabaseFromQuery() ?? '';
     // The link may have the database id instead of the path. An unknown path stays empty:
     // the control plane display name is not a path.
@@ -76,28 +75,40 @@ function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
 
     // The regular page is rendered in every other case. Without the runtime it shows control
     // plane data, so an operational whoami failure must not replace it.
-    return <DataWrapper runtimeUnavailable={runtimeUnavailable}>{children}</DataWrapper>;
+    return (
+        <DataWrapper runtimeUnavailable={runtimeUnavailable}>
+            <TrackRegularPage shown={availability.status === 'runtime'} scope={scope} />
+            {children}
+        </DataWrapper>
+    );
 }
 
 /**
- * Remembers that the regular page of the current database was opened. An outage after that
- * leaves the page as it is: the user may have unsaved work there.
+ * Remembers that the regular page of the current database is shown. An outage after that leaves
+ * the page as it is: the user may have unsaved work there. It is rendered next to the page, so
+ * a page that still waits for whoami or capabilities, or shows their error, is not counted.
  */
-function useTrackRuntimeSeen(
-    status: DatabaseAvailability['status'],
-    pageOpen: boolean,
-    scope: string,
-) {
+function TrackRegularPage({shown, scope}: {shown: boolean; scope: string}) {
     const dispatch = useTypedDispatch();
 
     React.useEffect(() => {
-        // A failed composite request with a failed whoami shows an error, not the page
-        if (pageOpen) {
+        if (shown) {
             dispatch(setRuntimeSeenScope(scope));
-        } else if (status === 'loading' || status === 'access-error') {
+        }
+    }, [dispatch, shown, scope]);
+
+    return null;
+}
+
+/** Forgets the shown page when the database is loaded anew, denied or left. */
+function useResetRuntimeSeen(status: DatabaseAvailability['status']) {
+    const dispatch = useTypedDispatch();
+
+    React.useEffect(() => {
+        if (status === 'loading' || status === 'access-error') {
             dispatch(setRuntimeSeenScope(undefined));
         }
-    }, [dispatch, status, pageOpen, scope]);
+    }, [dispatch, status]);
 
     React.useEffect(() => {
         return () => {

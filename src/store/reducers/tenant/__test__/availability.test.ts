@@ -94,7 +94,6 @@ describe('getDatabaseAvailability', () => {
         expect(getDatabaseAvailability({...ready, tenantData: runtime})).toEqual({
             status: 'runtime',
             tenant: runtime,
-            pageOpen: true,
         });
         // Not `runtime`: the regular page would replace an open editor with the whoami error
         expect(
@@ -160,24 +159,13 @@ describe('getDatabaseAvailability', () => {
         ).toEqual({status: 'unavailable', error: operational});
         expect(
             getDatabaseAvailability({...ready, tenantData: runtime, tenantError: operational}),
-        ).toEqual({status: 'runtime', tenant: runtime, pageOpen: true});
+        ).toEqual({status: 'runtime', tenant: runtime});
     });
 
     test('a cold composite failure keeps the regular page', () => {
-        // With a whoami response the page opens and must survive a later outage
         expect(getDatabaseAvailability({...ready, tenantError: operational})).toEqual({
             status: 'runtime',
-            pageOpen: true,
         });
-        // Without it the page shows the whoami error: the next response is still a cold start
-        expect(
-            getDatabaseAvailability({
-                ...ready,
-                whoamiData: undefined,
-                whoamiError: operational,
-                tenantError: operational,
-            }),
-        ).toEqual({status: 'runtime', pageOpen: false});
         expect(getDatabaseAvailability(ready)).toEqual({status: 'loading'});
     });
 
