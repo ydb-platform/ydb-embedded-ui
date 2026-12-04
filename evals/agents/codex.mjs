@@ -1,6 +1,19 @@
-import {execFile} from 'node:child_process';
+import {execFile, execFileSync} from 'node:child_process';
 
-const disabledFeatures = ['shell_tool', 'unified_exec', 'apps', 'multi_agent', 'skill_search'];
+const disabledFeatures = [
+    'shell_tool',
+    'unified_exec',
+    'apps',
+    'multi_agent',
+    'skill_search',
+    'code_mode_host',
+    'view_image',
+];
+const evalInstructions =
+    'This is a read-only evaluation. Supply JSON to the runner. It executes any requested ' +
+    'lookups and supplies the public observations in the next prompt. Do not invoke direct ' +
+    'tools, open files, or run commands from the Codex session. Apply the repository guide ' +
+    'below when deciding what to request and what to report.';
 
 export function codexArgs({cwd, guide, model, schemaFile}) {
     return [
@@ -23,15 +36,54 @@ export function codexArgs({cwd, guide, model, schemaFile}) {
         '-c',
         'web_search="disabled"',
         '-c',
+        'tools.update_plan.enabled=false',
+        '-c',
         'project_doc_max_bytes=0',
         '-c',
         'history.persistence="none"',
         '-c',
         'model_reasoning_effort="high"',
         '-c',
-        `developer_instructions=${JSON.stringify(guide)}`,
+        `developer_instructions=${JSON.stringify(`${evalInstructions}\n\n${guide}`)}`,
         '-',
     ];
+}
+
+const unverifiedMcp = 'Could not verify the configured MCP server status.';
+
+export function checkMcpConfig(stdout) {
+    let servers;
+    try {
+        servers = JSON.parse(stdout);
+    } catch {
+        throw new Error(unverifiedMcp);
+    }
+    if (!Array.isArray(servers) || servers.some((server) => typeof server?.enabled !== 'boolean')) {
+        throw new Error(unverifiedMcp);
+    }
+    const enabled = servers.filter((server) => server.enabled).length;
+    if (enabled > 0) {
+        throw new Error(
+            `Eval preflight found ${enabled} enabled MCP servers. Use an isolated authenticated CLI setup with zero enabled servers.`,
+        );
+    }
+}
+
+export function verifyNoMcp(cwd) {
+    let output;
+    try {
+        // Inspect the configured superset. An empty TOML table does not clear
+        // inherited servers, and exec's ignore-user-config flag is not an MCP allowlist.
+        output = execFileSync('codex', ['mcp', 'list', '--json'], {
+            cwd,
+            encoding: 'utf8',
+            timeout: 10_000,
+            stdio: ['ignore', 'pipe', 'ignore'],
+        });
+    } catch {
+        throw new Error(unverifiedMcp);
+    }
+    checkMcpConfig(output);
 }
 
 export function parseCodexOutput(stdout) {
@@ -53,7 +105,10 @@ export function parseCodexOutput(stdout) {
             event.item &&
             !['reasoning', 'agent_message', 'todo_list', 'error'].includes(event.item.type)
         ) {
-            throw new Error('Unexpected tool event in a restricted eval session.');
+            const type = event.item.type;
+            const label =
+                typeof type === 'string' && /^[a-z0-9_]{1,48}$/.test(type) ? type : 'unknown';
+            throw new Error(`Unexpected tool event in a restricted eval session (${label}).`);
         }
         if (event.type === 'item.completed' && event.item?.type === 'agent_message') {
             reply = event.item.text;
@@ -88,6 +143,9 @@ function failureMessage(error, output) {
     }
     if (/failed to initialize.*app-server|readonly database/i.test(output)) {
         return 'The Codex app-server could not start in this environment.';
+    }
+    if (/error loading config\.toml/i.test(output)) {
+        return 'The installed Codex CLI rejected the eval configuration.';
     }
     if (/model.*(not supported|not available|not found|does not exist)/is.test(output)) {
         return 'The selected model is unavailable to this Codex CLI session.';

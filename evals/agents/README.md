@@ -9,8 +9,9 @@ receives, including which code it finds and which regressions its proposed check
 The **Unit Tests** CI job runs `npm run eval:agents:check` with Node.js 24. This exercises the same
 grader with known-good answers and faulty controls without calling a model.
 
-Run the model comparison locally using an already authenticated Codex CLI. The report goes to
-standard output. Keep reports outside Git.
+Run the model comparison locally using an already authenticated, isolated Codex CLI setup with zero
+enabled MCP servers. Preflight checks the configured server status before any model calls and stops
+if it cannot verify that condition. The report goes to standard output. Keep reports outside Git.
 
 ```sh
 npm run --silent eval:agents -- --base origin/main --head HEAD --repeats 3 > /tmp/agents-eval.json
@@ -24,10 +25,10 @@ The runner reads the guide for each arm from Git and explicitly supplies its tex
 instructions. It disables additional project document discovery for this comparison. Normal
 user-level CLI guidance can still apply and should be held constant for both arms. Every call starts
 a fresh ephemeral session in a temporary directory using the initialized local CLI state. The CLI
-runs read-only with direct shell, connector, web and subagent tools disabled. The runner interprets
-typed actions and brokers literal
-search and file reads against a fixed list of public files from the head revision. Grading keys and
-other arms' results stay in the runner. Only use public repository references for model runs.
+runs read-only with direct shell, app connector, web, local image and subagent tools disabled. The
+runner interprets typed actions and brokers literal search and file reads against a fixed list of
+public files from the head revision. Grading keys and other arms' results stay in the runner. Only
+use public repository references for model runs.
 
 ## Cases and results
 

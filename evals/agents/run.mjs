@@ -7,7 +7,7 @@ import process from 'node:process';
 import {parseArgs} from 'node:util';
 
 import {prompts, requestRule, sourcePaths} from './cases.mjs';
-import {runCodex} from './codex.mjs';
+import {runCodex, verifyNoMcp} from './codex.mjs';
 import {
     CLASSIFIER,
     VERSIONS,
@@ -113,7 +113,8 @@ async function evaluate({caseId, seed, files, ask}) {
             const evidence = JSON.stringify(lookups);
             const response = await query(
                 'lookup',
-                `${prompt}\nRequest find (literal, case insensitive) or read (exact relative path) ` +
+                'Choose broker requests for a later task. The runner executes them after this JSON reply.\n' +
+                    `Task: ${prompts[caseId]}\nRequest find (literal, case insensitive) or read (exact relative path) ` +
                     `through the broker. Return up to ${16 - lookups.length} operations, or [] when ready.\n` +
                     `Previous broker results: ${evidence}`,
             );
@@ -161,10 +162,21 @@ async function run(input) {
     const cwd = await mkdtemp(join(tmpdir(), 'agents-eval-'));
     const rounds = [];
     let status = 'complete';
+    let environmentError;
     try {
+        try {
+            verifyNoMcp(cwd);
+        } catch (error) {
+            environmentError = error.message;
+            status = 'incomplete';
+            process.stderr.write(`${environmentError}\n`);
+        }
+
         const schemas = {...answerSchemas, lookup: lookupSchema};
-        for (const [name, schema] of Object.entries(schemas)) {
-            await writeFile(join(cwd, `${name}.json`), JSON.stringify(schema));
+        if (status === 'complete') {
+            for (const [name, schema] of Object.entries(schemas)) {
+                await writeFile(join(cwd, `${name}.json`), JSON.stringify(schema));
+            }
         }
 
         for (let seed = 1; seed <= input.repeats && status === 'complete'; seed++) {
@@ -217,6 +229,7 @@ async function run(input) {
     }
     const report = {
         status,
+        environmentError,
         base,
         head,
         source: head,

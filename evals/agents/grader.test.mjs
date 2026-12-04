@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {codexArgs, parseCodexOutput} from './codex.mjs';
+import {checkMcpConfig, codexArgs, parseCodexOutput} from './codex.mjs';
 import {grade, lookUp, requestRuleDecision} from './grader.mjs';
 
 const classifier = 'src/utils/dataIssues/classify.ts';
@@ -219,8 +219,21 @@ test('Codex receives one explicit guide and runs with a restricted tool set', ()
     assert.ok(args.includes('shell_tool'));
     assert.ok(args.includes('unified_exec'));
     assert.ok(args.includes('apps'));
-    assert.ok(args.includes(`developer_instructions=${JSON.stringify(guide)}`));
+    assert.ok(!args.includes('mcp_servers={}'));
+    assert.ok(args.includes('view_image'));
+    assert.ok(args.includes('tools.update_plan.enabled=false'));
+    const instructions = args.find((arg) => arg.startsWith('developer_instructions='));
+    assert.ok(JSON.parse(instructions.split('=', 2)[1]).endsWith(`\n\n${guide}`));
     assert.ok(!args.some((arg) => arg.includes('bypass')));
+});
+
+test('requires a verifiable config with zero enabled MCP servers before a model run', () => {
+    assert.doesNotThrow(() => checkMcpConfig('[]'));
+    assert.doesNotThrow(() => checkMcpConfig('[{"enabled":false}]'));
+    assert.throws(() => checkMcpConfig('[{"enabled":true}]'), /1 enabled MCP server/);
+    assert.throws(() => checkMcpConfig('[{"name":"unverified"}]'), /verify/);
+    assert.throws(() => checkMcpConfig('{}'), /verify/);
+    assert.throws(() => checkMcpConfig('broken output'), /verify/);
 });
 
 test('reads the structured completed turn and rejects external tool events', () => {
@@ -247,7 +260,7 @@ test('reads the structured completed turn and rejects external tool events', () 
     for (const type of ['command_execution', 'mcp_tool_call', 'web_search', 'file_change']) {
         assert.throws(
             () => parseCodexOutput(jsonl([{type: 'item.started', item: {type}}, ...events])),
-            /unexpected tool/i,
+            new RegExp(`Unexpected tool.*${type}`),
         );
     }
 });
