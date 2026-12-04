@@ -11,9 +11,13 @@ const ITEMS = ['alpha', 'alpine', 'beta'];
 
 function TestInput({
     onSubmit,
+    onUpdate,
+    onKeyDown,
     openOnFocus,
 }: {
     onSubmit?: (value: string) => void;
+    onUpdate?: (value: string) => void;
+    onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
     openOnFocus?: boolean;
 }) {
     const [value, setValue] = React.useState('');
@@ -32,7 +36,11 @@ function TestInput({
             >
                 <SuggestInput
                     value={value}
-                    onUpdate={setValue}
+                    onUpdate={(updatedValue) => {
+                        setValue(updatedValue);
+                        onUpdate?.(updatedValue);
+                    }}
+                    onKeyDown={onKeyDown}
                     suggestions={suggestions}
                     openOnFocus={openOnFocus}
                 />
@@ -147,6 +155,33 @@ describe('SuggestInput', () => {
         // The highlighted item is already the value: the next Enter submits the form
         await user.keyboard('{Enter}');
         expect(onSubmit).toHaveBeenCalledWith('beta');
+    });
+
+    it('lets the host prevent Enter from selecting the highlighted suggestion', async () => {
+        const user = userEvent.setup();
+        const onUpdate = jest.fn();
+        const onKeyDown = jest.fn((event: React.KeyboardEvent<HTMLInputElement>) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+            }
+        });
+        const {rerender} = render(<TestInput onUpdate={onUpdate} onKeyDown={onKeyDown} />);
+        const input = screen.getByRole('combobox');
+
+        await user.type(input, 'b');
+        expect(screen.getByRole('option', {name: 'beta'})).toHaveAttribute('aria-selected', 'true');
+        onUpdate.mockClear();
+
+        await user.keyboard('{Enter}');
+        expect(onKeyDown).toHaveBeenLastCalledWith(expect.objectContaining({key: 'Enter'}));
+        expect(onUpdate).not.toHaveBeenCalled();
+        expect(input).toHaveValue('b');
+
+        rerender(<TestInput onUpdate={onUpdate} />);
+        await user.keyboard('{Enter}');
+        expect(onUpdate).toHaveBeenCalledTimes(1);
+        expect(onUpdate).toHaveBeenCalledWith('beta');
+        expect(input).toHaveValue('beta');
     });
 
     it('selects the highlighted suggestion with Tab and keeps focus in the input', async () => {
