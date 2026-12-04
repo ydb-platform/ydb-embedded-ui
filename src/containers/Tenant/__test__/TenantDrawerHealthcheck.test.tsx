@@ -19,6 +19,10 @@ jest.mock('../../../utils/hooks', () => ({
     useTypedSelector: () => mockHealthcheckStatus,
 }));
 
+jest.mock('../DatabaseAvailability/useDatabaseAvailability', () => ({
+    useDatabaseRuntimeState: () => ({coldStart: false}),
+}));
+
 jest.mock('../TenantContext', () => ({
     useCurrentSchema: () => ({database: '/Root/database'}),
 }));

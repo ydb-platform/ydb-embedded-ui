@@ -16,6 +16,7 @@ import type {
 import type {RootState} from '../store';
 import type {ClusterInfo} from '../store/reducers/cluster/cluster';
 import type {PreparedStorageNode} from '../store/reducers/storage/types';
+import type {TenantInfoData} from '../store/reducers/tenant/availability';
 import type {PreparedTenant} from '../store/reducers/tenants/types';
 import type {ClusterLink, DatabaseLink} from '../types/additionalProps';
 import type {CapabilitiesResponse} from '../types/api/capabilities';
@@ -112,11 +113,17 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderBackups?: RenderDatabaseTab;
     replications?: {
         renderTabContent: RenderDatabaseTab;
-        /** Return undefined to omit the tab for this database. */
+        /**
+         * Return undefined to omit the tab for this database.
+         * `tenant.availability` describes the data of the tenant response, not the page mode:
+         * `'control-plane'` is the control plane record without prepared runtime fields, sent
+         * when the response has no runtime data. The page may show control plane data with a
+         * `'runtime'` record too, e.g. when only the whoami request of the database fails.
+         */
         getTabConfig: (
             state: RootState,
             database: string,
-            tenant?: PreparedTenant,
+            tenant?: TenantInfoData,
         ) => Pick<Page, 'badge'> | undefined;
     };
     renderEvents?: RenderEvents;

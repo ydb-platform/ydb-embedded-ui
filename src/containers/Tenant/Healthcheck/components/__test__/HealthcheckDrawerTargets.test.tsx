@@ -17,6 +17,9 @@ jest.mock('../../../../../utils/hooks', () => ({useTypedSelector: () => undefine
 jest.mock('../../../../../utils/hooks/useWhoami', () => ({
     useIsUserAllowedToMakeChanges: () => true,
 }));
+jest.mock('../../../DatabaseAvailability/useDatabaseAvailability', () => ({
+    useDatabaseRuntimeState: () => ({coldStart: false}),
+}));
 jest.mock('../../../TenantContext', () => ({useCurrentSchema: () => ({database: '/Root/db'})}));
 jest.mock('../../../useTenantQueryParams', () => ({
     useTenantQueryParams: () => ({

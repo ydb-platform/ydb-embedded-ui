@@ -8,6 +8,7 @@ import {useEditAccessAvailable} from '../../store/reducers/capabilities/hooks';
 import {uiFactory} from '../../uiFactory/uiFactory';
 import {useTypedSelector} from '../../utils/hooks';
 
+import {useDatabaseRuntimeState} from './DatabaseAvailability/useDatabaseAvailability';
 import {GrantAccess} from './GrantAccess/GrantAccess';
 import {useCurrentSchema} from './TenantContext';
 import i18n from './i18n';
@@ -36,8 +37,13 @@ export function TenantDrawerRights({children}: TenantDrawerWrapperProps) {
         return <GrantAccess handleCloseDrawer={handleCloseDrawer} />;
     }, [handleCloseDrawer]);
 
-    const customDrawerProps = getDrawerProps?.({...schema, capabilities}, handleCloseDrawer);
-    if (!editable && !customDrawerProps) {
+    // Access is not managed without the runtime. The drawer is not even mounted: it closes
+    // itself on unmount, which would drop the link that opens it once the runtime responds.
+    const {coldStart} = useDatabaseRuntimeState();
+    const customDrawerProps = coldStart
+        ? undefined
+        : getDrawerProps?.({...schema, capabilities}, handleCloseDrawer);
+    if (coldStart || (!editable && !customDrawerProps)) {
         return children;
     }
 

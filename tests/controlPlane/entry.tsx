@@ -1,14 +1,49 @@
-import {Link} from '@gravity-ui/uikit';
+import {Button, Link} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
 import {MultiClusterApp} from '../../src/lib';
 import {configureStore} from '../../src/store';
+import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
+import {tenantApi} from '../../src/store/reducers/tenant/tenant';
+import {backend, environment} from '../../src/store/runtimeParams';
 import type {UIFactory} from '../../src/uiFactory/types';
 import {configureUIFactory} from '../../src/uiFactory/uiFactory';
+import {useDatabaseIdFromQuery} from '../../src/utils/hooks/useDatabaseFromQuery';
+import {useDatabasesV2} from '../../src/utils/hooks/useDatabasesV2';
 
 import '../../src/styles/index.scss';
 
 const databasesFixture = new URLSearchParams(window.location.search);
+
+// Mirrors package consumers that read tenant data themselves: the database id from the link
+// is a part of the request, without it the response is neither shared nor matched by the id.
+function ExternalExtension({
+    database,
+    kind,
+    fullPath,
+}: {
+    database: string;
+    kind: string;
+    fullPath?: string;
+}) {
+    const {name: clusterName} = useClusterBaseInfo();
+    const isMetaDatabasesAvailable = useDatabasesV2();
+    const databaseId = useDatabaseIdFromQuery(database);
+    const {data} = tenantApi.useGetTenantInfoQuery({
+        database,
+        databaseId,
+        clusterName,
+        isMetaDatabasesAvailable,
+        environment,
+        backend,
+    });
+    return (
+        <div data-qa={`cp-extension-${kind}`} data-full-path={fullPath}>
+            {data?.ControlPlane?.id}:{data?.ControlPlane?.name}
+        </div>
+    );
+}
+
 configureUIFactory({
     databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
         ? {getSupportedEnvironments: () => ['env-a'], getEnvironments: () => ['env-a']}
@@ -26,7 +61,31 @@ configureUIFactory({
     resolveUser: databasesFixture.has('resolveUsers')
         ? ({userId}) => <Link href={`/accounts/${userId}`}>user@example.test</Link>
         : undefined,
+    access: databasesFixture.has('accessFixture')
+        ? {
+              getErrorProps: ({path}) => ({
+                  description: `Denied object: ${path}`,
+                  actions: [<Button key="request">Request access</Button>],
+              }),
+              getDrawerProps: ({path}) => ({
+                  drawerId: 'test-access',
+                  title: 'Access',
+                  renderDrawerContent: () => <div data-qa="access-drawer-path">{path}</div>,
+              }),
+          }
+        : undefined,
     hideNewFeaturesNotifications: {navigationV2: true},
+    clusterOrDatabaseAccessError: {title: 'Request access to the database'},
+    renderBackups: ({database}) => <ExternalExtension database={database} kind="backups" />,
+    renderMonitoring: ({database, databaseFullPath}) => (
+        <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
+    ),
+    onEditDB: () => {
+        throw new Error('Runtime edit callback must not be available without runtime');
+    },
+    onDeleteDB: () => {
+        throw new Error('Runtime delete callback must not be available without runtime');
+    },
 });
 
 const {store, history} = configureStore({environments: ['env-a', 'env-b']});
@@ -34,11 +93,32 @@ const {store, history} = configureStore({environments: ['env-a', 'env-b']});
 declare global {
     interface Window {
         resolveTestCloudNames?: UIFactory['resolveCloudName'];
-        controlPlaneTest: {navigate: (path: string) => void};
+        controlPlaneTest: {
+            navigate: (path: string) => void;
+            /** Refetches tenant info the same way the overview polling does */
+            refreshTenant: () => Promise<void>;
+        };
     }
 }
 
-window.controlPlaneTest = {navigate: (path) => history.push(path)};
+window.controlPlaneTest = {
+    navigate: (path) => history.push(path),
+    refreshTenant: async () => {
+        const search = new URLSearchParams(window.location.search);
+        await store.dispatch(
+            tenantApi.endpoints.getTenantInfo.initiate(
+                {
+                    database: search.get('database') || '',
+                    clusterName: search.get('clusterName') || undefined,
+                    isMetaDatabasesAvailable: true,
+                    environment,
+                    backend,
+                },
+                {forceRefetch: true, subscribe: false},
+            ),
+        );
+    },
+};
 
 const root = document.getElementById('root');
 if (!root) {
