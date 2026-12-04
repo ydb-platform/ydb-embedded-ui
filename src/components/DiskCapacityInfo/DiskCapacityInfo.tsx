@@ -2,6 +2,7 @@ import type {PreparedStorageGroup} from '../../store/reducers/storage/types';
 import {normalizeCapacityAlert} from '../../utils/capacityAlerts';
 import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
 import type {DiskDetailItem} from '../../utils/disks/diskInfo/getDiskLocationItems';
+import {getVDiskDisplaySize} from '../../utils/disks/prepareDisks';
 import type {PreparedPDisk, PreparedVDisk} from '../../utils/disks/types';
 import {
     formatMetricCountPair,
@@ -25,8 +26,7 @@ export function getVDiskCapacityItems(
     data: PreparedVDisk,
     {capacityMetricsEnabled}: {capacityMetricsEnabled: boolean},
 ): DiskDetailItem[] {
-    const size =
-        (capacityMetricsEnabled ? data.WhiteboardSize : undefined) ?? data.DisplaySize ?? data;
+    const size = getVDiskDisplaySize(data, {capacityMetricsEnabled});
     const items: DiskDetailItem[] = [
         {
             id: 'group-size-in-units',

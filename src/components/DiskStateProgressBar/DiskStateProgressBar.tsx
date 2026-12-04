@@ -139,7 +139,9 @@ export function DiskStateProgressBar({
             aria-label="Disk allocated space"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={hasAllocation ? allocation : undefined}
+            // Allocation could be more than 100, but meter value should stay within its range
+            aria-valuenow={hasAllocation ? Math.min(allocation, 100) : undefined}
+            aria-valuetext={hasAllocation && allocation > 100 ? `${allocation}%` : undefined}
         >
             {leading}
             {allocationElement}

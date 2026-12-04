@@ -11,8 +11,54 @@ import {getPDiskType} from './getPDiskType';
 import {getPDiskId, isFullVDiskData, makeVDiskLocationKey} from './helpers';
 import type {PreparedPDisk, PreparedVDisk} from './types';
 
+/** PDisk data that defines the quota of a VDisk located on it */
+export interface PDiskSlotQuotaSource {
+    slotSize?: string | number;
+    slotSizeInUnits?: number;
+    expectedSlotSize?: string | number;
+    userChunkPoolSize?: string | number;
+}
+
+/**
+ * Slot data of the PDisk the VDisk is located on, for VDisks without nested PDisk data.
+ * Own fields are merged from all sources and used for regular size limit
+ */
+export interface VDiskHostPDiskSlot extends PDiskSlotQuotaSource {
+    /** Data reported by Whiteboard only, used for WhiteboardSize */
+    whiteboard?: PDiskSlotQuotaSource;
+}
+
+export function getPDiskSlotQuotaSource(
+    pDisk: Pick<
+        TPDiskStateInfo,
+        'EnforcedDynamicSlotSize' | 'SlotSizeInUnits' | 'ExpectedSlotSize' | 'UserChunkPoolSize'
+    > = {},
+): PDiskSlotQuotaSource {
+    return {
+        slotSize: pDisk.EnforcedDynamicSlotSize,
+        slotSizeInUnits: pDisk.SlotSizeInUnits,
+        expectedSlotSize: pDisk.ExpectedSlotSize,
+        userChunkPoolSize: pDisk.UserChunkPoolSize,
+    };
+}
+
+function mergeQuotaSources(
+    primary: PDiskSlotQuotaSource,
+    fallback: PDiskSlotQuotaSource = {},
+): PDiskSlotQuotaSource {
+    return {
+        slotSize: primary.slotSize ?? fallback.slotSize,
+        slotSizeInUnits: primary.slotSizeInUnits ?? fallback.slotSizeInUnits,
+        expectedSlotSize: primary.expectedSlotSize ?? fallback.expectedSlotSize,
+        userChunkPoolSize: primary.userChunkPoolSize ?? fallback.userChunkPoolSize,
+    };
+}
+
+// hostPDiskSlot is used as size limit fallback source
+// when VDisk data has no nested PDisk (e.g. in /pdisk/info response)
 export function prepareWhiteboardVDiskData(
     vDiskState: TVDiskStateInfo | TVSlotId = {},
+    hostPDiskSlot?: VDiskHostPDiskSlot,
 ): PreparedVDisk {
     const hasWhiteboardData =
         ('HasWhiteboardData' in vDiskState ? vDiskState.HasWhiteboardData : undefined) ??
@@ -40,8 +86,8 @@ export function prepareWhiteboardVDiskData(
         VDiskId,
         NodeId,
         Donors,
-        AvailableSize,
-        AllocatedSize,
+        AvailableSize: _availableSize,
+        AllocatedSize: _allocatedSize,
         ...restVDiskFields
     } = vDiskState;
 
@@ -52,12 +98,11 @@ export function prepareWhiteboardVDiskData(
 
     const actualPDiskId = PDiskId ?? preparedPDisk?.PDiskId;
 
-    const vDiskSizeFields = prepareVDiskSizeFields({
-        AvailableSize: AvailableSize,
-        AllocatedSize: AllocatedSize,
-        SlotSize: PDisk?.EnforcedDynamicSlotSize,
-    });
-    const WhiteboardSize = hasWhiteboardData ? vDiskSizeFields.DisplaySize : undefined;
+    const {vDiskSizeFields, WhiteboardSize} = prepareWhiteboardVDiskSizes(
+        vDiskState,
+        hasWhiteboardData,
+        hostPDiskSlot,
+    );
 
     const Severity = calculateVDiskSeverity(vDiskState);
 
@@ -106,6 +151,118 @@ export function prepareWhiteboardVDiskData(
         Severity,
         StringifiedId,
     };
+}
+
+function prepareWhiteboardVDiskSizes(
+    vDiskState: TVDiskStateInfo,
+    hasWhiteboardData: boolean,
+    hostPDiskSlot: VDiskHostPDiskSlot = {},
+) {
+    const {PDisk, AvailableSize, AllocatedSize, GroupSizeInUnits} = vDiskState;
+
+    // Nested PDisk is Whiteboard data, so it is a valid source for both sizes
+    const nestedPDiskSlot = getPDiskSlotQuotaSource(PDisk);
+
+    const vDiskSizeFields = prepareVDiskSizeFields({
+        AvailableSize,
+        AllocatedSize,
+        ...getVDiskQuotaFields({
+            ...mergeQuotaSources(nestedPDiskSlot, hostPDiskSlot),
+            groupSizeInUnits: GroupSizeInUnits,
+        }),
+    });
+
+    // PDisk data from other sources (e.g. BSC) should not get into Whiteboard size
+    const WhiteboardSize = hasWhiteboardData
+        ? prepareVDiskSizeFields({
+              AvailableSize,
+              AllocatedSize,
+              ...getVDiskQuotaFields({
+                  ...mergeQuotaSources(nestedPDiskSlot, hostPDiskSlot.whiteboard),
+                  groupSizeInUnits: GroupSizeInUnits,
+              }),
+          }).DisplaySize
+        : undefined;
+
+    return {vDiskSizeFields, WhiteboardSize};
+}
+
+function getPositiveUnits(units: number | undefined) {
+    return isNumeric(units) && Number(units) > 0 ? Number(units) : 1;
+}
+
+/**
+ * Number of PDisk slots occupied by VDisk
+ *
+ * Mirrors TPDiskConfig::GetOwnerWeight
+ * https://github.com/ydb-platform/ydb/blob/main/ydb/core/blobstorage/pdisk/blobstorage_pdisk_config.h
+ */
+export function getVDiskOwnerWeight(groupSizeInUnits?: number, slotSizeInUnits?: number) {
+    return Math.ceil(getPositiveUnits(groupSizeInUnits) / getPositiveUnits(slotSizeInUnits));
+}
+
+export interface VDiskSlotQuotaParams extends PDiskSlotQuotaSource {
+    groupSizeInUnits?: number;
+}
+
+/**
+ * VDisk quota on PDisk: slot size multiplied by the number of slots occupied by VDisk
+ *
+ * Mirrors TPDiskConfig::GetOwnerQuota:
+ * - ExpectedSlotSize is the slot size when EnforcedDynamicSlotSize is missing or zero;
+ * - with ExpectedSlotSize set, slot size is multiplied by group size
+ *   and the result is limited by UserChunkPoolSize when it is known
+ */
+export function getVDiskSlotQuota({
+    slotSize,
+    groupSizeInUnits,
+    slotSizeInUnits,
+    expectedSlotSize,
+    userChunkPoolSize,
+}: VDiskSlotQuotaParams) {
+    const hasExpectedSlotSize = Number(expectedSlotSize) > 0;
+    const baseSlotSize =
+        hasExpectedSlotSize && !(Number(slotSize) > 0) ? expectedSlotSize : slotSize;
+
+    if (!isNumeric(baseSlotSize)) {
+        return baseSlotSize;
+    }
+
+    const multiplier = hasExpectedSlotSize
+        ? getPositiveUnits(groupSizeInUnits)
+        : getVDiskOwnerWeight(groupSizeInUnits, slotSizeInUnits);
+    const quota = Number(baseSlotSize) * multiplier;
+
+    const poolSize = parseOptionalNonNegativeNumber(userChunkPoolSize);
+    if (hasExpectedSlotSize && poolSize !== undefined) {
+        return Math.min(quota, poolSize);
+    }
+
+    // Keep the source value as is when there is nothing to scale
+    return multiplier === 1 ? baseSlotSize : quota;
+}
+
+/** Quota fields for prepareVDiskSizeFields */
+export function getVDiskQuotaFields(params: VDiskSlotQuotaParams) {
+    const SlotSize = getVDiskSlotQuota(params);
+
+    return {
+        SlotSize,
+        // Quota based on ExpectedSlotSize is a hard limit, even when it is zero
+        // (physical pool for the slot is empty). Nominal weight-based quota may be exceeded
+        IsHardQuota: Number(params.expectedSlotSize) > 0 && isNumeric(SlotSize),
+    };
+}
+
+/**
+ * VDisk size to display: Whiteboard data when capacity metrics are enabled,
+ * otherwise data merged from all sources. Missing values stay unknown.
+ */
+export function getVDiskDisplaySize(
+    data: Pick<PreparedVDisk, 'AllocatedSize' | 'SizeLimit' | 'DisplaySize' | 'WhiteboardSize'>,
+    {capacityMetricsEnabled}: {capacityMetricsEnabled: boolean},
+): {AllocatedSize?: number; SizeLimit?: number} {
+    return (capacityMetricsEnabled ? data.WhiteboardSize : undefined) ?? data.DisplaySize ?? data;
 }
 
 export function prepareWhiteboardPDiskData(
@@ -183,23 +340,37 @@ export function prepareVDiskSizeFields({
     AvailableSize,
     AllocatedSize,
     SlotSize,
+    IsHardQuota = false,
 }: {
     AvailableSize: string | number | undefined;
     AllocatedSize: string | number | undefined;
     SlotSize: string | number | undefined;
+    /**
+     * SlotSize is a hard limit: it defines size limit regardless of available size,
+     * and available size could not exceed the rest of it
+     */
+    IsHardQuota?: boolean;
 }) {
     const parsedAvailable = Number(AvailableSize);
     const hasKnownAvailableSize = isNumeric(AvailableSize) && parsedAvailable >= 0;
-    const available = hasKnownAvailableSize ? parsedAvailable : 0;
     // Unlike available, allocated is displayed in UI, it is incorrect to fallback it to 0
     const allocated = Number(AllocatedSize);
     const slotSize = Number(SlotSize);
-    const hasSizeLimitFallback = !available && Boolean(slotSize);
+    const hasHardQuota = IsHardQuota && isNumeric(SlotSize) && slotSize >= 0;
+
+    let available = hasKnownAvailableSize ? parsedAvailable : 0;
+    if (hasHardQuota) {
+        // Smaller available size reported by VDisk is preserved
+        available = Math.min(available, getQuotaRemainder(slotSize, allocated));
+    }
+
+    // If no available size or available size is 0, slot size should be used as limit.
+    // Zero slot size means unknown, unless it is a hard quota
+    const hasSizeLimitFallback = !available && (Boolean(slotSize) || hasHardQuota);
 
     let sizeLimit = allocated + available;
 
-    // If no available size or available size is 0, slot size should be used as limit
-    if (hasSizeLimitFallback) {
+    if (hasSizeLimitFallback || hasHardQuota) {
         sizeLimit = slotSize;
     }
 
@@ -217,7 +388,7 @@ export function prepareVDiskSizeFields({
     const displayAvailableSize = parseOptionalNonNegativeNumber(AvailableSize);
     const displaySlotSize = parseOptionalNonNegativeNumber(SlotSize);
     let displaySizeLimit: number | undefined;
-    if (!displayAvailableSize && displaySlotSize) {
+    if (hasHardQuota || (!displayAvailableSize && displaySlotSize)) {
         displaySizeLimit = displaySlotSize;
     } else if (displayAllocatedSize !== undefined && displayAvailableSize !== undefined) {
         displaySizeLimit = displayAllocatedSize + displayAvailableSize;
@@ -234,6 +405,13 @@ export function prepareVDiskSizeFields({
             SizeLimit: displaySizeLimit,
         },
     };
+}
+
+function getQuotaRemainder(quota: number, allocated: number) {
+    if (!Number.isFinite(allocated) || allocated < 0) {
+        return quota;
+    }
+    return Math.max(quota - allocated, 0);
 }
 
 function getVDiskFreeSize({
