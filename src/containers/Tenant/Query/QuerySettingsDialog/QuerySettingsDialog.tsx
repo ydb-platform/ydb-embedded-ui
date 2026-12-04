@@ -91,7 +91,10 @@ export function QuerySettingsDialog() {
             modalClassName={b('modal')}
             aria-label={i18n('action.settings')}
         >
-            <Dialog.Header className={b('header')} caption={i18n('action.settings')} />
+            <Dialog.Header
+                className={b('header')}
+                caption={<span className={b('accent-text')}>{i18n('action.settings')}</span>}
+            />
             <QuerySettingsForm open={open} settings={settings} onClose={onClose} />
         </Dialog>
     );
@@ -411,7 +414,9 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
                 />
                 <Disclosure
                     className={b('advanced')}
-                    summary={i18n('action_advanced-settings')}
+                    summary={
+                        <span className={b('accent-text')}>{i18n('action_advanced-settings')}</span>
+                    }
                     expanded={advancedExpanded}
                     onUpdate={setAdvancedExpanded}
                     arrowPosition="end"

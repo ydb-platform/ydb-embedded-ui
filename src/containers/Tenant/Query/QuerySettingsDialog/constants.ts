@@ -1,3 +1,4 @@
+import type {ValueOf} from '../../../../types/common';
 import {
     QUERY_MODES,
     QUERY_MODES_TITLES,
@@ -12,12 +13,20 @@ import i18n from '../i18n';
 
 import formI18n from './i18n';
 
+const QUERY_SETTINGS_BADGES = {
+    recommended: {theme: 'info', labelKey: 'value_recommended'},
+    legacy: {theme: 'unknown', labelKey: 'value_legacy'},
+    deprecated: {theme: 'normal', labelKey: 'value_deprecated'},
+} as const;
+
+export type QuerySettingsBadge = ValueOf<typeof QUERY_SETTINGS_BADGES>;
+
 const TRANSACTION_MODE_SELECT_OPTIONS = [
     {
         value: TRANSACTION_MODES.implicit,
         content: TRANSACTION_MODES_TITLES[TRANSACTION_MODES.implicit],
         text: formI18n('context_implicit-transaction-mode'),
-        badge: 'recommended' as const,
+        badge: QUERY_SETTINGS_BADGES.recommended,
     },
     {
         value: TRANSACTION_MODES.serializable,
@@ -43,7 +52,7 @@ const TRANSACTION_MODE_SELECT_OPTIONS = [
         value: TRANSACTION_MODES.onlinero,
         content: TRANSACTION_MODES_TITLES[TRANSACTION_MODES.onlinero],
         text: i18n('context_online-read-only-transaction-mode'),
-        badge: 'deprecated' as const,
+        badge: QUERY_SETTINGS_BADGES.deprecated,
     },
 ];
 
@@ -52,23 +61,23 @@ const QUERY_MODE_SELECT_OPTIONS = [
         value: QUERY_MODES.query,
         content: QUERY_MODES_TITLES[QUERY_MODES.query],
         text: formI18n('context_query-service'),
-        badge: 'recommended' as const,
+        badge: QUERY_SETTINGS_BADGES.recommended,
     },
     {
         value: QUERY_MODES.script,
         content: QUERY_MODES_TITLES[QUERY_MODES.script],
-        badge: 'legacy' as const,
+        badge: QUERY_SETTINGS_BADGES.legacy,
         separatorBefore: true,
     },
     {
         value: QUERY_MODES.scan,
         content: QUERY_MODES_TITLES[QUERY_MODES.scan],
-        badge: 'legacy' as const,
+        badge: QUERY_SETTINGS_BADGES.legacy,
     },
     {
         value: QUERY_MODES.data,
         content: QUERY_MODES_TITLES[QUERY_MODES.data],
-        badge: 'legacy' as const,
+        badge: QUERY_SETTINGS_BADGES.legacy,
     },
 ];
 

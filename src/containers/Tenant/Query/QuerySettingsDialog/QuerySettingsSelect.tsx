@@ -3,6 +3,7 @@ import {Label, Select} from '@gravity-ui/uikit';
 
 import {cn} from '../../../../utils/cn';
 
+import type {QuerySettingsBadge} from './constants';
 import i18n from './i18n';
 
 import './QuerySettingsSelect.scss';
@@ -12,10 +13,9 @@ import './QuerySettingsSelect.scss';
 export const getOptionHeight = () => -1;
 
 const b = cn('ydb-query-settings-select');
-const badgeThemes = {recommended: 'info', legacy: 'unknown', deprecated: 'normal'} as const;
 
 type QuerySettingSelectOption<T> = SelectOption<T> & {
-    badge?: keyof typeof badgeThemes;
+    badge?: QuerySettingsBadge;
     separatorBefore?: boolean;
 };
 
@@ -55,12 +55,8 @@ export function QuerySettingsSelect<T extends string>(props: QuerySettingsSelect
                         <div className={b('item-content')}>
                             <div className={b('item-title')}>{option.content}</div>
                             {option.badge && (
-                                <Label
-                                    theme={badgeThemes[option.badge]}
-                                    className={b('badge')}
-                                    size="xs"
-                                >
-                                    {i18n(`value_${option.badge}`)}
+                                <Label theme={option.badge.theme} className={b('badge')} size="xs">
+                                    {i18n(option.badge.labelKey)}
                                 </Label>
                             )}
                         </div>

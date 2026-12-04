@@ -1,3 +1,5 @@
+@use '../../../../styles/mixins.scss';
+
 .ydb-query-settings-dialog {
     max-width: 100%;
 
@@ -10,16 +12,16 @@
     }
 
     &__header {
-        --g-text-subheader-font-weight: var(--g-text-accent-font-weight);
-
         padding-block: calc(var(--g-spacing-4) + var(--g-spacing-half))
             calc(var(--g-spacing-3) + var(--g-spacing-half));
     }
 
     &__advanced-toggle {
-        --g-text-body-font-weight: var(--g-text-accent-font-weight);
-
         min-height: var(--g-spacing-7);
+    }
+
+    &__accent-text {
+        @include mixins.text-accent();
     }
 
     &__dialog-body,
