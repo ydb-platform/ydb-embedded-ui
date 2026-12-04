@@ -14,6 +14,8 @@ type AdditionalQueryParams = {
     databasePage?: TenantPage;
     type?: StorageType;
     database?: string;
+    /** Control plane id of the database, sent to the composite meta API */
+    databaseId?: string;
     name?: string;
     clusterName?: string;
     backend?: string;

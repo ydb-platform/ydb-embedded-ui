@@ -12,7 +12,7 @@ import {api} from '../api';
 import {getDatabaseDataTag} from '../entityDataTags';
 import {prepareTenants} from '../tenants/utils';
 
-import {getTenantName, getTenantPath, hasMetaError, matchesDatabase} from './availability';
+import {getDatabasePath, getTenantName, hasMetaError, matchesDatabase} from './availability';
 import type {TenantInfoData} from './availability';
 import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_METRICS_TABS_IDS} from './constants';
 import type {
@@ -190,7 +190,7 @@ export function useTenantBaseInfo(
         /** The name to show; without a path it is the control plane display name */
         name: getTenantName(currentData),
         /** The canonical database path, never a display name */
-        path: getTenantPath(currentData),
+        path: getDatabasePath(currentData),
         id: Id,
         databaseType: Type,
         isLoading,

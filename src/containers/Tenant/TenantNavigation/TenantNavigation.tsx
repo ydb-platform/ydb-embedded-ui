@@ -2,6 +2,7 @@ import type {SegmentedRadioGroupOptionProps} from '@gravity-ui/uikit';
 import {Icon, SegmentedRadioGroup} from '@gravity-ui/uikit';
 
 import {cn} from '../../../utils/cn';
+import i18n from '../DatabaseAvailability/i18n';
 
 import {useTenantNavigation} from './useTenantNavigation';
 
@@ -24,7 +25,12 @@ const transformItemToOption = ({
         </span>
     );
 
-    return {value: id, content, disabled};
+    return {
+        value: id,
+        content,
+        disabled,
+        title: disabled ? i18n('description_section-unavailable') : undefined,
+    };
 };
 
 export const TenantNavigation = () => {

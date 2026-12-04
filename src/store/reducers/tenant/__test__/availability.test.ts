@@ -2,8 +2,8 @@ import type {TUserToken} from '../../../../types/api/whoami';
 import {prepareTenants} from '../../tenants/utils';
 import {
     getDatabaseAvailability,
+    getDatabasePath,
     getTenantName,
-    getTenantPath,
     isTenantRequestReady,
     matchesDatabase,
 } from '../availability';
@@ -33,11 +33,11 @@ test('the database name falls back to the control plane path, then to its name',
 
 test('the database path is never the control plane display name', () => {
     const labels = {database_path: '/Root/db'};
-    expect(getTenantPath({Name: '/db', ControlPlane: {name: 'Production West', labels}})).toBe(
+    expect(getDatabasePath({Name: '/db', ControlPlane: {name: 'Production West', labels}})).toBe(
         '/db',
     );
-    expect(getTenantPath({ControlPlane: {name: 'Production West', labels}})).toBe('/Root/db');
-    expect(getTenantPath({ControlPlane: {id: 'id', name: 'Production West'}})).toBeUndefined();
+    expect(getDatabasePath({ControlPlane: {name: 'Production West', labels}})).toBe('/Root/db');
+    expect(getDatabasePath({ControlPlane: {id: 'id', name: 'Production West'}})).toBeUndefined();
 });
 
 describe('matchesDatabase', () => {
@@ -94,6 +94,7 @@ describe('getDatabaseAvailability', () => {
         expect(getDatabaseAvailability({...ready, tenantData: runtime})).toEqual({
             status: 'runtime',
             tenant: runtime,
+            pageOpen: true,
         });
         // Not `runtime`: the regular page would replace an open editor with the whoami error
         expect(
@@ -159,14 +160,24 @@ describe('getDatabaseAvailability', () => {
         ).toEqual({status: 'unavailable', error: operational});
         expect(
             getDatabaseAvailability({...ready, tenantData: runtime, tenantError: operational}),
-        ).toEqual({status: 'runtime', tenant: runtime});
+        ).toEqual({status: 'runtime', tenant: runtime, pageOpen: true});
     });
 
     test('a cold composite failure keeps the regular page', () => {
+        // With a whoami response the page opens and must survive a later outage
         expect(getDatabaseAvailability({...ready, tenantError: operational})).toEqual({
             status: 'runtime',
-            tenant: undefined,
+            pageOpen: true,
         });
+        // Without it the page shows the whoami error: the next response is still a cold start
+        expect(
+            getDatabaseAvailability({
+                ...ready,
+                whoamiData: undefined,
+                whoamiError: operational,
+                tenantError: operational,
+            }),
+        ).toEqual({status: 'runtime', pageOpen: false});
         expect(getDatabaseAvailability(ready)).toEqual({status: 'loading'});
     });
 

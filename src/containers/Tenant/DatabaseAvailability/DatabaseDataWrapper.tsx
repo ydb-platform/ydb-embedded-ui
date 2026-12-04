@@ -30,8 +30,8 @@ function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
     useMetaCapabilitiesQuery();
     const {availability, retry, scope, runtimeUnavailable, coldStart, databasePath} =
         useDatabaseRuntimeState();
-    const runtimeResponded = availability.status === 'runtime' && Boolean(availability.tenant);
-    useTrackRuntimeSeen(availability.status, runtimeResponded, scope);
+    const pageOpen = availability.status === 'runtime' && availability.pageOpen;
+    useTrackRuntimeSeen(availability.status, pageOpen, scope);
     const database = useDatabaseFromQuery() ?? '';
     // The link may have the database id instead of the path. An unknown path stays empty:
     // the control plane display name is not a path.
@@ -79,22 +79,25 @@ function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
     return <DataWrapper runtimeUnavailable={runtimeUnavailable}>{children}</DataWrapper>;
 }
 
-/** Remembers that the runtime responded for the current database while the page is open. */
+/**
+ * Remembers that the regular page of the current database was opened. An outage after that
+ * leaves the page as it is: the user may have unsaved work there.
+ */
 function useTrackRuntimeSeen(
     status: DatabaseAvailability['status'],
-    runtimeResponded: boolean,
+    pageOpen: boolean,
     scope: string,
 ) {
     const dispatch = useTypedDispatch();
 
     React.useEffect(() => {
-        // A failed composite request also keeps the regular page, but proves nothing
-        if (runtimeResponded) {
+        // A failed composite request with a failed whoami shows an error, not the page
+        if (pageOpen) {
             dispatch(setRuntimeSeenScope(scope));
         } else if (status === 'loading' || status === 'access-error') {
             dispatch(setRuntimeSeenScope(undefined));
         }
-    }, [dispatch, status, runtimeResponded, scope]);
+    }, [dispatch, status, pageOpen, scope]);
 
     React.useEffect(() => {
         return () => {

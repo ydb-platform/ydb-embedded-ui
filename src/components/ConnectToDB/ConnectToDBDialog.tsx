@@ -4,6 +4,7 @@ import NiceModal from '@ebay/nice-modal-react';
 import {Dialog, Tab, TabList, TabProvider} from '@gravity-ui/uikit';
 import {skipToken} from '@reduxjs/toolkit/query';
 
+import {getDatabasePath} from '../../store/reducers/tenant/availability';
 import {tenantApi} from '../../store/reducers/tenant/tenant';
 import {backend, environment} from '../../store/runtimeParams';
 import {cn} from '../../utils/cn';
@@ -67,7 +68,7 @@ function ConnectToDBDialog({
         tenantApi.useGetTenantInfoQuery(params);
     const endpoint = endpointFromProps ?? tenantData?.ControlPlane?.endpoint;
 
-    const snippet = getSnippetCode(activeTab, {database: tenantData?.Name, endpoint});
+    const snippet = getSnippetCode(activeTab, {database: getDatabasePath(tenantData), endpoint});
     const docsLink = getDocsLink(activeTab);
 
     return (

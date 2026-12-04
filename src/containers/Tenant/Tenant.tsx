@@ -27,6 +27,7 @@ import {TreeKeyProvider} from './ObjectSummary/UpdateTreeContext';
 import {TenantAccessError} from './TenantAccessError';
 import {TenantContextProvider} from './TenantContext';
 import {TenantDrawerWrapper} from './TenantDrawerWrappers';
+import {TenantNavigation} from './TenantNavigation/TenantNavigation';
 import {useTenantPage} from './TenantNavigation/useTenantNavigation';
 import i18n from './i18n';
 import {useTenantQueryParams} from './useTenantQueryParams';
@@ -99,6 +100,8 @@ export function Tenant({additionalTenantProps}: TenantProps) {
         if (showDatabaseDiagnostics) {
             return (
                 <div className={b('main')}>
+                    {/* The previous navigation lives in the page that is not rendered now */}
+                    {coldStart && !isV2Enabled ? <TenantNavigation /> : null}
                     <Diagnostics
                         database={database}
                         path={databaseFullPath}

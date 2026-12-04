@@ -96,7 +96,11 @@ export function Header() {
             );
         }
         // The previous navigation has no database controls here, the outage is still reported
-        return isRuntimeUnavailable ? <RuntimeUnavailableLabel /> : null;
+        return isRuntimeUnavailable ? (
+            <div className={b('left-controls')}>
+                <RuntimeUnavailableLabel />
+            </div>
+        ) : null;
     };
 
     return (

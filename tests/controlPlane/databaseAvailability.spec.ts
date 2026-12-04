@@ -180,11 +180,15 @@ test('the previous navigation reports the outage and offers a retry', async ({pa
     await page.goto('/database?database=/db&clusterName=scope-a');
     await expect(cpInfo(page)).toBeVisible();
     await expect(runtimeLabel(page)).toBeVisible();
+    // The section switch stays, the section that needs the runtime is disabled
+    await expect(page.getByRole('radio', {name: 'Diagnostics'})).toBeChecked();
+    await expect(page.getByRole('radio', {name: 'Query'})).toBeDisabled();
 
     state.healthy = true;
     await retry(page);
     await expect(runtimeLabel(page)).toHaveCount(0);
     await expect(cpInfo(page)).toHaveCount(0);
+    await expect(page.getByRole('radio', {name: 'Query'})).toBeEnabled();
 });
 
 test('a healthcheck link does not open the drawer without the runtime', async ({page}) => {
@@ -256,6 +260,33 @@ test('a failed composite request does not count as a runtime response', async ({
     await page.evaluate(() => window.controlPlaneTest.refreshTenant());
     await expect(cpInfo(page)).toBeVisible();
     await expect(page.locator('.ydb-navigation-wrapper__button-wrapper_disabled')).toHaveCount(2);
+});
+
+test('a page opened despite a failed composite request survives a later outage', async ({page}) => {
+    // The user is known, so the regular page opens with the error of the composite request
+    const state: MockState = {
+        calls: [],
+        whoamiStatus: 200,
+        compositeStatus: 503,
+        compositeMessage: 'Composite database request failed',
+    };
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&clusterName=scope-a&databasePage=query');
+    const editor = page.locator('.query-editor__monaco .monaco-editor');
+    // The editor chunk may still be compiling on a cold dev server
+    await expect(editor).toBeVisible({timeout: 20000});
+    await expect.poll(() => page.evaluate(() => Boolean(window.ydbEditor))).toBe(true);
+    await page.evaluate(() => window.ydbEditor?.setValue('SELECT 42; -- unsaved'));
+    const editorNode = await editor.elementHandle();
+
+    // The next response has control plane data only: the editor is not replaced
+    state.compositeStatus = undefined;
+    state.compositeMessage = undefined;
+    await page.evaluate(() => window.controlPlaneTest.refreshTenant());
+    await expect(runtimeLabel(page)).toBeVisible();
+    await expect(cpInfo(page)).toHaveCount(0);
+    expect(await editorNode?.evaluate((node) => node.isConnected)).toBe(true);
+    expect(await page.evaluate(() => window.ydbEditor?.getValue())).toBe('SELECT 42; -- unsaved');
 });
 
 test('a hidden tab from the link falls back to the overview, a control plane tab is kept', async ({

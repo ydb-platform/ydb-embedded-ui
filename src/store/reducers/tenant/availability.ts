@@ -22,7 +22,7 @@ export function isRuntimeTenant(tenant?: TenantInfoData): tenant is RuntimeTenan
 }
 
 /** Canonical database path. A response without runtime data may have it in the labels only. */
-export function getTenantPath(tenant?: TTenant) {
+export function getDatabasePath(tenant?: TTenant) {
     return tenant?.Name || tenant?.ControlPlane?.labels?.database_path || undefined;
 }
 
@@ -31,7 +31,7 @@ export function getTenantPath(tenant?: TTenant) {
  * which is a title and never a path or an identity.
  */
 export function getTenantName(tenant?: TTenant) {
-    return getTenantPath(tenant) || tenant?.ControlPlane?.name || undefined;
+    return getDatabasePath(tenant) || tenant?.ControlPlane?.name || undefined;
 }
 
 /**
@@ -59,8 +59,12 @@ export type DatabaseAvailability =
     | {status: 'loading'}
     /** `source` is the denied request: the regular page reports only its own whoami errors. */
     | {status: 'access-error'; error: unknown; source: 'whoami' | 'capabilities' | 'tenant'}
-    /** The regular database page. `tenant` is set only when runtime access is confirmed. */
-    | {status: 'runtime'; tenant?: RuntimeTenant}
+    /**
+     * The regular database page. `tenant` is absent when the tenant request failed.
+     * `pageOpen` - the page is shown to the user: runtime data or the whoami of the database
+     * was received, so a later outage must not replace what the user works with.
+     */
+    | {status: 'runtime'; tenant?: RuntimeTenant; pageOpen: boolean}
     | {status: 'control-plane'; tenant: TTenant}
     /** Runtime is unavailable and control plane data cannot be shown either. */
     | {status: 'unavailable'; error: unknown};
@@ -134,7 +138,8 @@ export function getDatabaseAvailability({
     }
     if (!tenantData) {
         // A cold composite failure keeps the regular page and its own error handling.
-        return tenantError ? {status: 'runtime'} : {status: 'loading'};
+        // The page opens only with a whoami response, otherwise it shows the whoami error.
+        return tenantError ? {status: 'runtime', pageOpen: !whoamiError} : {status: 'loading'};
     }
     if (tenantError) {
         // Retained data from a failed request never authorizes control plane mode.
@@ -143,7 +148,7 @@ export function getDatabaseAvailability({
         }
         return whoamiError
             ? {status: 'unavailable', error: whoamiError}
-            : {status: 'runtime', tenant: tenantData};
+            : {status: 'runtime', tenant: tenantData, pageOpen: true};
     }
 
     const controlPlaneUsable =
@@ -160,7 +165,7 @@ export function getDatabaseAvailability({
             ? {status: 'control-plane', tenant: tenantData}
             : {status: 'unavailable', error: whoamiError};
     }
-    return {status: 'runtime', tenant: tenantData};
+    return {status: 'runtime', tenant: tenantData, pageOpen: true};
 }
 
 /** The runtime error of a composite response that has no record of the requested database. */

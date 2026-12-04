@@ -9,7 +9,7 @@ import {useEmMetaAvailable} from '../../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
 import {
     getDatabaseAvailability,
-    getTenantPath,
+    getDatabasePath,
     isTenantRequestReady,
 } from '../../../store/reducers/tenant/availability';
 import type {DatabaseAvailability} from '../../../store/reducers/tenant/availability';
@@ -100,7 +100,7 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
     ]);
 
     // The path from the last response stays known when a later request fails
-    return {availability, retry, databasePath: getTenantPath(tenant.databaseData)};
+    return {availability, retry, databasePath: getDatabasePath(tenant.databaseData)};
 }
 
 /**
