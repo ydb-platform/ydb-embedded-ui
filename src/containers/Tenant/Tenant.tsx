@@ -7,14 +7,14 @@ import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
 import SplitPane from '../../components/SplitPane';
 import {useClusterWithProxy} from '../../store/reducers/cluster/cluster';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
-import {overviewApi} from '../../store/reducers/overview/overview';
-import {selectSchemaObjectData} from '../../store/reducers/schema/schema';
+import {useGetOverviewQuery} from '../../store/reducers/overview/overview';
+import {useCachedSchemaObject} from '../../store/reducers/schema/schema';
 import {TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
 import {cn} from '../../utils/cn';
 import {DEFAULT_IS_TENANT_SUMMARY_COLLAPSED, DEFAULT_SIZE_TENANT_KEY} from '../../utils/constants';
-import {useTypedDispatch, useTypedSelector} from '../../utils/hooks';
+import {useTypedDispatch} from '../../utils/hooks';
 import {useSetting} from '../../utils/hooks/useSetting';
 import {isAccessError} from '../../utils/response';
 import {useAppTitle} from '../App/AppTitleContext';
@@ -170,7 +170,7 @@ function TreePagesContent({
         currentData: currentItem,
         error,
         isLoading,
-    } = overviewApi.useGetOverviewQuery({
+    } = useGetOverviewQuery({
         path,
         database,
         databaseFullPath: databaseName,
@@ -215,9 +215,12 @@ function TreePagesContent({
         }
     }, [isLoading]);
 
-    const preloadedData = useTypedSelector((state) =>
-        selectSchemaObjectData(state, path, database, databaseName, useMetaProxy),
-    );
+    const preloadedData = useCachedSchemaObject({
+        path,
+        database,
+        databaseFullPath: databaseName,
+        useMetaProxy,
+    });
 
     const accessError = isAccessError(error) ? error : undefined;
 
