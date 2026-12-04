@@ -3,7 +3,6 @@ import {skipToken} from '@reduxjs/toolkit/query';
 
 import {SERIAL_TYPES_MAP} from '../../../store/reducers/table/constants';
 import {prepareFormValues} from '../../../store/reducers/table/utils';
-import type {SchemaPathParam} from '../../../types/api/common';
 import type {TEvDescribeSchemeResult} from '../../../types/api/schema/schema';
 import {EPathType} from '../../../types/api/schema/schema';
 import type {TColumnDescription} from '../../../types/api/schema/shared';
@@ -147,13 +146,15 @@ export function getTableQueryArgs({
     database,
     databaseFullPath,
     useMetaProxy,
+    scopeKey,
 }: {
     mode: FormMode;
     path?: string;
     database: string;
     databaseFullPath: string;
     useMetaProxy: boolean;
-}): {database: string; path: SchemaPathParam} | typeof skipToken {
+    scopeKey?: string;
+}) {
     if (mode !== 'update' || !path) {
         return skipToken;
     }
@@ -161,6 +162,7 @@ export function getTableQueryArgs({
     return {
         database,
         path: {path, databaseFullPath, useMetaProxy},
+        scopeKey,
     };
 }
 

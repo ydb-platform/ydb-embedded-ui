@@ -9,6 +9,7 @@ import {ResponseError} from '../../../components/Errors/ResponseError';
 import {Loader} from '../../../components/Loader';
 import {useClusterWithProxy} from '../../../store/reducers/cluster/cluster';
 import {documentTablesApi} from '../../../store/reducers/documentTables';
+import {getSchemaScopeKey} from '../../../store/reducers/schema/schema';
 import {tableApi} from '../../../store/reducers/table/table';
 import {
     getTablePathInfoForUpdate,
@@ -69,16 +70,19 @@ interface CommonDialogProps {
     path?: string;
     availableTypes?: readonly TableType[];
     getDocumentTableContext?: (path: string) => DocumentTableContext | undefined;
-    isCurrentDatabase?: () => boolean;
+    isCurrentDatabase: () => boolean;
     onSuccess?: DialogSuccessHandler;
 }
 
-interface TableFormDialogNiceModalProps extends CommonDialogProps {
+interface TableFormDialogNiceModalProps extends Omit<CommonDialogProps, 'isCurrentDatabase'> {
+    isCurrentDatabase?: () => boolean;
+    scopeKey?: string;
     onClose?: () => void;
     onRefresh?: (path: string, type: TableType, dialogOpen: boolean) => void;
 }
 
 interface TableFormDialogInnerProps extends Omit<CommonDialogProps, 'onSuccess'> {
+    scopeKey: string;
     open: boolean;
     onClose: () => void;
     onSuccess: DialogSuccessHandler;
@@ -87,6 +91,7 @@ interface TableFormDialogInnerProps extends Omit<CommonDialogProps, 'onSuccess'>
 interface TableFormProps extends Omit<CommonDialogProps, 'onSuccess'> {
     availableTypes: readonly TableType[];
     initialValues: DialogFormValues;
+    loadErrorContent: React.ReactElement | null;
     originalInfo?: OriginalTableInfo;
     originalTable?: TEvDescribeSchemeResult;
     onClose: () => void;
@@ -140,9 +145,10 @@ function TableForm({
     parentPath,
     path,
     initialValues,
+    loadErrorContent,
     availableTypes,
     getDocumentTableContext,
-    isCurrentDatabase = () => true,
+    isCurrentDatabase,
     originalInfo,
     originalTable,
     onClose,
@@ -318,6 +324,10 @@ function TableForm({
     const showSettings = type === 'row';
     const showPartitioning = type === 'column' && mode === 'create';
 
+    if (loadErrorContent) {
+        return loadErrorContent;
+    }
+
     return (
         <FormProvider {...methods}>
             <form onSubmit={handleFormSubmit} className={b('form')}>
@@ -376,6 +386,7 @@ function TableFormDialog({
     open,
     mode,
     database,
+    scopeKey,
     databaseFullPath,
     parentPath,
     path,
@@ -388,11 +399,11 @@ function TableFormDialog({
     const nameInputRef = React.useRef<HTMLInputElement>(null);
     const useMetaProxy = useClusterWithProxy();
     const tableQuery = tableApi.useGetTableQuery(
-        getTableQueryArgs({mode, path, database, databaseFullPath, useMetaProxy}),
-        {refetchOnMountOrArgChange: true},
+        getTableQueryArgs({mode, path, database, databaseFullPath, useMetaProxy, scopeKey}),
+        {refetchOnMountOrArgChange: true, skip: !isCurrentDatabase()},
     );
 
-    const originalTable = mode === 'update' ? tableQuery.currentData : undefined;
+    const originalTable = mode === 'update' ? tableQuery.data : undefined;
     const originalInfo = React.useMemo(() => describeOriginalTable(originalTable), [originalTable]);
 
     const initialValues = React.useMemo<DialogFormValues | undefined>(() => {
@@ -415,34 +426,35 @@ function TableFormDialog({
                 </Dialog.Body>
             );
         }
-        if (mode === 'update' && tableQuery.error) {
-            return (
+        const loadErrorContent =
+            mode === 'update' && tableQuery.error ? (
                 <Dialog.Body className={b('body')}>
                     <ResponseError
                         error={tableQuery.error}
                         defaultMessage={i18n('error_load-table')}
                     />
                 </Dialog.Body>
-            );
-        }
+            ) : null;
         if (!initialValues) {
             return (
-                <Dialog.Body className={b('body')}>
-                    <div className={b('loader')}>
-                        <Loader size="m" />
-                    </div>
-                </Dialog.Body>
+                loadErrorContent ?? (
+                    <Dialog.Body className={b('body')}>
+                        <div className={b('loader')}>
+                            <Loader size="m" />
+                        </div>
+                    </Dialog.Body>
+                )
             );
         }
         return (
             <TableForm
-                key={`${mode}-${path ?? database}`}
                 mode={mode}
                 database={database}
                 databaseFullPath={databaseFullPath}
                 parentPath={parentPath}
                 path={path}
                 initialValues={initialValues}
+                loadErrorContent={loadErrorContent}
                 availableTypes={availableTypes}
                 getDocumentTableContext={getDocumentTableContext}
                 isCurrentDatabase={isCurrentDatabase}
@@ -476,6 +488,9 @@ function TableFormDialog({
 export const TableFormDialogNiceModal = NiceModal.create((props: TableFormDialogNiceModalProps) => {
     const modal = NiceModal.useModal();
     const closed = React.useRef(false);
+    const scopeKey = props.scopeKey ?? getSchemaScopeKey(props);
+    const isCurrentDatabase = () =>
+        scopeKey === getSchemaScopeKey(props) && props.isCurrentDatabase?.() !== false;
 
     const handleClose = () => {
         closed.current = true;
@@ -485,10 +500,13 @@ export const TableFormDialogNiceModal = NiceModal.create((props: TableFormDialog
 
     return (
         <TableFormDialog
+            key={JSON.stringify([scopeKey, props.mode, props.path ?? props.parentPath])}
             {...props}
+            scopeKey={scopeKey}
+            isCurrentDatabase={isCurrentDatabase}
             open={modal.visible}
             onSuccess={(path, type) => {
-                const currentDatabase = props.isCurrentDatabase?.() ?? true;
+                const currentDatabase = isCurrentDatabase();
                 if (currentDatabase) {
                     props.onRefresh?.(path, type, !closed.current);
                 }
@@ -513,10 +531,11 @@ export const TableFormDialogNiceModal = NiceModal.create((props: TableFormDialog
 NiceModal.register(TABLE_FORM_DIALOG, TableFormDialogNiceModal);
 
 export function openTableFormDialog(
-    props: Omit<TableFormDialogNiceModalProps, 'id'>,
+    props: Omit<TableFormDialogNiceModalProps, 'id' | 'scopeKey'>,
 ): Promise<string | null> {
     return NiceModal.show(TABLE_FORM_DIALOG, {
         id: TABLE_FORM_DIALOG,
         ...props,
+        scopeKey: getSchemaScopeKey(props),
     }) as Promise<string | null>;
 }
