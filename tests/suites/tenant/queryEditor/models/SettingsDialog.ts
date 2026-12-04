@@ -199,11 +199,6 @@ export class SettingsDialog {
         return await this.timeoutSwitch.locator('input[type="checkbox"][disabled]').isVisible();
     }
 
-    async isTimeoutHintVisible() {
-        await this.expandAdvanced();
-        return await this.timeoutSwitchHint.isVisible();
-    }
-
     async getTimeoutHintText() {
         await this.expandAdvanced();
         await this.timeoutSwitchHint.hover();
@@ -231,11 +226,6 @@ export class SettingsDialog {
     async getTimeoutValue() {
         await this.expandAdvanced();
         return await this.timeoutInput.inputValue();
-    }
-
-    async hoverStatisticsSelect() {
-        await this.statisticsModeSelect.waitFor({state: 'visible', timeout: VISIBILITY_TIMEOUT});
-        await this.statisticsModeSelect.hover();
     }
 
     async expandAdvanced() {

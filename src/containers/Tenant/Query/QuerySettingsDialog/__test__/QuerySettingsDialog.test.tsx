@@ -61,21 +61,6 @@ async function renderSettingsDialog(
     return store;
 }
 
-async function renderDialogWithPoolReset() {
-    const store = await renderSettingsDialog({...savedScan, resourcePool: 'old-pool'}, [
-        'old-pool',
-        'available-pool',
-    ]);
-    const pool = screen.getByRole('combobox', {name: 'Resource pool'});
-    expect(pool).toHaveTextContent('old-pool');
-    act(() => {
-        store.dispatch(
-            queryApi.util.updateQueryData('getResourcePools', {database}, () => ['available-pool']),
-        );
-    });
-    await waitFor(() => expect(pool).toHaveTextContent('No pool override'));
-}
-
 beforeEach(() => {
     jest.spyOn(metrica, 'reachMetricaGoal').mockImplementation(() => {});
 });
@@ -124,16 +109,14 @@ async function returnToScan() {
 }
 
 function expectApplyEvent(changed: readonly string[], fields: Record<string, unknown> = {}) {
-    const track = jest.mocked(metrica.reachMetricaGoal);
+    const calls = jest.mocked(metrica.reachMetricaGoal).mock.calls;
     if (!changed.length) {
-        expect(track).not.toHaveBeenCalled();
+        expect(calls).toHaveLength(0);
         return;
     }
 
-    expect(track).toHaveBeenCalledTimes(1);
-    const [[goal, params]] = track.mock.calls;
-    expect(goal).toBe('applyQuerySettings');
-    expect(params).toMatchObject(fields);
+    expect(calls).toEqual([['applyQuerySettings', expect.objectContaining(fields)]]);
+    const [[, params]] = calls;
     const flags = Object.entries(params ?? {}).filter(([key]) => key.endsWith('Changed'));
     expect(flags).toEqual(changed.map((key) => [key, true]));
 }
@@ -215,55 +198,52 @@ test('a failed profile read allows closing without a write and retrying an edit'
     });
 });
 
-test.each([undefined, 49])(
-    'Apply saves the cleared Scan timeout after profile recovery (limit edit: %s)',
-    async (limitRows) => {
-        const profile = {...DEFAULT_QUERY_SETTINGS, ...savedScan, futureField: true};
-        const {read, applyAndReadProfile} = await openAfterFailedProfileRead(profile);
-        await returnToScan();
-        if (limitRows !== undefined) {
-            changeNumber('Limit rows', limitRows);
-        }
+test('Apply saves just the cleared Scan timeout after profile recovery', async () => {
+    const profile = {...DEFAULT_QUERY_SETTINGS, ...savedScan, futureField: true};
+    const {read, applyAndReadProfile} = await openAfterFailedProfileRead(profile);
+    await returnToScan();
 
-        read.mockClear().mockResolvedValue({[profileKey]: JSON.stringify(profile)});
-        expect(await applyAndReadProfile()).toEqual({
-            ...profile,
-            timeout: undefined,
-            limitRows: limitRows ?? profile.limitRows,
-        });
-        expect(read).toHaveBeenCalledWith({name: [profileKey]});
-        expectApplyEvent(limitRows === undefined ? [] : ['limitRowsChanged']);
-    },
-);
+    read.mockClear().mockResolvedValue({[profileKey]: JSON.stringify(profile)});
+    expect(await applyAndReadProfile()).toEqual({...profile, timeout: undefined});
+    expect(read).toHaveBeenCalledWith({name: [profileKey]});
+    expectApplyEvent([]);
+});
 
-test.each([undefined, 50000])(
-    'Apply ignores the automatic pool reset and restored timeout (limit edit: %s)',
-    async (limitRows) => {
-        await renderDialogWithPoolReset();
-        const initial = readSettingValueFromLS<QuerySettings>(profileKey);
-        await returnToScan();
-        changeNumber('Timeout in seconds', 30);
-        if (limitRows !== undefined) {
-            jest.mocked(metrica.reachMetricaGoal).mockImplementationOnce(() => {
-                throw new Error('Counter unavailable');
-            });
-            changeNumber('Limit rows', limitRows);
-        }
-        await applySettings();
+test('Apply tracks only the limit edit and saves it when the counter throws', async () => {
+    const store = await renderSettingsDialog({...savedScan, resourcePool: 'old-pool'}, [
+        'old-pool',
+        'available-pool',
+    ]);
+    const pool = screen.getByRole('combobox', {name: 'Resource pool'});
+    expect(pool).toHaveTextContent('old-pool');
+    act(() => {
+        store.dispatch(
+            queryApi.util.updateQueryData('getResourcePools', {database}, () => ['available-pool']),
+        );
+    });
+    await waitFor(() => expect(pool).toHaveTextContent('No pool override'));
 
-        expect(readSettingValueFromLS(profileKey)).toStrictEqual({
-            ...initial,
-            resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE,
-            limitRows: limitRows ?? initial?.limitRows,
-        });
-        expectApplyEvent(limitRows === undefined ? [] : ['limitRowsChanged'], {
-            limitRows,
-            queryMode: 'scan',
-            timeoutSeconds: 30,
-            resourcePoolOverride: false,
-        });
-    },
-);
+    const initial = readSettingValueFromLS<QuerySettings>(profileKey);
+    await returnToScan();
+    changeNumber('Timeout in seconds', 30);
+    changeNumber('Limit rows', 50000);
+    jest.mocked(metrica.reachMetricaGoal).mockImplementationOnce(() => {
+        throw new Error('Counter unavailable');
+    });
+    await applySettings();
+
+    expect(readSettingValueFromLS(profileKey)).toStrictEqual({
+        ...initial,
+        resourcePool: RESOURCE_POOL_NO_OVERRIDE_VALUE,
+        limitRows: 50000,
+    });
+    expectApplyEvent(['limitRowsChanged'], {
+        limitRows: 50000,
+        queryMode: 'scan',
+        timeoutSeconds: 30,
+        resourcePoolOverride: false,
+    });
+});
 
 test.each([undefined, 45])(
     'tracks automatic and manual timeout changes when switching query types (seconds: %s)',

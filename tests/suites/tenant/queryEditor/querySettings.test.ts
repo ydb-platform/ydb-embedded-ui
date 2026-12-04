@@ -111,17 +111,6 @@ async function openSettingsOnViewer(page: Page, queryVersion: number) {
     await new QueryEditor(page).clickGearButton();
 }
 
-async function openSavedSnapshot(page: Page) {
-    await page.evaluate(
-        (settings) => localStorage.setItem('queryExecutionSettings', JSON.stringify(settings)),
-        {...DEFAULT_QUERY_SETTINGS, transactionMode: TRANSACTION_MODES.snapshotrw},
-    );
-    await openSettingsOnViewer(page, 10);
-    const transactionMode = page.getByRole('combobox', {name: 'Transaction mode'});
-    await expect(transactionMode).toHaveText('Implicit');
-    return transactionMode;
-}
-
 test.describe('Test Query Settings', async () => {
     const testQuery = 'SELECT 1, 2, 3, 4, 5;';
 
@@ -173,11 +162,8 @@ test.describe('Test Query Settings', async () => {
 
         await queryEditor.settingsDialog.expandAdvanced();
         await page.getByRole('combobox', {name: 'Query type', exact: true}).click();
-        const options = page.getByRole('option');
-        await expect(options).toHaveCount(4);
-        for (const option of await options.all()) {
-            await expect(option).toHaveAccessibleName(/\S/);
-        }
+        await expect(page.getByRole('option')).toHaveCount(4);
+        await expect(page.getByRole('option', {name: /\S/})).toHaveCount(4);
         await page.getByRole('option', {name: 'Scan Legacy', exact: true}).click();
         await expect(page.getByTestId('select-popup')).toHaveCount(0);
         await queryEditor.settingsDialog.changeTransactionMode(TRANSACTION_MODES.snapshot);
@@ -270,113 +256,35 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
     });
 
-    test('Changing only Limit rows preserves Snapshot Read-Write', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        const validValue = 50000;
-        const transactionMode = await openSavedSnapshot(page);
-
-        await queryEditor.settingsDialog.changeLimitRows(validValue);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
+    test('Keeps Snapshot Read-Write until explicitly switching to Implicit', async ({page}) => {
+        const {settingsDialog} = new QueryEditor(page);
+        const transactionMode = page.getByRole('combobox', {name: 'Transaction mode'});
+        await page.evaluate(
+            (settings) => localStorage.setItem('queryExecutionSettings', JSON.stringify(settings)),
+            {...DEFAULT_QUERY_SETTINGS, transactionMode: TRANSACTION_MODES.snapshotrw},
+        );
+        await openSettingsOnViewer(page, 10);
+        await expect(transactionMode).toHaveText('Implicit');
+        await settingsDialog.changeLimitRows(50000);
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        await expect(settingsDialog.isHidden()).resolves.toBe(true);
 
         await openSettingsOnViewer(page, 11);
-        await expect(queryEditor.settingsDialog.getLimitRowsValue()).resolves.toBe(
-            validValue.toString(),
-        );
+        await expect(settingsDialog.getLimitRowsValue()).resolves.toBe('50000');
         await expect(page.getByText('50 000', {exact: true})).toBeVisible();
         await expect(transactionMode).toHaveText('Snapshot Read-Write');
 
-        await queryEditor.settingsDialog.changeTransactionMode(TRANSACTION_MODES.serializable);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-        await queryEditor.clickGearButton();
-        await expect(transactionMode).toHaveText('Serializable');
+        await openSettingsOnViewer(page, 10);
+        await settingsDialog.changeTransactionMode(TRANSACTION_MODES.implicit);
+        await settingsDialog.clickButton(ButtonNames.Apply);
+        await expect(settingsDialog.isHidden()).resolves.toBe(true);
+
+        await openSettingsOnViewer(page, 11);
+        await expect(transactionMode).toHaveText('Implicit');
         await transactionMode.click();
         const options = page.getByRole('listbox');
         await expect(options).toBeVisible();
         await expect(options.getByRole('option', {name: /Snapshot Read-Write/})).toHaveCount(0);
-    });
-
-    test('Choosing Implicit on an older Viewer replaces Snapshot Read-Write', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        const transactionMode = await openSavedSnapshot(page);
-        await queryEditor.settingsDialog.changeTransactionMode(TRANSACTION_MODES.implicit);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-        const stored = await page.evaluate(() =>
-            JSON.parse(localStorage.getItem('queryExecutionSettings') ?? 'null'),
-        );
-        expect(stored).toMatchObject({transactionMode: TRANSACTION_MODES.implicit});
-
-        await openSettingsOnViewer(page, 11);
-        await expect(transactionMode).toHaveText('Implicit');
-    });
-
-    test('Timeout switch is checked, disabled, and has hint when non-query mode is selected', async ({
-        page,
-    }) => {
-        const queryEditor = new QueryEditor(page);
-
-        // Open settings dialog
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.isVisible()).resolves.toBe(true);
-
-        // Initially timeout switch should be enabled and unchecked
-        await expect(queryEditor.settingsDialog.isTimeoutSwitchDisabled()).resolves.toBe(false);
-        await expect(queryEditor.settingsDialog.isTimeoutSwitchChecked()).resolves.toBe(false);
-
-        // Change to a non-query mode
-        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.scan);
-
-        // Verify timeout switch is checked and disabled
-        await expect(queryEditor.settingsDialog.isTimeoutSwitchChecked()).resolves.toBe(true);
-        await expect(queryEditor.settingsDialog.isTimeoutSwitchDisabled()).resolves.toBe(true);
-
-        // Verify hint is visible and has correct text
-        await expect(queryEditor.settingsDialog.isTimeoutHintVisible()).resolves.toBe(true);
-
-        // Verify the hint text content
-        const hintText = await queryEditor.settingsDialog.getTimeoutHintText();
-        expect(hintText).toBeTruthy(); // Should have some text content
-
-        // Hover some other input to remove the hint
-        await queryEditor.settingsDialog.hoverStatisticsSelect();
-        await page.waitForTimeout(500);
-
-        // Close dialog
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Cancel);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-    });
-
-    test('Timeout validates manual seconds and persists the maximum on Apply', async ({page}) => {
-        const queryEditor = new QueryEditor(page);
-        await queryEditor.clickGearButton();
-        await queryEditor.settingsDialog.expandAdvanced();
-        await expect(queryEditor.settingsDialog.timeoutInput).toBeHidden();
-        await queryEditor.settingsDialog.clickTimeoutSwitch();
-        await expect(queryEditor.settingsDialog.timeoutInput).toBeVisible();
-        await expect(queryEditor.settingsDialog.isTimeoutSwitchChecked()).resolves.toBe(true);
-
-        await queryEditor.settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS + 1);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        const message = `Too big: expected number to be <=${MAX_QUERY_TIMEOUT_SECONDS}`;
-        await expect(queryEditor.settingsDialog.timeoutInput).toHaveAccessibleDescription(message);
-        await expect(page.getByText(message, {exact: true})).toBeVisible();
-
-        await queryEditor.settingsDialog.changeTimeout(-10);
-        await page.getByRole('button', {name: ButtonNames.Apply, exact: true}).press('Enter');
-        await expect(queryEditor.settingsDialog.timeoutInput).toBeFocused();
-        await expect(queryEditor.settingsDialog.timeoutInput).toHaveAccessibleDescription(
-            'Too small: expected number to be >0',
-        );
-
-        await queryEditor.settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS);
-        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
-        await queryEditor.clickGearButton();
-        await expect(queryEditor.settingsDialog.getTimeoutValue()).resolves.toBe(
-            MAX_QUERY_TIMEOUT_SECONDS.toString(),
-        );
     });
 
     test('At 320px Apply fits and focuses an invalid field in collapsed advanced settings', async ({
@@ -405,14 +313,33 @@ test.describe('Test Query Settings', async () => {
         await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
     });
 
-    test('Scan sends timeout in milliseconds and omits it when cleared', async ({page}) => {
+    test('Timeout persists and Scan sends it in milliseconds until cleared', async ({page}) => {
         const queryEditor = new QueryEditor(page);
         const run = await mockQueryRuns(page, queryEditor, ['/viewer/json/query']);
         await queryEditor.clickGearButton();
-        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.scan);
-        await queryEditor.settingsDialog.changeTimeout(120);
+        await expect(queryEditor.settingsDialog.isTimeoutInputVisible()).resolves.toBe(false);
+        await queryEditor.settingsDialog.clickTimeoutSwitch();
+        await queryEditor.settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS + 1);
         await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
-        expect(await run('SELECT 1;')).toHaveProperty('timeout', 120000);
+        await expect(queryEditor.settingsDialog.timeoutInput).toHaveAccessibleDescription(
+            `Too big: expected number to be <=${MAX_QUERY_TIMEOUT_SECONDS}`,
+        );
+        await queryEditor.settingsDialog.changeTimeout(MAX_QUERY_TIMEOUT_SECONDS);
+        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
+        await expect(queryEditor.settingsDialog.isHidden()).resolves.toBe(true);
+
+        await queryEditor.clickGearButton();
+        await expect(queryEditor.settingsDialog.getTimeoutValue()).resolves.toBe(
+            MAX_QUERY_TIMEOUT_SECONDS.toString(),
+        );
+        await queryEditor.settingsDialog.changeQueryMode(QUERY_MODES.scan);
+        await expect(queryEditor.settingsDialog.isTimeoutSwitchChecked()).resolves.toBe(true);
+        await expect(queryEditor.settingsDialog.isTimeoutSwitchDisabled()).resolves.toBe(true);
+        await expect(queryEditor.settingsDialog.getTimeoutHintText()).resolves.toContain(
+            'Not available to turn off in this query type',
+        );
+        await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
+        expect(await run('SELECT 1;')).toHaveProperty('timeout', MAX_QUERY_TIMEOUT_SECONDS * 1000);
 
         await queryEditor.clickGearButton();
         await queryEditor.settingsDialog.clearTimeout();

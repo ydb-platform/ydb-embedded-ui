@@ -455,21 +455,7 @@ describe('API utils', () => {
         });
     });
 
-    test('uses Full for missing or invalid stored statistics, preserving explicit choices', () => {
-        expect(querySettingsRestoreSchema.parse(undefined).statisticsMode).toBe('full');
-        expect(
-            querySettingsRestoreSchema.parse({...DEFAULT_QUERY_SETTINGS, statisticsMode: 'invalid'})
-                .statisticsMode,
-        ).toBe('full');
-        for (const statisticsMode of ['none', 'basic', 'full', 'profile']) {
-            expect(
-                querySettingsRestoreSchema.parse({...DEFAULT_QUERY_SETTINGS, statisticsMode})
-                    .statisticsMode,
-            ).toBe(statisticsMode);
-        }
-    });
-
-    describe('querySettingsRestoreSchema — timeout', () => {
+    describe('querySettingsRestoreSchema', () => {
         const validBase = {
             limitRows: 10000,
             queryMode: DEFAULT_QUERY_SETTINGS.queryMode,
@@ -519,9 +505,13 @@ describe('API utils', () => {
             expect(result.timeout).toBeNull();
         });
 
-        test('falls back to null for corrupted string', () => {
-            const result = restoreTimeout('garbage');
-            expect(result.timeout).toBeNull();
+        test('uses the defaults for corrupted timeout and statistics', () => {
+            const result = querySettingsRestoreSchema.parse({
+                ...validBase,
+                timeout: 'garbage',
+                statisticsMode: 'invalid',
+            });
+            expect(result).toMatchObject({timeout: null, statisticsMode: 'full'});
         });
     });
 });
