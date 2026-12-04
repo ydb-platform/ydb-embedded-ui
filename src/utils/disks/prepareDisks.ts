@@ -13,6 +13,7 @@ import type {PreparedPDisk, PreparedVDisk} from './types';
 
 export function prepareWhiteboardVDiskData(
     vDiskState: TVDiskStateInfo | TVSlotId = {},
+    fallbackDisplaySlotSize?: string,
 ): PreparedVDisk {
     const hasWhiteboardData =
         ('HasWhiteboardData' in vDiskState ? vDiskState.HasWhiteboardData : undefined) ??
@@ -56,6 +57,7 @@ export function prepareWhiteboardVDiskData(
         AvailableSize: AvailableSize,
         AllocatedSize: AllocatedSize,
         SlotSize: PDisk?.EnforcedDynamicSlotSize,
+        FallbackDisplaySlotSize: fallbackDisplaySlotSize,
     });
     const WhiteboardSize = hasWhiteboardData ? vDiskSizeFields.DisplaySize : undefined;
 
@@ -183,10 +185,12 @@ export function prepareVDiskSizeFields({
     AvailableSize,
     AllocatedSize,
     SlotSize,
+    FallbackDisplaySlotSize,
 }: {
     AvailableSize: string | number | undefined;
     AllocatedSize: string | number | undefined;
     SlotSize: string | number | undefined;
+    FallbackDisplaySlotSize?: string;
 }) {
     const parsedAvailable = Number(AvailableSize);
     const hasKnownAvailableSize = isNumeric(AvailableSize) && parsedAvailable >= 0;
@@ -215,7 +219,9 @@ export function prepareVDiskSizeFields({
     // Preserve missing values for display without changing the legacy calculations above.
     const displayAllocatedSize = parseOptionalNonNegativeNumber(AllocatedSize);
     const displayAvailableSize = parseOptionalNonNegativeNumber(AvailableSize);
-    const displaySlotSize = parseOptionalNonNegativeNumber(SlotSize);
+    const displaySlotSize =
+        parseOptionalNonNegativeNumber(SlotSize) ||
+        parseOptionalNonNegativeNumber(FallbackDisplaySlotSize);
     let displaySizeLimit: number | undefined;
     if (!displayAvailableSize && displaySlotSize) {
         displaySizeLimit = displaySlotSize;
