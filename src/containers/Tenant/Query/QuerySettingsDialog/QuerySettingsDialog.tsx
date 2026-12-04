@@ -177,7 +177,8 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         reset,
         setValue,
         watch,
-        formState: {dirtyFields, errors},
+        // keepDirtyValues requires a subscription to dirtyFields.
+        formState: {dirtyFields: _dirtyFields, errors},
     } = useForm<QuerySettingsFormInput, unknown, QuerySettings>({
         defaultValues: baselineSettings,
         resolver: zodResolver(querySettingsValidationSchema),
@@ -210,12 +211,9 @@ function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettin
         if (open && awaitingInitialProfile.current && !recoverProfile) {
             awaitingInitialProfile.current = false;
             setBaselineSettings(initialValues);
-            reset(initialValues, {
-                keepDirtyValues: Object.keys(dirtyFields).length > 0,
-                keepErrors: true,
-            });
+            reset(initialValues, {keepDirtyValues: true, keepErrors: true});
         }
-    }, [open, recoverProfile, initialValues, dirtyFields, reset]);
+    }, [open, recoverProfile, initialValues, reset]);
 
     React.useEffect(() => {
         if (isResourcePoolsLoading || !resourcePool || resourcePool === normalizedResourcePool) {
