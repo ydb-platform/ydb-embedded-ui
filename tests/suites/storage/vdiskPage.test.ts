@@ -1492,6 +1492,43 @@ test.describe('Storage disk popup snapshots', () => {
 test.describe('Blob storage capacity metrics integration', () => {
     test.describe.configure({timeout: 60_000});
 
+    test('shows the VDisk limit in PDisk space distribution and preserves the slot height', async ({
+        page,
+    }) => {
+        const sizes = {
+            withCapacityMetrics: true,
+            whiteboardAllocatedSize: '30000000000',
+            whiteboardAvailableSize: '0',
+            whiteboardSlotSize: '20000000000',
+        };
+        await enableBlobStorageCapacityMetrics(page);
+        await setupVDiskPageMocks(page, sizes);
+        await setupPDiskInfoMock(page, sizes);
+
+        await page.goto(VDISK_PAGE_PATH);
+        await expectDefinitionListRowValue(
+            page.getByTestId('vdisk-page-info'),
+            'Size',
+            '30.00 / 20.00 GB',
+        );
+
+        await page.getByRole('link', {name: 'Go to PDisk', exact: true}).click();
+        const slot = page.locator('.ydb-pdisk-space-distribution__slot-wrapper').filter({
+            has: page.locator(`a[href*="vDiskId=${VDISK_ID}"]`),
+        });
+        await expect(slot.locator('.ydb-pdisk-space-distribution__slot-size')).toHaveText(
+            '30 / 20 GB',
+        );
+        await expect(slot).toHaveCSS('height', '60px');
+
+        await slot.hover();
+        const popup = page
+            .locator('.ydb-pdisk-space-distribution__vdisk-popup')
+            .filter({visible: true});
+        const vDiskPanel = await getDiskPopupPanel(popup, 'VDisk', VDISK_ID);
+        await expectDefinitionListRowValue(vDiskPanel, 'Size', '30.00 / 20.00 GB');
+    });
+
     for (const scenario of [
         {
             name: 'the setting is disabled on a capable backend',
