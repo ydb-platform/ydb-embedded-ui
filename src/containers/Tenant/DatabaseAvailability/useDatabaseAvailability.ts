@@ -14,6 +14,7 @@ import {
 } from '../../../store/reducers/tenant/availability';
 import type {DatabaseAvailability} from '../../../store/reducers/tenant/availability';
 import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
+import {useDatabaseAccessErrorCheck} from '../../../uiFactory/useDatabaseAccessErrorCheck';
 import {useTypedSelector} from '../../../utils/hooks';
 import {
     useClusterNameFromQuery,
@@ -49,11 +50,13 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
     );
     const {isResolved: clusterInfoResolved} = useClusterBaseInfo();
     const composite = useDatabasesV2();
+    const isDatabaseAccessError = useDatabaseAccessErrorCheck(active ? database : undefined);
 
     const tenantRequestReady = isTenantRequestReady({
         whoamiData: whoami.currentData,
         whoamiError: whoami.error,
         clusterInfoResolved,
+        isDatabaseAccessError,
     });
     const tenantRequested = active && composite && tenantRequestReady;
     const tenant = useTenantBaseInfo(database, clusterName, {skip: !tenantRequested});
@@ -69,6 +72,7 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
               clusterInfoResolved,
               tenantData: tenant.databaseData,
               tenantError: tenant.error,
+              isDatabaseAccessError,
           })
         : LEGACY;
 

@@ -12,6 +12,7 @@ import {selectSchemaObjectData} from '../../store/reducers/schema/schema';
 import {TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
+import {useDatabaseAccessErrorCheck} from '../../uiFactory/useDatabaseAccessErrorCheck';
 import {cn} from '../../utils/cn';
 import {DEFAULT_IS_TENANT_SUMMARY_COLLAPSED, DEFAULT_SIZE_TENANT_KEY} from '../../utils/constants';
 import {useTypedDispatch, useTypedSelector} from '../../utils/hooks';
@@ -85,7 +86,8 @@ export function Tenant({additionalTenantProps}: TenantProps) {
         dispatch(setHeaderBreadcrumbs('tenant', {databaseName, database}));
     }, [databaseName, database, dispatch]);
 
-    const showBlockingError = isAccessError(error);
+    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
+    const showBlockingError = isAccessError(error) || checkDatabaseAccessError?.(error);
     const databaseAccessPath = databaseFullPath || (database.startsWith('/') ? database : '');
 
     const isV2Enabled = useNavigationV2Enabled();
