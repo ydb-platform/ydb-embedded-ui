@@ -28,7 +28,10 @@ test('Bridge sync popover hides the Storage Groups link for serverless databases
     const bridgeDetails = {
         BridgeMode: true,
         BridgeSync: {
-            BytesRemaining: '1200',
+            BytesRemaining: '600',
+            BytesRemainingComplete: true,
+            BytesPerSecond: '50',
+            SecondsLeft: '12',
             GroupCountsBySyncStatus: {SYNCING: '1'},
         },
     };
@@ -48,6 +51,11 @@ test('Bridge sync popover hides the Storage Groups link for serverless databases
                         ...bridgeDetails,
                         Name: database,
                         Type: 'Dedicated',
+                        BridgeSync: {
+                            BytesRemaining: '0',
+                            BytesRemainingComplete: false,
+                            BytesPerSecond: '0',
+                        },
                         BridgeSyncStatus: BridgeSyncStatus.PENDING,
                     },
                 ],
@@ -57,7 +65,20 @@ test('Bridge sync popover hides the Storage Groups link for serverless databases
     await mockStorageGroup(page, {GroupId: '123', PoolName: 'bridge-link-test-pool'});
 
     await new PageModel(page, databasesPage).goto();
-    await page.getByRole('row').getByText('Syncing', {exact: true}).hover();
+    const syncingRow = page
+        .getByRole('row')
+        .filter({has: page.getByText('Syncing', {exact: true})});
+    await expect(syncingRow.getByText('600 B', {exact: true})).toBeVisible();
+    await expect(syncingRow.getByText('50 B/s', {exact: true})).toBeVisible();
+    await expect(syncingRow.getByText('~12s remaining', {exact: true})).toBeVisible();
+    const pendingRow = page
+        .getByRole('row')
+        .filter({has: page.getByText('Pending', {exact: true})});
+    await expect(pendingRow.getByText('≥ 0 B', {exact: true})).toBeVisible();
+    await expect(pendingRow.getByText('0 B/s', {exact: true})).toBeVisible();
+    await expect(pendingRow.getByText(/remaining$/)).toHaveCount(0);
+
+    await syncingRow.getByText('Syncing', {exact: true}).hover();
     const popup = page.getByTestId('database-bridge-sync-details');
     const storageLink = popup.getByRole('link', {name: 'Go to database storage groups'});
     await expect(popup.getByText('Data remaining')).toBeVisible();

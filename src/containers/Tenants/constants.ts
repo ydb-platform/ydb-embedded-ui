@@ -21,6 +21,9 @@ export const DATABASES_COLUMNS_IDS = {
     State: 'State',
     BridgeMode: 'BridgeMode',
     BridgeSyncStatus: 'BridgeSyncStatus',
+    BridgeSyncEta: 'BridgeSyncEta',
+    BridgeSyncRemaining: 'BridgeSyncRemaining',
+    BridgeSyncRate: 'BridgeSyncRate',
     CPU: 'cpu',
     AllocatedCPU: 'allocatedCpuCores',
     Memory: 'memory',
@@ -40,6 +43,9 @@ export const DATABASES_DEFAULT_COLUMNS: DatabasesColumnId[] = [
     DATABASES_COLUMNS_IDS.State,
     DATABASES_COLUMNS_IDS.BridgeMode,
     DATABASES_COLUMNS_IDS.BridgeSyncStatus,
+    DATABASES_COLUMNS_IDS.BridgeSyncEta,
+    DATABASES_COLUMNS_IDS.BridgeSyncRemaining,
+    DATABASES_COLUMNS_IDS.BridgeSyncRate,
     DATABASES_COLUMNS_IDS.CPU,
     DATABASES_COLUMNS_IDS.Memory,
     DATABASES_COLUMNS_IDS.Storage,
@@ -86,6 +92,15 @@ export const DATABASES_COLUMNS_TITLES = {
     },
     get [DATABASES_COLUMNS_IDS.BridgeSyncStatus]() {
         return i18n('column-sync-status');
+    },
+    get [DATABASES_COLUMNS_IDS.BridgeSyncEta]() {
+        return i18n('field_sync-eta');
+    },
+    get [DATABASES_COLUMNS_IDS.BridgeSyncRemaining]() {
+        return i18n('field_sync-remaining');
+    },
+    get [DATABASES_COLUMNS_IDS.BridgeSyncRate]() {
+        return i18n('field_sync-rate');
     },
     get [DATABASES_COLUMNS_IDS.CPU]() {
         return i18n('column-cpu');

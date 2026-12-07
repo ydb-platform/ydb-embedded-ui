@@ -14,15 +14,13 @@ import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_PAGE} from '../../store/reducers/ten
 import {BridgeSyncStatus} from '../../types/api/cluster';
 import type {TBridgeDatabaseSyncInfo} from '../../types/api/tenant';
 import {cn} from '../../utils/cn';
-import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
 import {formatNumber} from '../../utils/dataFormatters/dataFormatters';
-import {formatMetricBytes} from '../../utils/storageMetrics';
-import {formatDurationToShortTimeFormat} from '../../utils/timeParsers';
 import {parseOptionalNonNegativeNumber} from '../../utils/utils';
 import {TenantTabsGroups} from '../Tenant/TenantPages';
 import {getTenantPageForDiagnosticsTab} from '../Tenant/utils/diagnosticsNavigation';
 import {useNavigationV2Enabled} from '../Tenant/utils/useNavigationV2Enabled';
 
+import {formatBridgeSyncEta, formatBridgeSyncRate, formatBridgeSyncRemaining} from './formatters';
 import i18n from './i18n';
 
 import './DatabaseBridgeSyncStatus.scss';
@@ -87,9 +85,6 @@ function DatabaseBridgeSyncDetails({
             ? [{status, count, presentation, icon: presentation.icon}]
             : [];
     });
-    const remaining = parseOptionalNonNegativeNumber(sync.BytesRemaining);
-    const rate = parseOptionalNonNegativeNumber(sync.BytesPerSecond);
-    const secondsLeft = parseOptionalNonNegativeNumber(sync.SecondsLeft);
 
     return (
         <Flex
@@ -109,7 +104,7 @@ function DatabaseBridgeSyncDetails({
                         popoverProps: metricPopoverProps,
                     }}
                 >
-                    {formatMetricBytes(remaining)}
+                    {formatBridgeSyncRemaining(sync)}
                 </DefinitionList.Item>
                 <DefinitionList.Item
                     name={<span id={`${metricId}-rate`}>{i18n('field_sync-rate')}</span>}
@@ -119,9 +114,7 @@ function DatabaseBridgeSyncDetails({
                         popoverProps: metricPopoverProps,
                     }}
                 >
-                    {rate === undefined
-                        ? EMPTY_DATA_PLACEHOLDER
-                        : i18n('value_sync-rate', {size: formatMetricBytes(rate)})}
+                    {formatBridgeSyncRate(sync)}
                 </DefinitionList.Item>
                 <DefinitionList.Item
                     name={<span id={`${metricId}-eta`}>{i18n('field_sync-eta')}</span>}
@@ -131,13 +124,7 @@ function DatabaseBridgeSyncDetails({
                         popoverProps: metricPopoverProps,
                     }}
                 >
-                    {secondsLeft === undefined
-                        ? EMPTY_DATA_PLACEHOLDER
-                        : i18n('value_sync-eta', {
-                              duration: formatDurationToShortTimeFormat(secondsLeft * 1000, 1, {
-                                  compact: true,
-                              }),
-                          })}
+                    {formatBridgeSyncEta(sync)}
                 </DefinitionList.Item>
                 {counts.length > 0 && (
                     <DefinitionList.Item name={i18n('field_sync-storage-groups')}>

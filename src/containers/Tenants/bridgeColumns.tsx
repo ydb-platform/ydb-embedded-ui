@@ -1,13 +1,18 @@
+import type React from 'react';
+
 import {NodesRight} from '@gravity-ui/icons';
 import type {Column} from '@gravity-ui/react-data-table';
 import DataTable from '@gravity-ui/react-data-table';
 import {Icon, Label} from '@gravity-ui/uikit';
 
 import {getBridgeSyncStatusPresentation} from '../../components/BridgeSyncStatusLabel';
+import type {TBridgeDatabaseSyncInfo} from '../../types/api/tenant';
 import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
+import {parseOptionalNonNegativeNumber} from '../../utils/utils';
 
 import {DatabaseBridgeSyncStatus} from './DatabaseBridgeSyncStatus';
 import {DATABASES_COLUMNS_IDS, DATABASES_COLUMNS_TITLES} from './constants';
+import {formatBridgeSyncEta, formatBridgeSyncRate, formatBridgeSyncRemaining} from './formatters';
 import i18n from './i18n';
 import type {DatabaseRow} from './types';
 
@@ -32,8 +37,24 @@ function getModeLabel({BridgeMode}: DatabaseRow) {
     return BridgeMode === false ? i18n('value_non-bridge') : EMPTY_DATA_PLACEHOLDER;
 }
 
-export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
-    return [
+function syncMetricColumn(
+    name: keyof typeof DATABASES_COLUMNS_TITLES,
+    field: 'SecondsLeft' | 'BytesRemaining' | 'BytesPerSecond',
+    format: (sync?: TBridgeDatabaseSyncInfo) => React.ReactNode,
+): Column<DatabaseRow> {
+    return {
+        name,
+        header: DATABASES_COLUMNS_TITLES[name],
+        width: 140,
+        align: DataTable.RIGHT,
+        defaultOrder: DataTable.DESCENDING,
+        sortAccessor: ({BridgeSync}) => parseOptionalNonNegativeNumber(BridgeSync?.[field]),
+        render: ({row}) => format(row.BridgeSync),
+    };
+}
+
+export function getDatabaseBridgeColumns(syncMetricsAvailable: boolean): Column<DatabaseRow>[] {
+    const columns: Column<DatabaseRow>[] = [
         {
             name: DATABASES_COLUMNS_IDS.BridgeMode,
             header: DATABASES_COLUMNS_TITLES.BridgeMode,
@@ -65,4 +86,24 @@ export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
             ),
         },
     ];
+    if (syncMetricsAvailable) {
+        columns.push(
+            syncMetricColumn(
+                DATABASES_COLUMNS_IDS.BridgeSyncEta,
+                'SecondsLeft',
+                formatBridgeSyncEta,
+            ),
+            syncMetricColumn(
+                DATABASES_COLUMNS_IDS.BridgeSyncRemaining,
+                'BytesRemaining',
+                formatBridgeSyncRemaining,
+            ),
+            syncMetricColumn(
+                DATABASES_COLUMNS_IDS.BridgeSyncRate,
+                'BytesPerSecond',
+                formatBridgeSyncRate,
+            ),
+        );
+    }
+    return columns;
 }

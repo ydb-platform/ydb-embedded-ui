@@ -126,6 +126,10 @@ export const useViewerTenantInfoHasBridgeFields = () => {
     return useGetFeatureVersion('/viewer/tenantinfo') >= 7;
 };
 
+export const useViewerTenantInfoHasBridgeSyncMetrics = () => {
+    return useGetFeatureVersion('/viewer/tenantinfo') >= 9;
+};
+
 export const useViewerNodesAliveFilterAvailable = () => {
     return useGetFeatureVersion('/viewer/nodes/alive') >= 1;
 };

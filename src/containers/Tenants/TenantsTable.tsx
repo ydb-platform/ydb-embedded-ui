@@ -21,6 +21,7 @@ import {
     useBridgeModeEnabled,
     useEmMetaAvailable,
     useViewerTenantInfoHasBridgeFields,
+    useViewerTenantInfoHasBridgeSyncMetrics,
 } from '../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../store/reducers/cluster/cluster';
 import {
@@ -223,6 +224,7 @@ function TenantsTableContent({
     const isCreateDBAvailable = useEmMetaAvailable() && uiFactory.onCreateDB !== undefined;
     const bridgeModeEnabled = useBridgeModeEnabled();
     const tenantInfoHasBridgeFields = useViewerTenantInfoHasBridgeFields();
+    const bridgeSyncMetricsAvailable = useViewerTenantInfoHasBridgeSyncMetrics();
     const bridgeColumnsAvailable = bridgeModeEnabled && tenantInfoHasBridgeFields;
     const loading = (isFetching && !hasData) || !isClusterInfoResolved;
 
@@ -344,7 +346,7 @@ function TenantsTableContent({
                     );
                 },
             },
-            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns() : []),
+            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns(bridgeSyncMetricsAvailable) : []),
             {
                 name: DATABASES_COLUMNS_IDS.CPU,
                 header: (
@@ -454,6 +456,7 @@ function TenantsTableContent({
         myDatabases,
         withAllocatedResources,
         bridgeColumnsAvailable,
+        bridgeSyncMetricsAvailable,
         clusterName,
         additionalTenantsProps,
         environmentName,
