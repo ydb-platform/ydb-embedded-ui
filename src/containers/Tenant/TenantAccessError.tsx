@@ -30,7 +30,7 @@ export function TenantAccessError({
         getErrorProps ? selectDatabaseCapabilities(state, context.database).data : undefined,
     );
     const defaultProps = error ? uiFactory.clusterOrDatabaseAccessError : undefined;
-    const customProps = getErrorProps?.({...context, capabilities});
+    const customProps = getErrorProps?.({...context, capabilities, error});
     const actions = customProps?.actions
         ? [...(defaultProps?.actions ?? []), ...customProps.actions]
         : defaultProps?.actions;

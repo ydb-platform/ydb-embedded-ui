@@ -50,6 +50,8 @@ export interface AccessPageContext {
  */
 export interface AccessErrorContext extends AccessPageContext {
     source: 'database' | 'schema-tree' | 'schema-object';
+    /** Original error passed to getErrorProps. */
+    error?: unknown;
 }
 
 type AccessDrawerProps = Pick<
@@ -72,7 +74,7 @@ export interface AccessUIConfig {
         context: AccessPageContext,
         onCloseDrawer: () => void,
     ) => AccessDrawerProps | undefined;
-    /** Treat an additional error from a database request as an access denial. */
+    /** Classify errors from database-scoped whoami and tenant info requests as access denials. */
     isDatabaseAccessError?: (context: {
         error: unknown;
         capabilities?: CapabilitiesResponse;

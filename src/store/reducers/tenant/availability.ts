@@ -127,7 +127,9 @@ export function getDatabaseAvailability({
     if (denied) {
         return {status: 'access-error', ...denied};
     }
-    if (!isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved})) {
+    if (
+        !isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved, isDatabaseAccessError})
+    ) {
         return {status: 'loading'};
     }
     if (!composite) {

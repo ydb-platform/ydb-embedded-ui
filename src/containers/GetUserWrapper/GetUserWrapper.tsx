@@ -49,7 +49,7 @@ export function GetUser({
     const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
     const showDatabaseAccessError =
         checkDatabaseAccessError?.(errorToDisplay) ||
-        (isForbiddenError(errorToDisplay) && uiFactory.access?.getErrorProps);
+        Boolean(isForbiddenError(errorToDisplay) && uiFactory.access?.getErrorProps);
 
     return (
         <LoaderWrapper loading={loading} size="l" delay={0}>
