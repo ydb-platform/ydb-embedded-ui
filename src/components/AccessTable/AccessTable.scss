@@ -5,7 +5,12 @@
         position: relative;
 
         width: 100%;
-        height: 100%;
+        min-height: 100%;
+    }
+
+    .data-table__row:has(> .data-table__td#{$block}__actions-cell) {
+        // Anchor the sticky overlay to the full row, including in WebKit.
+        transform: translate(0);
     }
 
     .data-table__td#{$block}__actions-cell {
@@ -14,19 +19,16 @@
         // Leave space for the 28px button and an 8px gap on each side.
         padding-inline-end: calc(var(--g-spacing-7) + var(--g-spacing-2) * 2);
 
-        vertical-align: top;
+        vertical-align: middle;
 
         #{$block}__rights {
             overflow: hidden;
-            align-content: center;
-
-            height: 100%;
         }
     }
 
     &__row-actions {
         position: absolute;
-        // The automatic block position keeps the overlay aligned with its cell.
+        inset-block-start: var(--data-table-cell-vertical-padding);
         inset-inline: 0;
 
         pointer-events: none;
