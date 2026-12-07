@@ -79,10 +79,12 @@ export interface AccessUIConfig {
         error: unknown;
         capabilities?: CapabilitiesResponse;
     }) => boolean;
-    /** Customize an access denial. Actions are appended to the configured defaults. */
+    /** Customize an access denial. Actions are appended to the defaults. An empty pageTitle hides it. */
     getErrorProps?: (
         context: AccessErrorContext,
-    ) => Partial<Pick<EmptyStateProps, 'title' | 'description' | 'actions'>> | undefined;
+    ) =>
+        | Partial<Pick<EmptyStateProps, 'title' | 'description' | 'actions' | 'pageTitle'>>
+        | undefined;
 }
 
 export interface UIFactory<H extends string = CommonIssueCategory, T extends string = string> {
