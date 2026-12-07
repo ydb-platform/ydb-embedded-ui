@@ -14,6 +14,8 @@ const cp: ControlPlaneTenant = {...raw, availability: 'control-plane'};
 const runtime: RuntimeTenant = {...prepareTenants([raw])[0], availability: 'runtime'};
 const whoamiData: TUserToken = {UserSID: 'user', IsViewerAllowed: true};
 const operational = {status: 400, data: 'Failed to resolve database nodes'};
+const unresolvedDatabase = {status: 400, data: 'Failed to resolve database'};
+const isDatabaseAccessError = (error: unknown) => error === unresolvedDatabase;
 
 const ready = {
     database: '/db',
@@ -129,22 +131,40 @@ describe('getDatabaseAvailability', () => {
         ).toBe('unavailable');
     });
 
-    test('operational capabilities failure does not block CP', () => {
+    test('a configured database error does not apply to a capabilities request', () => {
         expect(
-            getDatabaseAvailability({...ready, capabilitiesError: operational, tenantData: cp})
+            getDatabaseAvailability({
+                ...ready,
+                capabilitiesError: unresolvedDatabase,
+                tenantData: cp,
+                isDatabaseAccessError,
+            }).status,
+        ).toBe('control-plane');
+    });
+
+    test('without an access error override, a whoami 400 can still show CP', () => {
+        expect(
+            getDatabaseAvailability({...ready, whoamiError: unresolvedDatabase, tenantData: cp})
                 .status,
         ).toBe('control-plane');
     });
 
-    test.each(['tenant', 'whoami', 'capabilities'])(
-        '%s authorization failure wins over retained data',
-        (source) => {
-            const error = {status: 403};
-            expect(
-                getDatabaseAvailability({...ready, tenantData: cp, [`${source}Error`]: error}),
-            ).toEqual({status: 'access-error', error, source});
-        },
-    );
+    test.each([
+        ['tenant', unresolvedDatabase],
+        ['whoami', unresolvedDatabase],
+        ['tenant', {status: 403}],
+        ['whoami', {status: 403}],
+        ['capabilities', {status: 403}],
+    ])('%s access failure wins over retained data: %j', (source, error) => {
+        expect(
+            getDatabaseAvailability({
+                ...ready,
+                tenantData: cp,
+                [`${source}Error`]: error,
+                isDatabaseAccessError,
+            }),
+        ).toEqual({status: 'access-error', error, source});
+    });
 
     test('a denied tenant request wins over an operational whoami failure', () => {
         const error = {status: 403};
@@ -200,6 +220,7 @@ describe('isTenantRequestReady', () => {
             true,
         ],
         ['operational whoami failure uses the default policy', undefined, operational, false, true],
+        ['whoami 400 without an access error override', undefined, unresolvedDatabase, true, true],
         ['whoami 401', undefined, {status: 401}, true, false],
         ['whoami 403 with retained data', {IsViewerAllowed: true}, {status: 403}, true, false],
     ])('%s', (_name, data, whoamiError, clusterInfoResolved, expected) => {
@@ -210,5 +231,15 @@ describe('isTenantRequestReady', () => {
                 clusterInfoResolved,
             }),
         ).toBe(expected);
+    });
+
+    test('a configured access denial blocks a whoami 400', () => {
+        expect(
+            isTenantRequestReady({
+                whoamiError: unresolvedDatabase,
+                clusterInfoResolved: true,
+                isDatabaseAccessError,
+            }),
+        ).toBe(false);
     });
 });

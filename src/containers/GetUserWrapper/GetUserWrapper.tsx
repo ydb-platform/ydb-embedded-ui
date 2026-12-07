@@ -5,6 +5,7 @@ import {PageError} from '../../components/Errors/PageError/PageError';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
 import {authenticationApi} from '../../store/reducers/authentication/authentication';
 import {uiFactory} from '../../uiFactory/uiFactory';
+import {useDatabaseAccessErrorCheck} from '../../uiFactory/useDatabaseAccessErrorCheck';
 import {useDatabaseFromQuery} from '../../utils/hooks/useDatabaseFromQuery';
 import {useMetaAuth} from '../../utils/hooks/useMetaAuth';
 import {isForbiddenError} from '../../utils/response';
@@ -45,10 +46,14 @@ export function GetUser({
 
     const errorProps = errorToDisplay ? {...uiFactory.clusterOrDatabaseAccessError} : undefined;
     const databaseAccessPath = database?.startsWith('/') ? database : '';
+    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
+    const showDatabaseAccessError =
+        checkDatabaseAccessError?.(errorToDisplay) ||
+        (isForbiddenError(errorToDisplay) && uiFactory.access?.getErrorProps);
 
     return (
         <LoaderWrapper loading={loading} size="l" delay={0}>
-            {database && isForbiddenError(errorToDisplay) && uiFactory.access?.getErrorProps ? (
+            {database && showDatabaseAccessError ? (
                 <DrawerContextProvider>
                     <TenantAccessError
                         error={errorToDisplay}

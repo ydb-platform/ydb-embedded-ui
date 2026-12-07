@@ -72,7 +72,12 @@ export interface AccessUIConfig {
         context: AccessPageContext,
         onCloseDrawer: () => void,
     ) => AccessDrawerProps | undefined;
-    /** Customize a database or schema 403. Actions are appended to the configured defaults. */
+    /** Treat an additional error from a database request as an access denial. */
+    isDatabaseAccessError?: (context: {
+        error: unknown;
+        capabilities?: CapabilitiesResponse;
+    }) => boolean;
+    /** Customize an access denial. Actions are appended to the configured defaults. */
     getErrorProps?: (
         context: AccessErrorContext,
     ) => Partial<Pick<EmptyStateProps, 'title' | 'description' | 'actions'>> | undefined;
