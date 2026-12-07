@@ -1,6 +1,9 @@
+import React from 'react';
+
 import {Loader} from '../../../components/Loader';
 import {useClusterWithProxy} from '../../../store/reducers/cluster/cluster';
-import {getSchemaScopeKey, useGetSchemaQuery} from '../../../store/reducers/schema/schema';
+import {useGetSchemaQuery} from '../../../store/reducers/schema/schema';
+import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import {useTenantQueryParams} from '../useTenantQueryParams';
 
 import {SchemaTree} from './SchemaTree/SchemaTree';
@@ -22,6 +25,16 @@ function prepareSchemaRootName(name: string | undefined, fallback: string): stri
 }
 
 export function ObjectTree({database, path, databaseFullPath}: ObjectTreeProps) {
+    const {scope} = useTenantBaseInfo(database);
+    const [treeIdentity, setTreeIdentity] = React.useState({scope, path: databaseFullPath});
+
+    if (
+        treeIdentity.scope !== scope ||
+        (databaseFullPath && treeIdentity.path !== databaseFullPath)
+    ) {
+        setTreeIdentity({scope, path: databaseFullPath});
+    }
+
     const useMetaProxy = useClusterWithProxy();
     const {data: tenantData = {}, isLoading} = useGetSchemaQuery({
         path: databaseFullPath,
@@ -29,7 +42,7 @@ export function ObjectTree({database, path, databaseFullPath}: ObjectTreeProps) 
         database,
         useMetaProxy,
     });
-    const pathData = tenantData?.PathDescription?.Self;
+    const pathData = tenantData.PathDescription?.Self;
     const showLoader = !pathData && isLoading;
     const {handleSchemaChange} = useTenantQueryParams();
 
@@ -42,7 +55,7 @@ export function ObjectTree({database, path, databaseFullPath}: ObjectTreeProps) 
             )}
             <div className={b('tree')} hidden={showLoader}>
                 <SchemaTree
-                    key={getSchemaScopeKey({database, databaseFullPath})}
+                    key={JSON.stringify(treeIdentity)}
                     database={database}
                     databaseFullPath={databaseFullPath}
                     rootName={pathData && prepareSchemaRootName(pathData.Name, databaseFullPath)}

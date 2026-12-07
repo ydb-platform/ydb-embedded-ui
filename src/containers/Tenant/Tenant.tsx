@@ -50,12 +50,11 @@ export function Tenant({additionalTenantProps}: TenantProps) {
     const useMetaProxy = useClusterWithProxy();
 
     const {database, schema} = useTenantQueryParams();
-
-    const {name, path: databasePath, isLoading, error} = useTenantBaseInfo(database ?? '');
-
     if (!database) {
         throw new Error('Tenant name is not defined');
     }
+
+    const {name, path: databasePath, scope, databaseData, error} = useTenantBaseInfo(database);
 
     const previousTenant = React.useRef<string>();
     React.useEffect(() => {
@@ -71,23 +70,30 @@ export function Tenant({additionalTenantProps}: TenantProps) {
         }
     }, [database]);
 
+    const {coldStart} = useDatabaseRuntimeState();
+    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
+    const showBlockingError = isAccessError(error) || checkDatabaseAccessError?.(error);
+    const [shownScope, setShownScope] = React.useState<string>();
+    const initialLoading = !databaseData && !error && shownScope !== scope;
+    const visibleScope = initialLoading || showBlockingError ? undefined : scope;
+    if (shownScope !== visibleScope) {
+        setShownScope(visibleScope);
+    }
+
     // The name is shown to the user. Requests, extensions and drawers get the canonical path,
     // which stays empty when a control plane record has a display name only.
     const databaseName = name ?? '';
     const databaseFullPath = databasePath ?? '';
 
-    const path = schema ?? databaseFullPath;
     // Without the runtime only the database itself is shown, see `useTenantPage`. The selected
     // object stays in the context: drawers must never get the database instead of it.
-    const {coldStart} = useDatabaseRuntimeState();
+    const path = schema ?? databaseFullPath;
 
     const dispatch = useTypedDispatch();
     React.useEffect(() => {
         dispatch(setHeaderBreadcrumbs('tenant', {databaseName, database}));
     }, [databaseName, database, dispatch]);
 
-    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
-    const showBlockingError = isAccessError(error) || checkDatabaseAccessError?.(error);
     const databaseAccessPath = databaseFullPath || (database.startsWith('/') ? database : '');
 
     const isV2Enabled = useNavigationV2Enabled();
@@ -132,7 +138,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
                 defaultTitle={`${title} — ${appTitle}`}
                 titleTemplate={`%s — ${title} — ${appTitle}`}
             />
-            <LoaderWrapper loading={isLoading}>
+            <LoaderWrapper loading={initialLoading}>
                 <DrawerContextProvider>
                     <TenantAccessError
                         error={showBlockingError ? error : undefined}

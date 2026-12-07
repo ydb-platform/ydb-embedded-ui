@@ -189,6 +189,7 @@ export function useTenantBaseInfo(
     const {ControlPlane, Id, Type} = currentData || {};
 
     return {
+        scope: JSON.stringify([environment, clusterName, backend, database, databaseId]),
         databaseData: currentData,
         matchedDatabaseData:
             isRuntimeTenant(currentData) && matchesDatabase(currentData, database, databaseId)
