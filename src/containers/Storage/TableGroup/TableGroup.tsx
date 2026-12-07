@@ -15,6 +15,7 @@ interface TableGroupProps {
     title: string;
     name?: string;
     titleContent?: React.ReactNode;
+    headerAction?: React.ReactNode;
     entityName: string;
     count: string | number;
     expanded: boolean;
@@ -26,6 +27,7 @@ export const TableGroup = ({
     title,
     name = title,
     titleContent,
+    headerAction = null,
     entityName,
     count,
     expanded = false,
@@ -36,7 +38,7 @@ export const TableGroup = ({
     };
 
     const renderTitle = () => {
-        return (
+        const toggle = (
             <button aria-expanded={expanded} onClick={toggleCollapsed} className={b('button')}>
                 <div className={b('title-wrapper')}>
                     <ArrowToggle direction={expanded ? 'top' : 'bottom'} />
@@ -48,6 +50,17 @@ export const TableGroup = ({
                     </div>
                 </div>
             </button>
+        );
+
+        if (headerAction === null || typeof headerAction === 'boolean') {
+            return toggle;
+        }
+
+        return (
+            <div className={b('header-actions')}>
+                {toggle}
+                {headerAction}
+            </div>
         );
     };
 

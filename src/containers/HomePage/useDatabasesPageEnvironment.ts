@@ -47,13 +47,15 @@ export function useDatabasesPageEnvironment(
 
     const handleEnvironmentChange = React.useCallback(
         (value: string) => {
-            // Clusters and clouds selected in one environment do not exist in another.
             // The URL may name an environment the page could not open and has replaced.
             const leavesEnvironment = Boolean(envParamFromQuery) && value !== envParamFromQuery;
-            setQueryParams(
-                leavesEnvironment ? {env: value, cluster: [], cloudId: []} : {env: value},
-                'replaceIn',
-            );
+            if (leavesEnvironment) {
+                const resetParams = uiFactory.databasesEnvironmentsConfig?.resetQueryParams ?? [];
+                const cleared = Object.fromEntries(resetParams.map((key) => [key, undefined]));
+                setQueryParams({...cleared, cluster: [], env: value}, 'replaceIn');
+            } else {
+                setQueryParams({env: value}, 'replaceIn');
+            }
             saveEnvironment(value);
         },
         [envParamFromQuery, setQueryParams, saveEnvironment],

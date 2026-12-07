@@ -10,6 +10,27 @@ export {getQueryTextTabTitle} from './containers/Tenant/Query/utils/queryTabTitl
 export {useDrawerContext} from './components/Drawer';
 export {AccessTable} from './components/AccessTable/AccessTable';
 
+export type {
+    DatabaseRow,
+    DatabasesViewOptions,
+    MyDatabasesViewProps,
+} from './containers/Tenants/types';
+export {
+    DATABASES_COLUMNS_IDS,
+    DATABASES_COLUMNS_TITLES,
+    DATABASES_REQUIRED_COLUMNS,
+    MY_DATABASES_TABLE_SETTINGS_KEYS,
+} from './containers/Tenants/constants';
+export {filterValuesParam as databaseFilterValuesParam} from './containers/Tenants/environmentFilters';
+export {renderOptionalNumber} from './containers/Tenants/formatters';
+export {TableGroup} from './containers/Storage/TableGroup/TableGroup';
+export {useExpandedGroups} from './containers/Storage/TableGroup/useExpandedTableGroups';
+export {TableColumnSetup} from './components/TableColumnSetup/TableColumnSetup';
+export {TitleWithHelpMark} from './components/TitleWithHelpmark/TitleWithHelpmark';
+export {useSelectedColumns} from './utils/hooks/useSelectedColumns';
+export {formatNumber, formatStorageValuesToGb} from './utils/dataFormatters/dataFormatters';
+export {parseNonNegativeNumber, parseOptionalNonNegativeNumber} from './utils/utils';
+
 export {configureStore, rootReducer} from './store';
 export {default as appRoutes} from './routes';
 
@@ -39,8 +60,6 @@ export type {
 export type {SettingProps, SettingsInfoFieldProps} from './containers/UserSettings/Setting';
 export type {AsideNavigationProps} from './containers/AsideNavigation/AsideNavigation';
 export type {ExternalQueryToOpen} from './containers/Tenant/Query/hooks/useOpenExternalQueryInEditor';
-export {useClusterResourcePresets} from './store/reducers/resourcePresets';
-export type {ResourcePreset} from './types/api/resourcePresets';
 export type {DrawerContextType} from './components/Drawer';
 export type {AccessTableProps, AccessTableRow} from './components/AccessTable/AccessTable';
 export type {GetMonitoringLink, GetMonitoringClusterLink} from './utils/monitoring';
