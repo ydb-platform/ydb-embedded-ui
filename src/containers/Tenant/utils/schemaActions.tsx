@@ -583,6 +583,7 @@ export const getActions =
             text: i18n('action_edit-table'),
             action: actions.updateTable,
             iconStart: <Pencil />,
+            disabled: !rootPath,
         };
 
         const updateTopicItem = {

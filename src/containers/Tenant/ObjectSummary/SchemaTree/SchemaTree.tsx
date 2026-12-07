@@ -73,8 +73,14 @@ interface SchemaTreeProps {
 export function SchemaTree(props: SchemaTreeProps) {
     const createDirectoryFeatureAvailable = useCreateDirectoryFeatureAvailable();
     const {rootName, rootType, currentPath, onActivePathUpdate, databaseFullPath, database} = props;
-    const {controlPlane, databaseData, connectionId, getTableContext, mayHaveDocumentTables} =
-        useDocumentTableDatabase({database, databaseFullPath});
+    const {
+        controlPlane,
+        databaseData,
+        databaseLoading,
+        connectionId,
+        getTableContext,
+        mayHaveDocumentTables,
+    } = useDocumentTableDatabase({database, databaseFullPath});
     const useMetaProxy = useClusterWithProxy();
     const scopeKey = getSchemaScopeKey({database, databaseFullPath, useMetaProxy});
     const getCurrentProxySetting = useEventHandler(() => useMetaProxy);
@@ -458,6 +464,10 @@ export function SchemaTree(props: SchemaTreeProps) {
     );
 
     const {monitoring: clusterMonitoring, isResolved: isClusterInfoResolved} = useClusterBaseInfo();
+    const canOpenCreateTable =
+        Boolean(databaseFullPath) &&
+        isClusterInfoResolved &&
+        (!uiFactory.getCreateTableTypes || !databaseLoading);
     const getTreeNodeActions = React.useMemo(() => {
         const hasMonitoring = canShowTenantMonitoringTab(controlPlane, clusterMonitoring);
         return getActions(
@@ -468,7 +478,7 @@ export function SchemaTree(props: SchemaTreeProps) {
                 showCreateDirectoryDialog: createDirectoryFeatureAvailable
                     ? handleOpenCreateDirectoryDialog
                     : undefined,
-                showCreateTableDialog: isClusterInfoResolved
+                showCreateTableDialog: canOpenCreateTable
                     ? (path) => handleOpenTableDialog('create', path)
                     : undefined,
                 showCreateTopicDialog: handleOpenCreateTopicDialog,
@@ -516,7 +526,7 @@ export function SchemaTree(props: SchemaTreeProps) {
         showDocumentTableSqlActions,
         canHaveDocumentTables,
         clusterMonitoring,
-        isClusterInfoResolved,
+        canOpenCreateTable,
         dispatch,
         onActivePathUpdate,
         handleTenantPageChange,

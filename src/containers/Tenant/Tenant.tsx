@@ -73,17 +73,24 @@ export function Tenant({additionalTenantProps}: TenantProps) {
     const {coldStart} = useDatabaseRuntimeState();
     const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
     const showBlockingError = isAccessError(error) || checkDatabaseAccessError?.(error);
-    const [shownScope, setShownScope] = React.useState<string>();
-    const initialLoading = !databaseData && !error && shownScope !== scope;
-    const visibleScope = initialLoading || showBlockingError ? undefined : scope;
-    if (shownScope !== visibleScope) {
-        setShownScope(visibleScope);
+    const [shownDatabase, setShownDatabase] = React.useState<{scope: string; path: string}>();
+    const waitingForMetadata = !databaseData && !error;
+    const sameDatabase = shownDatabase?.scope === scope;
+    const initialLoading = waitingForMetadata && !sameDatabase;
+
+    const databaseFullPath =
+        (waitingForMetadata && sameDatabase ? shownDatabase.path : databasePath) ?? '';
+    if (initialLoading || showBlockingError) {
+        if (shownDatabase) {
+            setShownDatabase(undefined);
+        }
+    } else if (!sameDatabase || shownDatabase.path !== databaseFullPath) {
+        setShownDatabase({scope, path: databaseFullPath});
     }
 
     // The name is shown to the user. Requests, extensions and drawers get the canonical path,
     // which stays empty when a control plane record has a display name only.
     const databaseName = name ?? '';
-    const databaseFullPath = databasePath ?? '';
 
     // Without the runtime only the database itself is shown, see `useTenantPage`. The selected
     // object stays in the context: drawers must never get the database instead of it.
