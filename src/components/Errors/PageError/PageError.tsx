@@ -25,6 +25,7 @@ type PageErrorIllustrationSize = keyof typeof EMPTY_STATE_SIZES;
 interface PageErrorProps extends Omit<EmptyStateProps, 'image' | 'title' | 'contentPosition'> {
     title?: React.ReactNode;
     error: unknown;
+    showAccessDenied?: boolean;
     children?: React.ReactNode;
     errorPageTitle?: string;
     defaultMessage?: string;
@@ -35,6 +36,7 @@ export function PageError({
     title,
     description,
     error,
+    showAccessDenied,
     children,
     size = 'm',
     illustrationSize,
@@ -62,7 +64,7 @@ export function PageError({
         );
     }
 
-    if (isForbiddenError(error)) {
+    if (showAccessDenied || isForbiddenError(error)) {
         return (
             <AccessDenied
                 title={title}

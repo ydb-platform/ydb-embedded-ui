@@ -1,5 +1,22 @@
 # Changelog
 
+## [23.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.15.0...v23.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **database:** show control plane data when runtime is unavailable ([#4560](https://github.com/ydb-platform/ydb-embedded-ui/issues/4560))
+
+### Features
+
+* **database:** show control plane data when runtime is unavailable ([#4560](https://github.com/ydb-platform/ydb-embedded-ui/issues/4560)) ([bc32a13](https://github.com/ydb-platform/ydb-embedded-ui/commit/bc32a1396470d904006b6344bb9fa4356fa7bc63))
+* **query:** redesign query settings dialog ([#4592](https://github.com/ydb-platform/ydb-embedded-ui/issues/4592)) ([7d4e179](https://github.com/ydb-platform/ydb-embedded-ui/commit/7d4e1799f4bf090de23482d7ece4b44573b2fbba))
+
+
+### Bug Fixes
+
+* **access:** prevent clipped permission chips in firefox ([#4698](https://github.com/ydb-platform/ydb-embedded-ui/issues/4698)) ([feaae09](https://github.com/ydb-platform/ydb-embedded-ui/commit/feaae09d4eed0e85b34187af9e13e8b38b14354d))
+
 ## [22.15.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.14.1...v22.15.0) (2026-12-03)
 
 

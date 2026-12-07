@@ -455,7 +455,7 @@ describe('API utils', () => {
         });
     });
 
-    describe('querySettingsRestoreSchema — timeout', () => {
+    describe('querySettingsRestoreSchema', () => {
         const validBase = {
             limitRows: 10000,
             queryMode: DEFAULT_QUERY_SETTINGS.queryMode,
@@ -505,9 +505,13 @@ describe('API utils', () => {
             expect(result.timeout).toBeNull();
         });
 
-        test('falls back to null for corrupted string', () => {
-            const result = restoreTimeout('garbage');
-            expect(result.timeout).toBeNull();
+        test('uses the defaults for corrupted timeout and statistics', () => {
+            const result = querySettingsRestoreSchema.parse({
+                ...validBase,
+                timeout: 'garbage',
+                statisticsMode: 'invalid',
+            });
+            expect(result).toMatchObject({timeout: null, statisticsMode: 'full'});
         });
     });
 });

@@ -1,7 +1,19 @@
 import React from 'react';
 
-import {Button, Dialog, Flex, TextArea, TextInput} from '@gravity-ui/uikit';
+import {
+    Alert,
+    Button,
+    Dialog,
+    Disclosure,
+    HelpMark,
+    SegmentedRadioGroup,
+    Switch,
+    TextArea,
+    TextInput,
+} from '@gravity-ui/uikit';
 import {zodResolver} from '@hookform/resolvers/zod';
+import {flushSync} from 'react-dom';
+import type {ControllerProps, FieldErrors} from 'react-hook-form';
 import {Controller, useForm} from 'react-hook-form';
 import type {z} from 'zod';
 
@@ -13,290 +25,483 @@ import {
     selectQueryAction,
     setQueryAction,
 } from '../../../../store/reducers/queryActions/queryActions';
-import type {QuerySettings} from '../../../../types/store/query';
+import type {QueryMode, QuerySettings} from '../../../../types/store/query';
 import {cn} from '../../../../utils/cn';
 import {BRAND_BUTTON_CLASS} from '../../../../utils/constants';
+import {formatNumber} from '../../../../utils/dataFormatters/dataFormatters';
 import {
-    useQueryExecutionSettings,
+    useQuerySettings,
     useQueryStreamingSetting,
     useResourcePools,
     useTypedDispatch,
     useTypedSelector,
 } from '../../../../utils/hooks';
-import type {ResourcePoolValue} from '../../../../utils/query';
 import {
+    DEFAULT_QUERY_SETTINGS,
     RESOURCE_POOL_NO_OVERRIDE_VALUE,
+    TRACING_LEVELS,
     TRANSACTION_MODES,
+    TRANSACTION_MODES_TITLES,
+    getEffectiveQueryTimeout,
+    getEffectiveTransactionMode,
     isStreamingSupportedForMode,
+    querySettingsRestoreSchema,
     querySettingsValidationSchema,
 } from '../../../../utils/query';
+import {reachMetricaGoal} from '../../../../utils/yaMetrica';
 import {useCurrentSchema} from '../../TenantContext';
 
 import {QuerySettingsSelect} from './QuerySettingsSelect';
 import {QuerySettingsTimeout} from './QuerySettingsTimeout';
 import {QUERY_SETTINGS_FIELD_SETTINGS} from './constants';
+import {getQuerySettingsChanges} from './getQuerySettingsChanges';
+import {getQuerySettingsMetricaParams} from './getQuerySettingsMetricaParams';
 import i18n from './i18n';
+import {useQueryProfileRecovery} from './useQueryProfileRecovery';
 
 import './QuerySettingsDialog.scss';
 
 const b = cn('ydb-query-settings-dialog');
+const transactionModes = QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.options;
+const selectableTransactionModes = transactionModes.filter(
+    (option) => option.value !== TRANSACTION_MODES.snapshotrw,
+);
+const tracingLevels = QUERY_SETTINGS_FIELD_SETTINGS.tracingLevel.options.filter(
+    (option) => option.value !== TRACING_LEVELS.off,
+);
+
+function focusRecoveryError(element: HTMLDivElement | null) {
+    element?.focus();
+}
 
 export function QuerySettingsDialog() {
     const dispatch = useTypedDispatch();
     const queryAction = useTypedSelector(selectQueryAction);
-    const [querySettings, setQuerySettings] = useQueryExecutionSettings();
-
-    const onClose = React.useCallback(() => {
-        dispatch(setQueryAction('idle'));
-    }, [dispatch]);
-
-    const onSubmit = React.useCallback(
-        (data: QuerySettings) => {
-            setQuerySettings(data);
-            onClose();
-        },
-        [onClose, setQuerySettings],
-    );
+    const settings = useQuerySettings();
+    const open = queryAction === 'settings';
+    const onClose = React.useCallback(() => dispatch(setQueryAction('idle')), [dispatch]);
 
     return (
         <Dialog
-            open={queryAction === 'settings'}
+            open={open}
             size="s"
+            contentOverflow="auto"
             onClose={onClose}
             className={b()}
-            hasCloseButton={false}
+            modalClassName={b('modal')}
+            aria-label={i18n('action.settings')}
         >
-            <Dialog.Header caption={i18n('action.settings')} />
-            <QuerySettingsForm
-                initialValues={querySettings}
-                onSubmit={onSubmit}
-                onClose={onClose}
+            <Dialog.Header
+                className={b('header')}
+                caption={<span className={b('accent-text')}>{i18n('action.settings')}</span>}
             />
+            <QuerySettingsForm open={open} settings={settings} onClose={onClose} />
         </Dialog>
     );
 }
 
 interface QuerySettingsFormProps {
-    initialValues: QuerySettings;
-    onSubmit: (data: QuerySettings) => void;
+    open: boolean;
+    settings: ReturnType<typeof useQuerySettings>;
     onClose: () => void;
 }
 
 type QuerySettingsFormInput = z.input<typeof querySettingsValidationSchema>;
 
-function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsFormProps) {
+const advancedFields = [
+    'queryMode',
+    'tracingLevel',
+    'outputChunkMaxSize',
+    'pragmas',
+    'timeout',
+] as const;
+
+function SettingRow<Name extends keyof QuerySettings>({
+    labelFor,
+    groupLabelId,
+    help,
+    children,
+    ...controller
+}: Pick<
+    ControllerProps<QuerySettingsFormInput, Name, QuerySettings>,
+    'name' | 'control' | 'render'
+> & {
+    labelFor?: string;
+    groupLabelId?: string;
+    help?: string;
+    children?: React.ReactNode;
+}) {
+    const {name} = controller;
+    const title = QUERY_SETTINGS_FIELD_SETTINGS[name].title;
+    return (
+        <div className={b('dialog-row')}>
+            <div className={b('field-title')}>
+                {groupLabelId ? (
+                    <span id={groupLabelId}>{title}</span>
+                ) : (
+                    <label htmlFor={labelFor ?? name}>{title}</label>
+                )}
+                {help && (
+                    <HelpMark
+                        aria-label={i18n('context_field-help', {field: title})}
+                        popoverProps={{placement: ['top', 'bottom'], className: b('help-popup')}}
+                    >
+                        {help}
+                    </HelpMark>
+                )}
+            </div>
+            <div className={b('control-wrapper', {[name]: true})}>
+                <Controller {...controller} />
+                {children}
+            </div>
+        </div>
+    );
+}
+
+function SettingsFields({disabled, children}: React.PropsWithChildren<{disabled: boolean}>) {
+    return (
+        <fieldset className={b('fields')} disabled={disabled}>
+            <Dialog.Body className={b('dialog-body')}>{children}</Dialog.Body>
+        </fieldset>
+    );
+}
+
+function QuerySettingsForm({open, settings: querySettings, onClose}: QuerySettingsFormProps) {
+    const [initialValues, updateSettings, recoverProfile] = querySettings;
+    const [baselineSettings, setBaselineSettings] = React.useState(initialValues);
+    const awaitingInitialProfile = React.useRef(Boolean(recoverProfile));
+    const recovery = useQueryProfileRecovery(open, recoverProfile);
+    const timeoutResetByMode = React.useRef(false);
+    const statisticsLabelId = React.useId();
+    const [advancedExpanded, setAdvancedExpanded] = React.useState(false);
     const {
         control,
         handleSubmit,
+        reset,
         setValue,
         watch,
-        formState: {errors},
+        // keepDirtyValues requires a subscription to dirtyFields.
+        formState: {dirtyFields: _dirtyFields, errors},
     } = useForm<QuerySettingsFormInput, unknown, QuerySettings>({
-        defaultValues: initialValues,
+        defaultValues: baselineSettings,
         resolver: zodResolver(querySettingsValidationSchema),
     });
-
     const enableTracingLevel = useTracingLevelOptionAvailable();
     const enableSnapshotReadWrite = useSnapshotReadWriteAvailable();
     const [isQueryStreamingEnabled] = useQueryStreamingSetting();
     const {database} = useCurrentSchema();
-    const {resourcePools, isLoading: isResourcePoolsLoading} = useResourcePools(
-        database,
-        initialValues.resourcePool,
-    );
-
+    const resourcePool = watch('resourcePool');
+    const {
+        resourcePools,
+        normalizedResourcePool,
+        isLoading: isResourcePoolsLoading,
+    } = useResourcePools(database, resourcePool);
     const resourcePoolOptions = React.useMemo(
         () => [
             {
                 value: RESOURCE_POOL_NO_OVERRIDE_VALUE,
                 content: i18n('form.resource-pool.no-override'),
             },
-            ...resourcePools.map((name) => ({
-                value: name,
-                content: name,
-            })),
+            ...resourcePools.map((name) => ({value: name, content: name})),
         ],
         [resourcePools],
     );
 
-    const timeout = watch('timeout');
-    const resourcePool = watch('resourcePool');
     const queryMode = watch('queryMode');
-    const transactionMode = watch('transactionMode');
+    const statisticsMode = watch('statisticsMode');
 
     React.useEffect(() => {
-        if (isResourcePoolsLoading) {
-            return;
+        if (open && awaitingInitialProfile.current && !recoverProfile) {
+            awaitingInitialProfile.current = false;
+            setBaselineSettings(initialValues);
+            reset(initialValues, {keepDirtyValues: true, keepErrors: true});
         }
-
-        if (!resourcePool || resourcePool === RESOURCE_POOL_NO_OVERRIDE_VALUE) {
-            return;
-        }
-
-        if (!resourcePools.length || !resourcePools.includes(resourcePool)) {
-            setValue('resourcePool', RESOURCE_POOL_NO_OVERRIDE_VALUE);
-        }
-    }, [isResourcePoolsLoading, resourcePools, resourcePool, setValue]);
+    }, [open, recoverProfile, initialValues, reset]);
 
     React.useEffect(() => {
-        if (!enableSnapshotReadWrite && transactionMode === TRANSACTION_MODES.snapshotrw) {
-            setValue('transactionMode', TRANSACTION_MODES.implicit);
+        if (isResourcePoolsLoading || !resourcePool || resourcePool === normalizedResourcePool) {
+            return;
         }
-    }, [enableSnapshotReadWrite, transactionMode, setValue]);
+        setValue('resourcePool', normalizedResourcePool);
+        // A pool selected automatically is the starting point for tracking user edits.
+        setBaselineSettings((settings) => ({...settings, resourcePool: normalizedResourcePool}));
+    }, [isResourcePoolsLoading, resourcePool, normalizedResourcePool, setValue]);
 
-    const transactionModeOptions = React.useMemo(() => {
-        return QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.options.filter((option) => {
-            if (option.value === TRANSACTION_MODES.snapshotrw) {
-                return enableSnapshotReadWrite;
+    // The saved Snapshot Read-Write remains selectable for undoing changes to this draft.
+    const transactionModeOptions =
+        enableSnapshotReadWrite && baselineSettings.transactionMode === TRANSACTION_MODES.snapshotrw
+            ? transactionModes
+            : selectableTransactionModes;
+
+    const updateTimeoutForQueryMode = (mode: QueryMode) => {
+        if (isQueryStreamingEnabled && mode === 'query') {
+            timeoutResetByMode.current = true;
+            setValue('timeout', null, {shouldDirty: true});
+        }
+    };
+
+    const timeoutInMode = (settings: QuerySettings, mode: QueryMode, resetTimeout = false) =>
+        getEffectiveQueryTimeout(
+            {...settings, queryMode: mode, timeout: resetTimeout ? null : settings.timeout},
+            isQueryStreamingEnabled,
+        );
+
+    const submit = async (draft: QuerySettings) => {
+        // Only a streaming QueryService query can store the switch's off state.
+        const data =
+            draft.timeout === null
+                ? {...draft, timeout: getEffectiveQueryTimeout(draft, isQueryStreamingEnabled)}
+                : draft;
+        let initial = baselineSettings;
+        let applied = data;
+        if (recovery.read) {
+            const {changed} = getQuerySettingsChanges(
+                initial,
+                data,
+                isQueryStreamingEnabled,
+                timeoutInMode(initial, data.queryMode),
+            );
+            if (!changed.length) {
+                onClose();
+                return;
             }
-            return true;
-        });
-    }, [enableSnapshotReadWrite]);
+            const profile = await recovery.read();
+            if (!profile) {
+                return;
+            }
+            initial = querySettingsRestoreSchema.parse(profile);
+            const edits: Partial<QuerySettings> = Object.fromEntries(
+                changed.map((key) => [key, data[key]]),
+            );
+            if (edits.queryMode && timeoutResetByMode.current) {
+                edits.timeout = data.timeout;
+            }
+            applied = {...initial, ...edits};
+            updateSettings(edits, profile);
+        } else {
+            updateSettings(data);
+        }
+        onClose();
+
+        const params = getQuerySettingsMetricaParams(
+            initial,
+            applied,
+            isQueryStreamingEnabled,
+            timeoutInMode(initial, applied.queryMode, timeoutResetByMode.current),
+        );
+        if (params) {
+            try {
+                reachMetricaGoal('applyQuerySettings', params);
+            } catch {
+                // The host's optional analytics counter can throw synchronously.
+            }
+        }
+    };
+    const revealInvalidField = () => {
+        if (!advancedExpanded) {
+            // The field must be visible before native validation or react-hook-form focuses it.
+            flushSync(() => setAdvancedExpanded(true));
+        }
+    };
+    const showErrors = (formErrors: FieldErrors<QuerySettingsFormInput>) => {
+        if (advancedFields.some((field) => formErrors[field])) {
+            revealInvalidField();
+        }
+    };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)}>
-            <Dialog.Body className={b('dialog-body')}>
-                <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                    <label htmlFor="queryMode" className={b('field-title')}>
-                        {QUERY_SETTINGS_FIELD_SETTINGS.queryMode.title}
-                    </label>
-                    <div className={b('control-wrapper', {queryMode: true})}>
-                        <Controller
+        <form onSubmit={handleSubmit(submit, showErrors)}>
+            <SettingsFields disabled={recovery.status === 'reading'}>
+                {recovery.status === 'error' && (
+                    <div ref={focusRecoveryError} role="alert" tabIndex={-1}>
+                        <Alert theme="danger" message={i18n('error_read-settings')} />
+                    </div>
+                )}
+                <SettingRow
+                    name="statisticsMode"
+                    groupLabelId={statisticsLabelId}
+                    control={control}
+                    render={({field}) => (
+                        <SegmentedRadioGroup
+                            {...field}
+                            aria-labelledby={statisticsLabelId}
+                            onUpdate={field.onChange}
+                        >
+                            {QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.options.map((option) => (
+                                <SegmentedRadioGroup.Option key={option.value} value={option.value}>
+                                    {option.content}
+                                </SegmentedRadioGroup.Option>
+                            ))}
+                        </SegmentedRadioGroup>
+                    )}
+                >
+                    <div className={b('description')}>
+                        {
+                            QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.options.find(
+                                (option) => option.value === statisticsMode,
+                            )?.text
+                        }
+                    </div>
+                </SettingRow>
+                <SettingRow
+                    name="limitRows"
+                    help={i18n('context_limit-rows')}
+                    control={control}
+                    render={({field: {ref, ...field}}) => {
+                        const rows = Number(field.value);
+                        const grouped = Number.isSafeInteger(rows) && rows >= 1000;
+                        return (
+                            <TextInput
+                                id="limitRows"
+                                type="number"
+                                {...field}
+                                controlRef={ref}
+                                value={field.value?.toString() ?? ''}
+                                className={b('limit-rows', {grouped})}
+                                placeholder={formatNumber(DEFAULT_QUERY_SETTINGS.limitRows)}
+                                validationState={errors.limitRows ? 'invalid' : undefined}
+                                errorMessage={errors.limitRows?.message}
+                                endContent={
+                                    <span className={b('postfix')}>
+                                        {grouped && (
+                                            <span className={b('grouped-rows')} aria-hidden>
+                                                {formatNumber(rows)}
+                                            </span>
+                                        )}
+                                        {i18n('form.limit.rows')}
+                                    </span>
+                                }
+                            />
+                        );
+                    }}
+                />
+                <SettingRow
+                    name="transactionMode"
+                    help={i18n('context_transaction-mode')}
+                    control={control}
+                    render={({field}) => {
+                        const effectiveMode = getEffectiveTransactionMode(
+                            field.value,
+                            enableSnapshotReadWrite,
+                        );
+                        // A fallback is a placeholder so explicitly picking it updates the draft.
+                        return (
+                            <QuerySettingsSelect
+                                id="transactionMode"
+                                ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.title}
+                                setting={field.value === effectiveMode ? field.value : undefined}
+                                placeholder={TRANSACTION_MODES_TITLES[effectiveMode]}
+                                onUpdateSetting={field.onChange}
+                                settingOptions={transactionModeOptions}
+                            />
+                        );
+                    }}
+                />
+                <SettingRow
+                    name="resourcePool"
+                    help={i18n('context_resource-pool')}
+                    control={control}
+                    render={({field}) => (
+                        <QuerySettingsSelect
+                            id="resourcePool"
+                            ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.resourcePool.title}
+                            setting={field.value ?? RESOURCE_POOL_NO_OVERRIDE_VALUE}
+                            disabled={isResourcePoolsLoading || !resourcePools.length}
+                            onUpdateSetting={field.onChange}
+                            settingOptions={resourcePoolOptions}
+                        />
+                    )}
+                />
+                <Disclosure
+                    className={b('advanced')}
+                    summary={
+                        <span className={b('accent-text')}>{i18n('action_advanced-settings')}</span>
+                    }
+                    expanded={advancedExpanded}
+                    onUpdate={setAdvancedExpanded}
+                    arrowPosition="end"
+                    keepMounted
+                >
+                    <Disclosure.Summary>
+                        {(_props, summary) =>
+                            React.cloneElement(summary, {className: b('advanced-toggle')})
+                        }
+                    </Disclosure.Summary>
+                    <div
+                        className={b('advanced-fields')}
+                        hidden={!advancedExpanded}
+                        onInvalid={revealInvalidField}
+                    >
+                        <SettingRow
                             name="queryMode"
+                            help={i18n('context_query-type')}
                             control={control}
                             render={({field}) => (
                                 <QuerySettingsSelect
                                     id="queryMode"
+                                    ariaLabel={QUERY_SETTINGS_FIELD_SETTINGS.queryMode.title}
                                     setting={field.value}
                                     onUpdateSetting={(mode) => {
                                         field.onChange(mode);
-
-                                        if (mode !== 'query' && timeout === null) {
-                                            setValue('timeout', '');
-                                        } else if (mode === 'query') {
-                                            setValue('timeout', null);
-                                        }
+                                        updateTimeoutForQueryMode(mode);
                                     }}
                                     settingOptions={QUERY_SETTINGS_FIELD_SETTINGS.queryMode.options}
                                 />
                             )}
                         />
-                    </div>
-                </Flex>
-                {enableTracingLevel && (
-                    <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                        <label htmlFor="tracingLevel" className={b('field-title')}>
-                            {QUERY_SETTINGS_FIELD_SETTINGS.tracingLevel.title}
-                        </label>
-                        <div className={b('control-wrapper')}>
-                            <Controller
+                        {enableTracingLevel && (
+                            <SettingRow
                                 name="tracingLevel"
+                                labelFor="tracing-switch"
+                                help={i18n('context_tracing')}
                                 control={control}
                                 render={({field}) => (
-                                    <QuerySettingsSelect
-                                        id="tracingLevel"
-                                        setting={field.value}
-                                        onUpdateSetting={field.onChange}
-                                        settingOptions={
-                                            QUERY_SETTINGS_FIELD_SETTINGS.tracingLevel.options
-                                        }
-                                    />
+                                    <div className={b('tracing')}>
+                                        <Switch
+                                            id="tracing-switch"
+                                            checked={field.value !== TRACING_LEVELS.off}
+                                            onUpdate={(enabled) =>
+                                                field.onChange(
+                                                    enabled
+                                                        ? TRACING_LEVELS.toplevel
+                                                        : TRACING_LEVELS.off,
+                                                )
+                                            }
+                                        />
+                                        <QuerySettingsSelect
+                                            id="tracingLevel"
+                                            ariaLabel={i18n('form.tracing-level')}
+                                            disabled={field.value === TRACING_LEVELS.off}
+                                            setting={
+                                                field.value === TRACING_LEVELS.off
+                                                    ? TRACING_LEVELS.toplevel
+                                                    : field.value
+                                            }
+                                            onUpdateSetting={field.onChange}
+                                            settingOptions={tracingLevels}
+                                        />
+                                    </div>
                                 )}
                             />
-                        </div>
-                    </Flex>
-                )}
-                <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                    <label htmlFor="transactionMode" className={b('field-title')}>
-                        {QUERY_SETTINGS_FIELD_SETTINGS.transactionMode.title}
-                    </label>
-                    <div className={b('control-wrapper', {transactionMode: true})}>
-                        <Controller
-                            name="transactionMode"
-                            control={control}
-                            render={({field}) => (
-                                <QuerySettingsSelect
-                                    id="transactionMode"
-                                    setting={field.value}
-                                    onUpdateSetting={field.onChange}
-                                    settingOptions={transactionModeOptions}
-                                />
-                            )}
-                        />
-                    </div>
-                </Flex>
-                <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                    <label htmlFor="statisticsMode" className={b('field-title')}>
-                        {QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.title}
-                    </label>
-                    <div className={b('control-wrapper', {statisticsMode: true})}>
-                        <Controller
-                            name="statisticsMode"
-                            control={control}
-                            render={({field}) => (
-                                <QuerySettingsSelect
-                                    id="statisticsMode"
-                                    setting={field.value}
-                                    onUpdateSetting={field.onChange}
-                                    settingOptions={
-                                        QUERY_SETTINGS_FIELD_SETTINGS.statisticsMode.options
-                                    }
-                                />
-                            )}
-                        />
-                    </div>
-                </Flex>
-                <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                    <label htmlFor="limitRows" className={b('field-title')}>
-                        {QUERY_SETTINGS_FIELD_SETTINGS.limitRows.title}
-                    </label>
-                    <div className={b('control-wrapper')}>
-                        <Controller
-                            name="limitRows"
-                            control={control}
-                            render={({field}) => (
-                                <TextInput
-                                    id="limitRows"
-                                    type="number"
-                                    {...field}
-                                    value={field.value?.toString()}
-                                    className={b('limit-rows')}
-                                    placeholder="10000"
-                                    validationState={errors.limitRows ? 'invalid' : undefined}
-                                    errorMessage={errors.limitRows?.message}
-                                    errorPlacement="inside"
-                                    endContent={
-                                        <span className={b('postfix')}>
-                                            {i18n('form.limit.rows')}
-                                        </span>
-                                    }
-                                />
-                            )}
-                        />
-                    </div>
-                </Flex>
-                {isQueryStreamingEnabled && (
-                    <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                        <label htmlFor="outputChunkMaxSize" className={b('field-title')}>
-                            {QUERY_SETTINGS_FIELD_SETTINGS.outputChunkMaxSize.title}
-                        </label>
-                        <div className={b('control-wrapper')}>
-                            <Controller
+                        )}
+                        {isQueryStreamingEnabled && (
+                            <SettingRow
                                 name="outputChunkMaxSize"
+                                help={i18n('context_output-chunk-max-size')}
                                 control={control}
-                                render={({field}) => (
+                                render={({field: {ref, ...field}}) => (
                                     <TextInput
                                         id="outputChunkMaxSize"
                                         type="number"
                                         {...field}
-                                        value={field.value?.toString()}
+                                        controlRef={ref}
+                                        value={field.value?.toString() ?? ''}
                                         className={b('output-chunk-max-size')}
-                                        placeholder="1000000"
+                                        placeholder={formatNumber(1_000_000)}
                                         validationState={
                                             errors.outputChunkMaxSize ? 'invalid' : undefined
                                         }
                                         errorMessage={errors.outputChunkMaxSize?.message}
-                                        errorPlacement="inside"
                                         endContent={
                                             <span className={b('postfix')}>
                                                 {i18n('form.output.chunk.max.size.bytes')}
@@ -305,36 +510,10 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
                                     />
                                 )}
                             />
-                        </div>
-                    </Flex>
-                )}
-                <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                    <label htmlFor="resourcePool" className={b('field-title')}>
-                        {QUERY_SETTINGS_FIELD_SETTINGS.resourcePool.title}
-                    </label>
-                    <div className={b('control-wrapper', {resourcePool: true})}>
-                        <Controller
-                            name="resourcePool"
-                            control={control}
-                            render={({field}) => (
-                                <QuerySettingsSelect<ResourcePoolValue>
-                                    id="resourcePool"
-                                    setting={field.value ?? RESOURCE_POOL_NO_OVERRIDE_VALUE}
-                                    disabled={isResourcePoolsLoading || !resourcePools.length}
-                                    onUpdateSetting={(value) => field.onChange(value)}
-                                    settingOptions={resourcePoolOptions}
-                                />
-                            )}
-                        />
-                    </div>
-                </Flex>
-                <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                    <label htmlFor="pragmas" className={b('field-title')}>
-                        {QUERY_SETTINGS_FIELD_SETTINGS.pragmas.title}
-                    </label>
-                    <div className={b('control-wrapper')}>
-                        <Controller
+                        )}
+                        <SettingRow
                             name="pragmas"
+                            help={i18n('context_query-prefix')}
                             control={control}
                             render={({field}) => (
                                 <TextArea
@@ -343,32 +522,34 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
                                     className={b('pragmas')}
                                     placeholder="PRAGMA OrderedColumns;"
                                     rows={3}
+                                    hasClear
                                     validationState={errors.pragmas ? 'invalid' : undefined}
                                     errorMessage={errors.pragmas?.message}
                                     errorPlacement="inside"
                                 />
                             )}
                         />
-                    </div>
-                </Flex>
-                <Flex direction="row" alignItems="flex-start" className={b('dialog-row')}>
-                    <Controller
-                        name="timeout"
-                        control={control}
-                        render={({field}) => (
-                            <QuerySettingsTimeout
-                                id="timeout"
-                                value={field.value as string | number | null | undefined}
-                                onChange={field.onChange}
-                                onToggle={(enabled) => field.onChange(enabled ? '' : null)}
-                                validationState={errors.timeout ? 'invalid' : undefined}
-                                errorMessage={errors.timeout?.message}
-                                isDisabled={!isStreamingSupportedForMode(queryMode)}
+                        <div className={b('dialog-row')}>
+                            <Controller
+                                name="timeout"
+                                control={control}
+                                render={({field}) => (
+                                    <QuerySettingsTimeout
+                                        id="timeout"
+                                        controlRef={field.ref}
+                                        value={field.value as string | number | null | undefined}
+                                        onChange={field.onChange}
+                                        onToggle={(enabled) => field.onChange(enabled ? '' : null)}
+                                        validationState={errors.timeout ? 'invalid' : undefined}
+                                        errorMessage={errors.timeout?.message}
+                                        isDisabled={!isStreamingSupportedForMode(queryMode)}
+                                    />
+                                )}
                             />
-                        )}
-                    />
-                </Flex>
-            </Dialog.Body>
+                        </div>
+                    </div>
+                </Disclosure>
+            </SettingsFields>
             <Dialog.Footer
                 textButtonApply={i18n('button-done')}
                 textButtonCancel={i18n('button-cancel')}
@@ -376,6 +557,7 @@ function QuerySettingsForm({initialValues, onSubmit, onClose}: QuerySettingsForm
                 propsButtonApply={{
                     type: 'submit',
                     className: BRAND_BUTTON_CLASS,
+                    loading: recovery.status === 'reading',
                 }}
                 renderButtons={(buttonApply, buttonCancel) => (
                     <div className={b('buttons-container')}>

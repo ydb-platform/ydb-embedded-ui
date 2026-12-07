@@ -1,3 +1,5 @@
+import {isPlainObject} from 'lodash';
+
 import type {
     GetSettingResponse,
     GetSettingsParams,
@@ -68,8 +70,16 @@ export class MetaSettingsAPI extends BaseMetaAPI {
             {headers: {'Content-Type': 'application/json'}},
         );
     }
-    getSettings(params: GetSettingsParams) {
-        return this.post<GetSettingResponse>(this.getPath('/meta/get_user_settings'), params, {});
+    async getSettings(params: GetSettingsParams) {
+        const response = await this.post<GetSettingResponse>(
+            this.getPath('/meta/get_user_settings'),
+            params,
+            {},
+        );
+        if (!isPlainObject(response)) {
+            throw new Error('Invalid settings response');
+        }
+        return response;
     }
 
     private initBatch() {
@@ -94,16 +104,7 @@ export class MetaSettingsAPI extends BaseMetaAPI {
         this.getSettings({name: settingNames})
             .then((response) => {
                 batch.forEach((pendingRequests, name) => {
-                    const settingResult = response[name];
-                    if (settingResult) {
-                        pendingRequests.forEach((request) => {
-                            request.resolve(settingResult);
-                        });
-                    } else {
-                        pendingRequests.forEach((request) => {
-                            request.resolve(undefined);
-                        });
-                    }
+                    pendingRequests.forEach((request) => request.resolve(response[name]));
                 });
             })
             .catch((error) => {

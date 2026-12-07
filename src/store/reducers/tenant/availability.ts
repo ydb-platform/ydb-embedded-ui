@@ -69,12 +69,14 @@ export function isTenantRequestReady({
     whoamiData,
     whoamiError,
     clusterInfoResolved,
+    isDatabaseAccessError,
 }: {
     whoamiData?: TUserToken;
     whoamiError?: unknown;
     clusterInfoResolved: boolean;
+    isDatabaseAccessError?: (error: unknown) => boolean;
 }) {
-    if (isAccessError(whoamiError)) {
+    if (isAccessError(whoamiError) || isDatabaseAccessError?.(whoamiError)) {
         return false;
     }
     if (!whoamiData && !whoamiError) {
@@ -97,6 +99,7 @@ interface DatabaseAvailabilityParams {
     clusterInfoResolved: boolean;
     tenantData?: TenantInfoData;
     tenantError?: unknown;
+    isDatabaseAccessError?: (error: unknown) => boolean;
 }
 
 export function getDatabaseAvailability({
@@ -109,6 +112,7 @@ export function getDatabaseAvailability({
     clusterInfoResolved,
     tenantData,
     tenantError,
+    isDatabaseAccessError,
 }: DatabaseAvailabilityParams): DatabaseAvailability {
     // An authorization failure from any source wins over data retained from earlier requests.
     const requests = [
@@ -116,11 +120,16 @@ export function getDatabaseAvailability({
         {source: 'capabilities', error: capabilitiesError},
         {source: 'tenant', error: tenantError},
     ] as const;
-    const denied = requests.find(({error}) => isAccessError(error));
+    const denied = requests.find(
+        ({source, error}) =>
+            isAccessError(error) || (source !== 'capabilities' && isDatabaseAccessError?.(error)),
+    );
     if (denied) {
         return {status: 'access-error', ...denied};
     }
-    if (!isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved})) {
+    if (
+        !isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved, isDatabaseAccessError})
+    ) {
         return {status: 'loading'};
     }
     if (!composite) {

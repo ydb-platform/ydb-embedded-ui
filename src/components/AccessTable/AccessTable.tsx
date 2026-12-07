@@ -32,6 +32,8 @@ export interface AccessTableProps<Row extends AccessTableRow = AccessTableRow> {
     columnOptions?: Partial<
         Record<'subject' | 'explicit' | 'effective', Pick<Column<Row>, 'header' | 'width'>>
     >;
+    /** Render the Subject cell. Return `null` or `undefined` to use the default cell. */
+    renderSubject?: (row: Row) => React.ReactNode;
     /**
      * Render a custom avatar in the Subject cell.
      * Return `null` or `undefined` to use the default initials avatar.
@@ -54,6 +56,7 @@ export function AccessTable<Row extends AccessTableRow>({
     data,
     additionalColumns,
     columnOptions,
+    renderSubject,
     renderSubjectAvatar,
     renderExplicitActions,
     renderRowActions,
@@ -70,13 +73,14 @@ export function AccessTable<Row extends AccessTableRow>({
                 get header() {
                     return columnOptions?.subject?.header ?? i18n('field_subject');
                 },
-                render: ({row}) => (
-                    <SubjectWithAvatar
-                        subject={row.subject}
-                        title={row.subjectDescription}
-                        avatar={renderSubjectAvatar?.(row)}
-                    />
-                ),
+                render: ({row}) =>
+                    renderSubject?.(row) ?? (
+                        <SubjectWithAvatar
+                            subject={row.subject}
+                            title={row.subjectDescription}
+                            avatar={renderSubjectAvatar?.(row)}
+                        />
+                    ),
             },
             ...(additionalColumns ?? []),
             {
@@ -142,6 +146,7 @@ export function AccessTable<Row extends AccessTableRow>({
         [
             additionalColumns,
             columnOptions,
+            renderSubject,
             renderSubjectAvatar,
             renderExplicitActions,
             renderRowActions,
