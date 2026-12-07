@@ -4,6 +4,7 @@ import {PageError} from '../../components/Errors/PageError/PageError';
 import {selectDatabaseCapabilities} from '../../store/reducers/capabilities/capabilities';
 import type {AccessErrorContext} from '../../uiFactory/types';
 import {uiFactory} from '../../uiFactory/uiFactory';
+import {useDatabaseAccessErrorCheck} from '../../uiFactory/useDatabaseAccessErrorCheck';
 import {useTypedSelector} from '../../utils/hooks';
 import {isForbiddenError} from '../../utils/response';
 
@@ -19,7 +20,12 @@ export function TenantAccessError({
     children,
     ...context
 }: TenantAccessErrorProps) {
-    const getErrorProps = isForbiddenError(error) ? uiFactory.access?.getErrorProps : undefined;
+    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(
+        context.source === 'database' ? context.database : undefined,
+    );
+    const showAccessDenied = checkDatabaseAccessError?.(error);
+    const getErrorProps =
+        isForbiddenError(error) || showAccessDenied ? uiFactory.access?.getErrorProps : undefined;
     const capabilities = useTypedSelector((state) =>
         getErrorProps ? selectDatabaseCapabilities(state, context.database).data : undefined,
     );
@@ -32,6 +38,7 @@ export function TenantAccessError({
     return (
         <PageError
             error={error}
+            showAccessDenied={showAccessDenied}
             {...defaultProps}
             title={customProps?.title ?? defaultProps?.title}
             description={customProps?.description ?? defaultProps?.description}
