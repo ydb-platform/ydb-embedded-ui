@@ -18,7 +18,15 @@ import './AccessTable.scss';
 const b = cn('ydb-access-table');
 const settings: Settings = {...DEFAULT_TABLE_SETTINGS, dynamicRender: false};
 const getRowKey = (row: AccessTableRow) => row.subject;
-const rowActionButtonProps = {view: 'raised', size: 'm'} as const;
+const rowActionButtonProps = {
+    view: 'raised',
+    size: 'm',
+    onFocus: ({currentTarget}: React.FocusEvent<HTMLButtonElement>) => {
+        if (!currentTarget.matches(':hover, :focus-visible')) {
+            currentTarget.blur();
+        }
+    },
+} as const;
 
 export interface AccessTableRow extends PreparedAccessRights {
     subjectDescription?: string;
@@ -34,11 +42,6 @@ export interface AccessTableProps<Row extends AccessTableRow = AccessTableRow> {
     >;
     /** Render the Subject cell. Return `null` or `undefined` to use the default cell. */
     renderSubject?: (row: Row) => React.ReactNode;
-    /**
-     * Render a custom avatar in the Subject cell.
-     * Return `null` or `undefined` to use the default initials avatar.
-     */
-    renderSubjectAvatar?: (row: Row) => React.ReactNode;
     /** Actions inside the Explicit rights cell. Supply accessible names for interactive controls. */
     renderExplicitActions?: (row: Row) => React.ReactNode;
     /** Optional chip themes for the two rights columns. */
@@ -57,7 +60,6 @@ export function AccessTable<Row extends AccessTableRow>({
     additionalColumns,
     columnOptions,
     renderSubject,
-    renderSubjectAvatar,
     renderExplicitActions,
     renderRowActions,
     rightsChipTheme,
@@ -75,11 +77,7 @@ export function AccessTable<Row extends AccessTableRow>({
                 },
                 render: ({row}) =>
                     renderSubject?.(row) ?? (
-                        <SubjectWithAvatar
-                            subject={row.subject}
-                            title={row.subjectDescription}
-                            avatar={renderSubjectAvatar?.(row)}
-                        />
+                        <SubjectWithAvatar subject={row.subject} title={row.subjectDescription} />
                     ),
             },
             ...(additionalColumns ?? []),
@@ -147,7 +145,6 @@ export function AccessTable<Row extends AccessTableRow>({
             additionalColumns,
             columnOptions,
             renderSubject,
-            renderSubjectAvatar,
             renderExplicitActions,
             renderRowActions,
             rightsChipTheme,
