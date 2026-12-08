@@ -5,7 +5,7 @@ import {api} from '../api';
 import {DATABASE_DATA_LIST_TAG} from '../entityDataTags';
 
 import type {PreparedTenant, SharedDatabaseTarget} from './types';
-import {prepareTenants} from './utils';
+import {mergeTenantTransitions, prepareTenants} from './utils';
 
 export const tenantsApi = api.injectEndpoints({
     endpoints: (build) => ({
@@ -25,31 +25,45 @@ export const tenantsApi = api.injectEndpoints({
                     clusterName,
                     environmentName,
                     isMetaDatabasesAvailable,
+                    includeTransitions,
                 }: {
                     clusterName?: string;
                     environmentName?: string;
                     isMetaDatabasesAvailable?: boolean;
+                    includeTransitions?: boolean;
                 },
                 {signal},
             ) => {
                 try {
                     let response: TTenantInfo;
+                    const {meta, viewer} = window.api;
 
-                    if (isMetaDatabasesAvailable && window.api.meta) {
-                        response = await window.api.meta.getTenantsV2(
-                            {clusterName, environmentName},
+                    if (meta && isMetaDatabasesAvailable) {
+                        response = await meta.getTenantsV2(
+                            {clusterName, environmentName, includeTransitions},
                             {signal},
                         );
-                    } else if (window.api.meta) {
-                        response = await window.api.meta.getTenants({clusterName}, {signal});
+                    } else if (meta) {
+                        response = await meta.getTenants(
+                            {clusterName, includeTransitions},
+                            {signal},
+                        );
                     } else {
-                        response = await window.api.viewer.getTenants({clusterName}, {signal});
+                        response = await viewer.getTenants({clusterName}, {signal});
                     }
                     let data: PreparedTenant[];
                     if (Array.isArray(response.TenantInfo)) {
                         data = prepareTenants(response.TenantInfo, response.errors);
                     } else {
                         data = [];
+                    }
+                    const {transitioningDatabases} = response;
+                    if (meta && includeTransitions && transitioningDatabases?.length) {
+                        data = mergeTenantTransitions(
+                            data,
+                            transitioningDatabases,
+                            response.errors,
+                        );
                     }
                     if (!data.length && Object.keys(response.errors ?? {}).length) {
                         return {
@@ -68,8 +82,18 @@ export const tenantsApi = api.injectEndpoints({
                 }
             },
             serializeQueryArgs: ({queryArgs}) => {
-                const {clusterName, environmentName} = queryArgs;
-                return {clusterName, environmentName};
+                const {clusterName, environmentName, includeTransitions, isMetaDatabasesAvailable} =
+                    queryArgs;
+                return {
+                    clusterName,
+                    environmentName,
+                    ...(includeTransitions
+                        ? {
+                              includeTransitions,
+                              isMetaDatabasesAvailable: Boolean(isMetaDatabasesAvailable),
+                          }
+                        : {}),
+                };
             },
             providesTags: ['All', DATABASE_DATA_LIST_TAG],
         }),

@@ -7,6 +7,8 @@
   "column-name": "Database",
   "column-type": "Type",
   "column-state": "State",
+  "value_provisioning": "Creating",
+  "value_deleting": "Deleting",
   "column-mode": "Mode",
   "column-sync-status": "Sync status",
   "title_sync-details": "Database synchronisation",

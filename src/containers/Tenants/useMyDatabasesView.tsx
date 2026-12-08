@@ -53,7 +53,8 @@ export function useMyDatabasesView({
     const [{databaseType, cluster: clusters, cloudId: cloudIds, groupBy}, setQueryParams] =
         useQueryParams(queryParamsConfig);
 
-    const hasControlPlane = enabled && tenants.some(hasControlPlaneData);
+    const hasControlPlane =
+        enabled && tenants.some((row) => !row.isControlPlaneOnly && hasControlPlaneData(row));
     const presets = useDatabasePresets(hasControlPlane ? tenants : EMPTY_ROWS);
     const withAllocatedResources = hasControlPlane && presets.available;
     // Allocated resources are set before filtering: a row stays the same object while filters change.
@@ -61,7 +62,11 @@ export function useMyDatabasesView({
     const databases = React.useMemo(
         () =>
             withAllocatedResources
-                ? tenants.map((row) => ({...row, allocated: allocatedResources(row, catalogs)}))
+                ? tenants.map((row) =>
+                      row.isControlPlaneOnly
+                          ? row
+                          : {...row, allocated: allocatedResources(row, catalogs)},
+                  )
                 : tenants,
         [withAllocatedResources, tenants, catalogs],
     );
