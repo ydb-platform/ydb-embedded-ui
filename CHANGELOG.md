@@ -1,5 +1,12 @@
 # Changelog
 
+## [23.1.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.0.0...v23.1.0) (2026-12-09)
+
+
+### Features
+
+* **access:** refine permissions table and drawer ([#4712](https://github.com/ydb-platform/ydb-embedded-ui/issues/4712)) ([fd91ddc](https://github.com/ydb-platform/ydb-embedded-ui/commit/fd91ddca4151ebad1e992ee3f77bc63d006bbdc5))
+
 ## [23.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.15.0...v23.0.0) (2026-12-07)
 
 
