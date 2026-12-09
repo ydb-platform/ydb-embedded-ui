@@ -13,6 +13,7 @@ import type {
     HealthcheckAssistantActionProps,
     HealthcheckAssistantTarget,
 } from '../containers/Tenant/Healthcheck/types';
+import type {MyDatabasesViewProps} from '../containers/Tenants/types';
 import type {RootState} from '../store';
 import type {ClusterInfo} from '../store/reducers/cluster/cluster';
 import type {PreparedStorageNode} from '../store/reducers/storage/types';
@@ -96,11 +97,6 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     onDeleteCluster?: HandleDeleteCluster;
 
     homePageTitle?: string;
-    /** Resolve the cloud IDs shown on My databases. Unresolved clouds are displayed by ID. */
-    resolveCloudName?: (
-        ids: string[],
-        environmentName?: string,
-    ) => Promise<{id: string; name: string}[]>;
 
     /**
      * Permanent positive indexes keyed by the full uppercase DC name.
@@ -191,6 +187,7 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
         getMetricaName: (goalKey: UiMetricaGoal) => T;
     };
 
+    MyDatabasesView?: React.ComponentType<MyDatabasesViewProps>;
     databasesEnvironmentsConfig?: DatabasesEnvironmentsConfig;
 
     getReportProblemUrl?: GetReportProblemUrl;
@@ -340,6 +337,9 @@ export type UiMetricaGoal = keyof UiMetricaGoals;
  * Affects environments that are shown on Databases tab on HomePage
  */
 export interface DatabasesEnvironmentsConfig {
+    /** Additional query parameters to clear when leaving the current environment. */
+    resetQueryParams?: readonly string[];
+
     /** The environment to select by default when no environment is specified */
     getDefaultEnvironment?: () => string | undefined;
 

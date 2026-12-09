@@ -6,7 +6,6 @@ import {configureStore} from '../../src/store';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
 import {tenantApi} from '../../src/store/reducers/tenant/tenant';
 import {backend, environment} from '../../src/store/runtimeParams';
-import type {UIFactory} from '../../src/uiFactory/types';
 import {configureUIFactory} from '../../src/uiFactory/uiFactory';
 import {useDatabaseIdFromQuery} from '../../src/utils/hooks/useDatabaseFromQuery';
 import {useDatabasesV2} from '../../src/utils/hooks/useDatabasesV2';
@@ -47,9 +46,6 @@ function ExternalExtension({
 configureUIFactory({
     databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
         ? {getSupportedEnvironments: () => ['env-a'], getEnvironments: () => ['env-a']}
-        : undefined,
-    resolveCloudName: databasesFixture.has('resolveCloudNames')
-        ? window.resolveTestCloudNames
         : undefined,
     emMetaAvailable: true,
     replications: databasesFixture.has('replicationsFixture')
@@ -92,7 +88,6 @@ const {store, history} = configureStore({environments: ['env-a', 'env-b']});
 
 declare global {
     interface Window {
-        resolveTestCloudNames?: UIFactory['resolveCloudName'];
         controlPlaneTest: {
             navigate: (path: string) => void;
             /** Refetches tenant info the same way the overview polling does */

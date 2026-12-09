@@ -9,6 +9,17 @@
     border: 1px solid var(--g-color-line-generic);
     border-radius: var(--g-spacing-2);
 
+    &__header-actions {
+        position: sticky;
+        left: 0;
+
+        display: flex;
+        align-items: center;
+        gap: var(--g-spacing-2);
+
+        width: max-content;
+    }
+
     &__button {
         padding: 8px 0;
 

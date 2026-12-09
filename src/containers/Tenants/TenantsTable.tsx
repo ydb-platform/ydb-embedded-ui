@@ -11,6 +11,7 @@ import {EntitiesCount} from '../../components/EntitiesCount';
 import {ResponseError} from '../../components/Errors/ResponseError';
 import {PoolsGraph} from '../../components/PoolsGraph/PoolsGraph';
 import {ProblemFilter} from '../../components/ProblemFilter/ProblemFilter';
+import {ResizeableDataTable} from '../../components/ResizeableDataTable/ResizeableDataTable';
 import {Search} from '../../components/Search';
 import {TableColumnSetup} from '../../components/TableColumnSetup/TableColumnSetup';
 import {TableWithControlsLayout} from '../../components/TableWithControlsLayout/TableWithControlsLayout';
@@ -35,7 +36,11 @@ import {State} from '../../types/api/tenant';
 import {uiFactory} from '../../uiFactory/uiFactory';
 import {formatBytes} from '../../utils/bytesParsers';
 import {cn} from '../../utils/cn';
-import {BRAND_BUTTON_CLASS, EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
+import {
+    BRAND_BUTTON_CLASS,
+    DEFAULT_TABLE_SETTINGS,
+    EMPTY_DATA_PLACEHOLDER,
+} from '../../utils/constants';
 import {
     formatCPU,
     formatNumber,
@@ -45,13 +50,9 @@ import {useAutoRefreshInterval} from '../../utils/hooks';
 import {useSelectedColumns} from '../../utils/hooks/useSelectedColumns';
 import {getIllustration} from '../../utils/illustrations';
 import {isNumeric, parseNonNegativeNumber} from '../../utils/utils';
-import {TableGroup} from '../Storage/TableGroup/TableGroup';
-import {useExpandedGroups} from '../Storage/TableGroup/useExpandedTableGroups';
 
 import type {DatabaseStatusClickHandler} from './DatabaseDrawerHealthcheck';
 import {DatabaseDrawerHealthcheck} from './DatabaseDrawerHealthcheck';
-import {DatabaseRowsTable} from './DatabaseRowsTable';
-import {resourceGroupTitle} from './ResourceGroupFilter';
 import {getDatabaseBridgeColumns} from './bridgeColumns';
 import {
     DATABASES_COLUMNS_IDS,
@@ -64,13 +65,8 @@ import {
 } from './constants';
 import {renderOptionalNumber} from './formatters';
 import i18n from './i18n';
-import {
-    getMyDatabasesColumns,
-    groupResourceColumns,
-    ungroupResourceColumns,
-} from './resourceColumns';
-import type {DatabaseRow} from './types';
-import {isMyDatabase, useMyDatabasesView} from './useMyDatabasesView';
+import type {DatabaseRow, MyDatabasesViewProps} from './types';
+import {isMyDatabase, useMyDatabasesFilters} from './useMyDatabasesFilters';
 import {useTenantsQueryParams} from './useTenantsQueryParams';
 
 import './Tenants.scss';
@@ -135,6 +131,8 @@ interface TenantsTableContentProps extends TenantsTableProps {
     onStatusClick: DatabaseStatusClickHandler;
 }
 
+const SETTINGS_WITH_FOOTER = {...DEFAULT_TABLE_SETTINGS, stickyFooter: 'moving'} as const;
+
 const EMPTY_TENANTS: PreparedTenant[] = [];
 
 function TenantsTableContent({
@@ -196,25 +194,13 @@ function TenantsTableContent({
         useDatabaseIdSetting,
     ]);
 
-    const filterRows = React.useCallback(
-        (rows: DatabaseRow[]) => {
-            const filteredByProblems = showWithProblemsFilter
-                ? filterTenantsByProblems(rows, withProblems)
-                : rows;
-
-            // Ownership of database ids is determined by the whole response, not by the filtered rows
-            return filterTenantsBySearch(filteredByProblems, search, currentData ?? EMPTY_TENANTS);
-        },
-        [withProblems, search, showWithProblemsFilter, currentData],
-    );
-
-    const myDatabasesView = useMyDatabasesView({
-        enabled: Boolean(myDatabases),
-        tenants,
-        filterRows,
-        environmentName,
-    });
-    const {rows: filteredTenants, groups, withAllocatedResources} = myDatabasesView;
+    const filteredRows = React.useMemo(() => {
+        const rows = showWithProblemsFilter
+            ? filterTenantsByProblems(tenants, withProblems)
+            : tenants;
+        // ID ownership depends on the whole response, including databases hidden by page filters.
+        return filterTenantsBySearch(rows, search, currentData ?? EMPTY_TENANTS);
+    }, [tenants, showWithProblemsFilter, withProblems, search, currentData]);
 
     const hasData = currentData !== undefined;
     const SuccessImage = getIllustration('SuccessOperation');
@@ -260,7 +246,7 @@ function TenantsTableContent({
         return null;
     };
 
-    const renderControls = () => {
+    const renderControls = (controls: React.ReactNode, count: number) => {
         return (
             <React.Fragment>
                 <Search
@@ -273,10 +259,10 @@ function TenantsTableContent({
                 {showWithProblemsFilter ? (
                     <ProblemFilter value={withProblems} onChange={handleWithProblemsChange} />
                 ) : null}
-                {myDatabasesView.controls}
+                {controls}
                 <EntitiesCount
-                    total={tenants?.length}
-                    current={filteredTenants?.length || 0}
+                    total={tenants.length}
+                    current={count}
                     label={i18n('field_databases')}
                     loading={loading}
                 />
@@ -310,7 +296,7 @@ function TenantsTableContent({
                 width: 200,
                 resizeMinWidth: 150,
                 render: ({row}) => {
-                    if (row.Type !== 'Serverless') {
+                    if (myDatabases || row.Type !== 'Serverless') {
                         return row.Type;
                     }
 
@@ -449,10 +435,9 @@ function TenantsTableContent({
             });
         }
 
-        return myDatabases ? getMyDatabasesColumns(columns, {withAllocatedResources}) : columns;
+        return columns;
     }, [
         myDatabases,
-        withAllocatedResources,
         bridgeColumnsAvailable,
         clusterName,
         additionalTenantsProps,
@@ -465,28 +450,10 @@ function TenantsTableContent({
     const tableKeys = myDatabases
         ? MY_DATABASES_TABLE_SETTINGS_KEYS
         : DATABASES_TABLE_SETTINGS_KEYS;
-    const {columnsToShow, columnsToSelect, setColumns} = useSelectedColumns(
-        tableColumns,
-        tableKeys.columns,
-        DATABASES_COLUMNS_TITLES,
-        myDatabases ? MY_DATABASES_DEFAULT_COLUMNS : DATABASES_DEFAULT_COLUMNS,
-        DATABASES_REQUIRED_COLUMNS,
-    );
-
-    const layout = React.useMemo(
-        () =>
-            myDatabases
-                ? groupResourceColumns(columnsToSelect)
-                : {columns: columnsToShow, items: columnsToSelect},
-        [myDatabases, columnsToShow, columnsToSelect],
-    );
-
-    const {expandedGroups, setIsGroupExpanded} = useExpandedGroups(groups);
-
-    const renderRows = (rows: DatabaseRow[]) => {
+    const renderRows: MyDatabasesViewProps['renderRows'] = (rows, columns, footerData) => {
         return (
             <div>
-                <DatabaseRowsTable
+                <ResizeableDataTable<DatabaseRow>
                     onKeyboardActivate={openTenant}
                     getKeyboardRowKey={(tenant) =>
                         JSON.stringify([tenant.Cluster, tenant.Id ?? tenant.Name])
@@ -499,7 +466,9 @@ function TenantsTableContent({
                     }
                     columnsWidthLSKey={tableKeys.widths}
                     data={rows}
-                    columns={layout.columns}
+                    columns={columns}
+                    footerData={footerData}
+                    settings={footerData ? SETTINGS_WITH_FOOTER : DEFAULT_TABLE_SETTINGS}
                     emptyDataMessage={i18n('no-databases')}
                     sortOrder={sortParams}
                     onSortChange={setSortParams}
@@ -508,57 +477,13 @@ function TenantsTableContent({
         );
     };
 
-    const renderTable = () => {
-        if (!filteredTenants.length && withProblems) {
-            return <SuccessImage width={200} height={200} />;
-        }
-        if (groups) {
-            if (!groups.length) {
-                return renderRows([]);
-            }
-            return groups.map((group) => (
-                <TableGroup
-                    key={group.name}
-                    name={group.name}
-                    title={resourceGroupTitle(group)}
-                    count={group.rows.length}
-                    entityName={i18n('field_databases')}
-                    expanded={Boolean(expandedGroups[group.name])}
-                    onIsExpandedChange={setIsGroupExpanded}
-                >
-                    {renderRows(group.rows)}
-                </TableGroup>
-            ));
-        }
-        return renderRows(filteredTenants);
-    };
-
-    const renderColumnSetup = () => {
-        return (
-            <TableColumnSetup
-                // Titles of column groups are longer than titles of columns
-                popupWidth={myDatabases ? 250 : 200}
-                items={layout.items}
-                showStatus
-                onUpdate={(updated) =>
-                    setColumns(
-                        myDatabases ? ungroupResourceColumns(updated, columnsToSelect) : updated,
-                    )
-                }
-            />
-        );
-    };
-
-    const renderExtraControls = () => {
-        return (
-            <Flex direction="row" gap={3}>
-                {renderCreateDBButton()}
-                {renderColumnSetup()}
-            </Flex>
-        );
-    };
-
-    return (
+    const renderView: MyDatabasesViewProps['renderView'] = ({
+        rows,
+        controls,
+        columnSetup,
+        filterKey,
+        tables,
+    }) => (
         <div className={b('table-wrapper')}>
             <TableWithControlsLayout
                 fullHeight
@@ -566,28 +491,103 @@ function TenantsTableContent({
                     withProblems,
                     showDomainDatabase,
                     showWithProblemsFilter,
-                    ...myDatabasesView.filters,
+                    filterKey,
                 ])}
             >
-                <TableWithControlsLayout.Controls renderExtraControls={renderExtraControls}>
-                    {renderControls()}
+                <TableWithControlsLayout.Controls
+                    renderExtraControls={() => (
+                        <Flex direction="row" gap={3}>
+                            {renderCreateDBButton()}
+                            {columnSetup}
+                        </Flex>
+                    )}
+                >
+                    {renderControls(controls, rows.length)}
                 </TableWithControlsLayout.Controls>
                 {error ? <ResponseError error={error} /> : null}
                 <TableWithControlsLayout.Table
                     scrollContainerRef={scrollContainerRef}
                     loading={loading}
-                    scrollDependencies={[
-                        search,
-                        withProblems,
-                        sortParams,
-                        ...myDatabasesView.filters,
-                    ]}
+                    scrollDependencies={[search, withProblems, sortParams, filterKey]}
                 >
-                    <div>{hasData ? renderTable() : null}</div>
+                    <div>
+                        {hasData &&
+                            (showWithProblemsFilter && withProblems && !rows.length ? (
+                                <SuccessImage width={200} height={200} />
+                            ) : (
+                                tables
+                            ))}
+                    </div>
                 </TableWithControlsLayout.Table>
             </TableWithControlsLayout>
         </div>
     );
+
+    const viewProps = {
+        rows: tenants,
+        filteredRows,
+        columns: tableColumns,
+        environmentName,
+        renderRows,
+        renderView,
+    };
+    return myDatabases ? <MyDatabasesTable {...viewProps} /> : <FlatDatabasesView {...viewProps} />;
+}
+
+function MyDatabasesTable(props: MyDatabasesViewProps) {
+    const filters = useMyDatabasesFilters(props.rows, props.filteredRows);
+    const View = uiFactory.MyDatabasesView ?? BaseMyDatabasesView;
+
+    return (
+        <View
+            {...props}
+            filteredRows={filters.rows}
+            renderView={(options) =>
+                props.renderView({
+                    ...options,
+                    controls: (
+                        <React.Fragment>
+                            {filters.controls}
+                            {options.controls}
+                        </React.Fragment>
+                    ),
+                    filterKey: JSON.stringify([filters.filterKey, options.filterKey]),
+                })
+            }
+        />
+    );
+}
+
+function BaseMyDatabasesView(props: MyDatabasesViewProps) {
+    return <FlatDatabasesView {...props} myDatabases />;
+}
+
+function FlatDatabasesView({
+    columns,
+    filteredRows,
+    renderRows,
+    renderView,
+    myDatabases,
+}: MyDatabasesViewProps & {myDatabases?: boolean}) {
+    const {columnsToShow, columnsToSelect, setColumns} = useSelectedColumns(
+        columns,
+        (myDatabases ? MY_DATABASES_TABLE_SETTINGS_KEYS : DATABASES_TABLE_SETTINGS_KEYS).columns,
+        DATABASES_COLUMNS_TITLES,
+        myDatabases ? MY_DATABASES_DEFAULT_COLUMNS : DATABASES_DEFAULT_COLUMNS,
+        DATABASES_REQUIRED_COLUMNS,
+    );
+    return renderView({
+        rows: filteredRows,
+        columnSetup: (
+            <TableColumnSetup
+                popupWidth={200}
+                items={columnsToSelect}
+                showStatus
+                onUpdate={setColumns}
+            />
+        ),
+        tables: renderRows(filteredRows, columnsToShow),
+    });
 }
 
 export function TenantsTable(props: TenantsTableProps) {
