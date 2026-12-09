@@ -268,7 +268,12 @@ export function QueryResultViewer({
     const renderCommonErrorView = (isStopped: boolean) => {
         const assistantAction =
             !isStopped && renderAssistantAction
-                ? renderAssistantAction({action: 'analyze-error', database, queryText, error})
+                ? renderAssistantAction({
+                      action: 'analyze-error',
+                      database,
+                      queryText: result.executedQueryText ?? queryText,
+                      error,
+                  })
                 : null;
 
         return (

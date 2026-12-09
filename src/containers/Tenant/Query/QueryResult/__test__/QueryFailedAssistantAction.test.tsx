@@ -42,7 +42,12 @@ const renderAssistantAction = jest.fn<React.ReactNode, [QueryAssistantActionProp
 ));
 const error = {status: 400, data: {message: 'Unexpected token'}};
 
-function renderResult(resultType: QueryAction, section: string, resultError?: unknown) {
+function renderResult(
+    resultType: QueryAction,
+    section: string,
+    resultError?: unknown,
+    overrides?: Partial<QueryResult>,
+) {
     mockState.query.selectedResultTab = {[resultType]: section};
     const result: QueryResult = {
         executionId: 'execution-1',
@@ -50,6 +55,7 @@ function renderResult(resultType: QueryAction, section: string, resultError?: un
         queryId: 'query-1',
         isLoading: false,
         error: resultError,
+        ...overrides,
     };
 
     return render(
@@ -98,6 +104,16 @@ test('renders the host action under the description for a failed run on a non-Re
     const action = screen.getByRole('button', {name: 'Analyze the problem (host)'});
     const documentOrder = Array.from(document.body.querySelectorAll('*'));
     expect(documentOrder.indexOf(description)).toBeLessThan(documentOrder.indexOf(action));
+});
+
+test('passes the text of the failed run as executed, with pragmas', () => {
+    renderResult('execute', 'query-plan', error, {
+        executedQueryText: 'PRAGMA OrderedColumns;\n\nSELECT 1',
+    });
+
+    expect(renderAssistantAction).toHaveBeenCalledWith(
+        expect.objectContaining({queryText: 'PRAGMA OrderedColumns;\n\nSELECT 1'}),
+    );
 });
 
 test('keeps the failed view unchanged when the host registers no action', () => {

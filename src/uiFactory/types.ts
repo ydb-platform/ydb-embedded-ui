@@ -309,8 +309,12 @@ export type RenderChatPanel = () => React.ReactNode;
 
 export type QueryAssistantActionProps = {
     action: 'analyze-error';
+    /** Database path selected in the editor when the action is rendered; queries run against the selected path. */
     database: string;
-    /** Text of the failed run as executed, not the current editor content. Empty when nothing was executed. */
+    /**
+     * Text of the failed run as sent to the backend, including the pragmas prepended from settings.
+     * Empty when nothing was executed.
+     */
     queryText?: string;
     error: unknown;
 };

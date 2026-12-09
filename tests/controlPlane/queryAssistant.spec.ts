@@ -69,7 +69,7 @@ test.describe('Query assistant action', () => {
 
         await expect(resultArea.getByText(description)).toBeVisible();
         await expect(resultArea.getByTestId('query-assistant-action')).toHaveText(
-            'Analyze: SELECT 1 — Mock failure',
+            /Analyze: PRAGMA OrderedColumns;\s+SELECT 1 — Mock failure/,
         );
         expect(
             await resultArea.evaluate((root, expected) => {

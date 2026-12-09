@@ -161,6 +161,7 @@ export const queryApi = api.injectEndpoints({
                         result: {
                             executionId,
                             type: 'execute',
+                            executedQueryText: finalQuery,
                             statisticsMode: querySettings.statisticsMode,
                             limitRows: limitRows ?? DEFAULT_QUERY_SETTINGS.limitRows,
                             queryId: '',
@@ -371,6 +372,7 @@ export const queryApi = api.injectEndpoints({
                         result: {
                             executionId,
                             type: actionType,
+                            executedQueryText: finalQuery,
                             statisticsMode: effectiveQuerySettings.statisticsMode,
                             queryId,
                             isLoading: true,
@@ -423,6 +425,7 @@ export const queryApi = api.injectEndpoints({
                                 result: {
                                     executionId,
                                     type: actionType,
+                                    executedQueryText: finalQuery,
                                     statisticsMode: effectiveQuerySettings.statisticsMode,
                                     error: response,
                                     isLoading: false,
@@ -459,6 +462,7 @@ export const queryApi = api.injectEndpoints({
                             result: {
                                 executionId,
                                 type: actionType,
+                                executedQueryText: finalQuery,
                                 statisticsMode: effectiveQuerySettings.statisticsMode,
                                 limitRows: limitRows ?? DEFAULT_QUERY_SETTINGS.limitRows,
                                 data,
