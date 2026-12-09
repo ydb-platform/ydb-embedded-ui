@@ -5,7 +5,7 @@
   "title_schema": "Schema",
   "title_queries": "Queries",
   "title_top-shards": "Top shards",
-  "title_access": "Access",
+  "title_access": "Permissions",
   "title_backups": "Backups",
   "title_replications": "Replications",
   "title_nodes": "Nodes",
