@@ -70,6 +70,7 @@ export function AccessTable<Row extends AccessTableRow>({
             {
                 name: 'subject',
                 width: columnOptions?.subject?.width ?? 210,
+                className: b('subject-cell'),
                 get header() {
                     return columnOptions?.subject?.header ?? i18n('field_subject');
                 },
@@ -79,6 +80,8 @@ export function AccessTable<Row extends AccessTableRow>({
                             subject={row.subject}
                             title={row.subjectDescription}
                             avatar={renderSubjectAvatar?.(row)}
+                            avatarSize="s"
+                            textVariant="body-short"
                         />
                     ),
             },
@@ -97,7 +100,7 @@ export function AccessTable<Row extends AccessTableRow>({
                     );
                 },
                 render: ({row}) => (
-                    <Flex alignItems="center" className={b('explicit')}>
+                    <Flex alignItems="flex-start" className={b('explicit')}>
                         <Rights
                             rights={row.explicit}
                             theme={rightsChipTheme?.explicit ?? 'normal'}
