@@ -309,11 +309,9 @@ export type RenderChatPanel = () => React.ReactNode;
 
 export type QueryAssistantActionProps = {
     action: 'analyze-error';
-    /** Database the failed query ran against. */
     database: string;
-    /** Text of the failed query as executed. Empty when nothing was executed. */
+    /** Text of the failed run as executed, not the current editor content. Empty when nothing was executed. */
     queryText?: string;
-    /** Error of the failed run as stored in the query result. */
     error: unknown;
 };
 

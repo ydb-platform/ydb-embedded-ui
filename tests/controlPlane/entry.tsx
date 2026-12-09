@@ -44,7 +44,6 @@ function ExternalExtension({
     );
 }
 
-// Mirrors a package consumer that answers a failed run from the props it receives.
 function QueryAssistantExtension({queryText, error}: {queryText?: string; error: unknown}) {
     const message = (error as {data?: {error?: {message?: string}}} | undefined)?.data?.error
         ?.message;
