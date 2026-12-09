@@ -137,10 +137,6 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
-    /**
-     * Renders an assistant action under the Query Failed description on the non-Result sections
-     * of a failed `execute` or `explainAnalyze` run. Not called for stopped runs.
-     */
     renderQueryAssistantAction?: RenderQueryAssistantAction;
     access?: AccessUIConfig;
     clusterOrDatabaseAccessError?: Partial<EmptyStateProps>;
@@ -309,12 +305,7 @@ export type RenderChatPanel = () => React.ReactNode;
 
 export type QueryAssistantActionProps = {
     action: 'analyze-error';
-    /** Database path selected in the editor when the action is rendered; queries run against the selected path. */
     database: string;
-    /**
-     * Text of the failed run as sent to the backend, including the pragmas prepended from settings.
-     * Empty when nothing was executed.
-     */
     queryText?: string;
     error: unknown;
 };

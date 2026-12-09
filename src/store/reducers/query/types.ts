@@ -120,7 +120,6 @@ export interface QueryResult {
     isLoading: boolean;
     streamingStatus?: StreamingStatus;
     sourcePosition?: QuerySourcePosition;
-    /** Query text sent to the backend, including the pragmas prepended from settings. */
     executedQueryText?: string;
 }
 
