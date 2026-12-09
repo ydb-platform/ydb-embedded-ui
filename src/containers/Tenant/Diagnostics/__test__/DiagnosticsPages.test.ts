@@ -57,7 +57,7 @@ describe('DiagnosticsPages', () => {
             title: 'Custom access',
             badge,
         });
-        expect(getAccessPage()).toEqual({id: 'access', title: 'Access'});
+        expect(getAccessPage()).toEqual({id: 'access', title: 'Permissions'});
         expect(getAccessPage('')).toEqual(getAccessPage());
         expect(getAccessPage('   ')).toEqual(getAccessPage());
     });

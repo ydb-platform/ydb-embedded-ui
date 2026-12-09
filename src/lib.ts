@@ -7,7 +7,7 @@ export {
 export {AsideNavigation} from './containers/AsideNavigation/AsideNavigation';
 export {useOpenExternalQueryInEditor} from './containers/Tenant/Query/hooks/useOpenExternalQueryInEditor';
 export {getQueryTextTabTitle} from './containers/Tenant/Query/utils/queryTabTitles';
-export {useDrawerContext} from './components/Drawer';
+export {useDisableDrawerEscapeKeyDown, useDrawerContext} from './components/Drawer';
 export {AccessTable} from './components/AccessTable/AccessTable';
 
 export {configureStore, rootReducer} from './store';
