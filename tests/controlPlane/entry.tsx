@@ -44,6 +44,18 @@ function ExternalExtension({
     );
 }
 
+// Mirrors a package consumer that answers a failed run from the props it receives.
+function QueryAssistantExtension({queryText, error}: {queryText?: string; error: unknown}) {
+    const message = (error as {data?: {error?: {message?: string}}} | undefined)?.data?.error
+        ?.message;
+
+    return (
+        <Button qa="query-assistant-action">
+            Analyze: {queryText} — {message}
+        </Button>
+    );
+}
+
 configureUIFactory({
     databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
         ? {getSupportedEnvironments: () => ['env-a'], getEnvironments: () => ['env-a']}
@@ -80,6 +92,9 @@ configureUIFactory({
     renderMonitoring: ({database, databaseFullPath}) => (
         <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
     ),
+    renderQueryAssistantAction: databasesFixture.has('queryAssistantFixture')
+        ? (props) => <QueryAssistantExtension {...props} />
+        : undefined,
     onEditDB: () => {
         throw new Error('Runtime edit callback must not be available without runtime');
     },
