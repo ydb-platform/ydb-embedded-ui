@@ -27,6 +27,7 @@ import {
 import type {QueryPlanView, QueryResult} from '../../../../store/reducers/query/types';
 import {setQueryAction} from '../../../../store/reducers/queryActions/queryActions';
 import type {QueryAction} from '../../../../types/store/query';
+import {uiFactory} from '../../../../uiFactory/uiFactory';
 import {cn} from '../../../../utils/cn';
 import {useTypedDispatch, useTypedSelector} from '../../../../utils/hooks';
 import {getIllustration} from '../../../../utils/illustrations';
@@ -102,6 +103,7 @@ export function QueryResultViewer({
     onExpandResults,
 }: ExecuteResultProps) {
     const InternalErrorImage = getIllustration('InternalError');
+    const renderAssistantAction = uiFactory.renderQueryAssistantAction;
 
     const dispatch = useTypedDispatch();
     const selectedTabs = useTypedSelector(selectResultTab);
@@ -264,16 +266,24 @@ export function QueryResultViewer({
     };
 
     const renderCommonErrorView = (isStopped: boolean) => {
+        const assistantAction =
+            !isStopped && renderAssistantAction
+                ? renderAssistantAction({action: 'analyze-error', database, queryText, error})
+                : null;
+
         return (
             <Flex justifyContent="center" alignItems="center" width="100%" gap={8}>
                 <InternalErrorImage width={230} height={230} className={b('illustration')} />
-                <Flex direction="column" gap={2}>
-                    <Text variant="subheader-2">
-                        {isStopped ? i18n('stopped.title') : i18n('error.title')}
-                    </Text>
-                    <Text color="complementary">
-                        {isStopped ? i18n('stopped.description') : i18n('error.description')}
-                    </Text>
+                <Flex direction="column" gap={5} alignItems="flex-start">
+                    <Flex direction="column" gap={2}>
+                        <Text variant="subheader-2">
+                            {isStopped ? i18n('stopped.title') : i18n('error.title')}
+                        </Text>
+                        <Text color="complementary">
+                            {isStopped ? i18n('stopped.description') : i18n('error.description')}
+                        </Text>
+                    </Flex>
+                    {assistantAction}
                 </Flex>
             </Flex>
         );

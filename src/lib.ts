@@ -53,7 +53,9 @@ export type {
     GetReportProblemUrl,
     IllustrationComponent,
     IllustrationName,
+    QueryAssistantActionProps,
     RenderHealthcheckAssistantAction,
+    RenderQueryAssistantAction,
     ResolveUser,
     HealthcheckDrawerExtensionProps,
 } from './uiFactory/types';

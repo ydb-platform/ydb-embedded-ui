@@ -137,6 +137,11 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
+    /**
+     * Renders an assistant action under the Query Failed description on the non-Result sections
+     * of a failed `execute` or `explainAnalyze` run. Not called for stopped runs.
+     */
+    renderQueryAssistantAction?: RenderQueryAssistantAction;
     access?: AccessUIConfig;
     clusterOrDatabaseAccessError?: Partial<EmptyStateProps>;
 
@@ -301,6 +306,18 @@ export type RenderMonitoring = (props: {
 export type RenderNodeTooltipActions = (props: {data?: PreparedStorageNode}) => React.ReactNode;
 
 export type RenderChatPanel = () => React.ReactNode;
+
+export type QueryAssistantActionProps = {
+    action: 'analyze-error';
+    /** Database the failed query ran against. */
+    database: string;
+    /** Text of the failed query as executed. Empty when nothing was executed. */
+    queryText?: string;
+    /** Error of the failed run as stored in the query result. */
+    error: unknown;
+};
+
+export type RenderQueryAssistantAction = (props: QueryAssistantActionProps) => React.ReactNode;
 
 export interface HealthcheckDrawerExtensionProps {
     target?: HealthcheckAssistantTarget;
