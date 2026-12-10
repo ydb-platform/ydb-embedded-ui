@@ -149,6 +149,8 @@ export interface TBridgeInfo {
     Piles?: TBridgePile[];
     /** uint64 */
     BridgeDatabases?: string | number;
+    /** Storage-owning databases in ordinary mode. Viewer v12+. */
+    NonBridgeDatabases?: string | number;
     /** False when ownership is incomplete or global synchronization counts are unavailable. */
     BridgeDatabasesComplete?: boolean;
     /** Each fully bridged storage owner is counted once across all required copies. Viewer v11+. */
