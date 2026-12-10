@@ -68,6 +68,7 @@ export function ChangefeedState({state}: ChangefeedStateProps) {
                 <Flex alignItems="center" gap="1" wrap="nowrap">
                     <HelpMark
                         iconSize="s"
+                        aria-label={i18n('action_state-description')}
                         className={b('state-help')}
                         popoverProps={unknownPopoverProps}
                     >
@@ -86,7 +87,11 @@ export function ChangefeedState({state}: ChangefeedStateProps) {
             theme={view.theme}
             icon={<Icon data={view.icon} size={14} />}
             help={<div className={b('state-description')}>{view.description}</div>}
-            helpMarkProps={{className: b('state-help'), popoverProps}}
+            helpMarkProps={{
+                'aria-label': i18n('action_state-description'),
+                className: b('state-help'),
+                popoverProps,
+            }}
             qa="changefeed-state"
         >
             {view.title}

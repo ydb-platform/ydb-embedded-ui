@@ -8,6 +8,8 @@
   "value_state-unknown": "Unknown",
   "value_shards-scanned": "{{completed}} of {{total}} shards scanned",
 
+  "action_state-description": "State description",
+
   "description_state-scanning": "YDB is scanning the table to add rows that existed when the changefeed was created",
   "description_state-ready": "The changefeed is active and captures changes to the table",
   "description_state-disabled": "The changefeed has stopped capturing changes to the table",
