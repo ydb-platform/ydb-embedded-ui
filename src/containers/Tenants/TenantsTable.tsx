@@ -357,10 +357,18 @@ function TenantsTableContent({
                 sortAccessor: (row) => row.transitionStatus ?? row.State,
                 render: ({row}) => {
                     if (row.transitionStatus === 'PROVISIONING') {
-                        return <Label theme="info">{i18n('value_provisioning')}</Label>;
+                        return (
+                            <Label theme="info" loading>
+                                {i18n('value_provisioning')}
+                            </Label>
+                        );
                     }
                     if (row.transitionStatus === 'DELETING') {
-                        return <Label theme="danger">{i18n('value_deleting')}</Label>;
+                        return (
+                            <Label theme="danger" loading>
+                                {i18n('value_deleting')}
+                            </Label>
+                        );
                     }
                     const state = formatDatabaseState(row.State);
                     return (
