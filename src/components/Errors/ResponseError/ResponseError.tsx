@@ -104,7 +104,7 @@ export const ResponseError = ({
     return (
         <Alert
             theme="danger"
-            actions={actions}
+            actions={Array.isArray(actions) ? <React.Fragment>{actions}</React.Fragment> : actions}
             title={title}
             message={
                 <ResponseErrorMessage

@@ -2,6 +2,7 @@ import type React from 'react';
 
 import {configureStore} from '@reduxjs/toolkit';
 import {fireEvent, screen} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import queryReducer, {setResultTab} from '../../../../../store/reducers/query/query';
 import type {QueryResult} from '../../../../../store/reducers/query/types';
@@ -127,15 +128,42 @@ test('passes the original YDB failure while Result displays editor-relative issu
     expect(renderAssistantAction.mock.calls[0][0].error).toBe(failure);
 });
 
-test('passes the original HTTP failure and falls back to the editor SQL for older results', () => {
-    const failure = {status: 503, statusText: 'Service Unavailable'};
-    renderResult('execute', 'result', failure);
+test.each([
+    {shape: '[button]', prefix: []},
+    {shape: '[null, button]', prefix: [null]},
+])(
+    'activates the host action inside the HTTP error when the renderer returns $shape',
+    async ({prefix}) => {
+        const user = userEvent.setup();
+        const onAnalyze = jest.fn<void, [QueryAssistantActionProps]>();
+        configureUIFactory({
+            renderQueryAssistantAction: (props) => [
+                ...prefix,
+                <button key="analyze" onClick={() => onAnalyze(props)}>
+                    Analyze the problem (host)
+                </button>,
+            ],
+        });
+        const failure = {
+            status: 503,
+            statusText: 'Service Unavailable',
+            headers: {'x-request-id': 'query-503'},
+        };
+        renderResult('execute', 'result', failure);
 
-    expect(renderAssistantAction).toHaveBeenCalledWith(
-        expect.objectContaining({placement: 'result-response', queryText: 'SELECT 1'}),
-    );
-    expect(renderAssistantAction.mock.calls[0][0].error).toBe(failure);
-});
+        const button = screen.getByRole('button', {name: 'Analyze the problem (host)'});
+        const alert = button.closest('.ydb-response-error');
+        expect(alert).toHaveTextContent('503 Service Unavailable');
+        expect(alert).toHaveTextContent('query-503');
+
+        button.focus();
+        await user.keyboard('{Enter}');
+        expect(onAnalyze).toHaveBeenCalledTimes(1);
+        const [props] = onAnalyze.mock.calls[0];
+        expect(props).toMatchObject({placement: 'result-response', queryText: 'SELECT 1'});
+        expect(props.error).toBe(failure);
+    },
+);
 
 test('uses the issues placement for a root error without nested issues', () => {
     const failure = {error: {message: 'Invalid pragma'}, issues: []};
