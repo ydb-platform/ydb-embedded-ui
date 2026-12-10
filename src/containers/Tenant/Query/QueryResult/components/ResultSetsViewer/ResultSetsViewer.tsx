@@ -21,6 +21,7 @@ interface ResultSetsViewerProps {
     rowsPerSecond?: number;
     error?: unknown;
     sourcePosition?: QuerySourcePosition;
+    renderAssistantAction?: React.ComponentProps<typeof QueryResultError>['renderAssistantAction'];
     tableSettings?: Partial<Settings>;
     setSelectedResultSet: (resultSet: number) => void;
 }
@@ -84,7 +85,11 @@ export function ResultSetsViewer(props: ResultSetsViewerProps) {
     return (
         <div className={b('result-wrapper')}>
             {props.error ? (
-                <QueryResultError error={error} sourcePosition={props.sourcePosition} />
+                <QueryResultError
+                    error={error}
+                    sourcePosition={props.sourcePosition}
+                    renderAssistantAction={props.renderAssistantAction}
+                />
             ) : null}
             {renderResults()}
             {currentResult ? (

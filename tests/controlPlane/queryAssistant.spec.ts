@@ -1,12 +1,14 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 
+import type {QueryAssistantActionProps} from '../../src/lib';
 import {QueryEditor, ResultTabNames} from '../suites/tenant/queryEditor/models/QueryEditor';
+import {setupMockStreamingFetch} from '../utils/mockStreamingFetch';
 
 const queryPage = '/database?database=/db&clusterName=scope-a&databasePage=query';
 const description = 'An error occurred, please see the Result tab for details';
 
-async function mockApi(page: Page) {
+async function mockApi(page: Page, failure: 'issues' | 'http' | 'stream' = 'issues') {
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
         const {pathname} = url;
@@ -15,14 +17,23 @@ async function mockApi(page: Page) {
             return;
         }
         if (pathname.endsWith('/viewer/json/query')) {
-            await route.fulfill({
-                status: 400,
-                contentType: 'application/json',
-                body: JSON.stringify({
-                    error: {severity: 1, message: 'Mock failure'},
-                    issues: [],
-                }),
-            });
+            if (route.request().postDataJSON()?.internal_call) {
+                await route.fulfill({json: {result: []}});
+            } else if (failure === 'http') {
+                await route.fulfill({
+                    status: 503,
+                    headers: {'x-request-id': 'query-503'},
+                    json: {message: 'Upstream unavailable'},
+                });
+            } else {
+                await route.fulfill({
+                    status: 400,
+                    json: {
+                        error: {severity: 1, message: 'Cannot find table'},
+                        issues: [{message: 'Table /db/orders does not exist', severity: 1}],
+                    },
+                });
+            }
             return;
         }
         let body: unknown = {};
@@ -35,7 +46,10 @@ async function mockApi(page: Page) {
         } else if (pathname.endsWith('/whoami')) {
             body = {UserSID: 'test', IsViewerAllowed: true, IsMonitoringAllowed: true};
         } else if (pathname.endsWith('/capabilities')) {
-            body = {Capabilities: {}, Settings: {Security: {UseLoginProvider: true}}};
+            body = {
+                Capabilities: failure === 'stream' ? {'/viewer/query': 8} : {},
+                Settings: {Security: {UseLoginProvider: true}},
+            };
         } else if (pathname.endsWith('/meta/db_clusters')) {
             body = {clusters: [{name: 'scope-a', settings: {use_meta_proxy: true}}]};
         } else if (pathname.includes('/describe')) {
@@ -51,47 +65,93 @@ async function mockApi(page: Page) {
 
 async function runFailedQuery(page: Page) {
     const queryEditor = new QueryEditor(page);
-    await queryEditor.setQuery('SELECT 1');
+    await queryEditor.setQuery('SELECT * FROM orders;');
     await queryEditor.clickRunButton();
     await expect(queryEditor.waitForStatus('Failed')).resolves.toBe(true);
-    await queryEditor.paneWrapper.selectTab(ResultTabNames.QueryPlan);
-    return queryEditor.getResultAreaLocator();
+    return queryEditor;
 }
 
 test.describe('Query assistant action', () => {
-    test("shows the host's action with the failed query under the Query Failed description", async ({
+    test('opens analysis above YDB issues and keeps the placeholder action on Query Plan', async ({
         page,
     }) => {
         await mockApi(page);
+        let analyzed: QueryAssistantActionProps | undefined;
+        await page.exposeFunction('onAnalyzeQuery', (props: QueryAssistantActionProps) => {
+            analyzed = props;
+        });
         await page.goto(`${queryPage}&queryAssistantFixture`);
 
-        const resultArea = await runFailedQuery(page);
+        const editor = await runFailedQuery(page);
+        const resultArea = editor.getResultAreaLocator();
+        await expect(resultArea.getByText('Cannot find table', {exact: true})).toBeVisible();
+        const banner = resultArea.getByTestId('query-issues-banner');
+        const button = banner.getByRole('button', {name: 'Analise the problem'});
+        await expect(banner.getByText('An error occurred', {exact: true})).toBeVisible();
+        await button.focus();
+        await page.keyboard.press('Enter');
+        await expect
+            .poll(() => analyzed)
+            .toMatchObject({
+                placement: 'result-issues',
+                database: '/db',
+                queryText: 'PRAGMA OrderedColumns;\n\nSELECT * FROM orders;',
+                error: {data: {issues: [{message: 'Table /db/orders does not exist'}]}},
+            });
+        await page.keyboard.press('Tab');
+        await expect(resultArea.getByRole('button', {name: 'Show details'})).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(resultArea.getByText('Table /db/orders does not exist')).toBeVisible();
 
+        await editor.paneWrapper.selectTab(ResultTabNames.QueryPlan);
+        await expect(banner).toHaveCount(0);
         await expect(resultArea.getByText(description)).toBeVisible();
-        await expect(resultArea.getByTestId('query-assistant-action')).toHaveText(
-            /Analyze: PRAGMA OrderedColumns;\s+SELECT 1 — Mock failure/,
-        );
-        expect(
-            await resultArea.evaluate((root, expected) => {
-                const nodes = Array.from(root.querySelectorAll<HTMLElement>('*'));
-                const text = nodes.find((node) => node.textContent === expected);
-                const action = root.querySelector<HTMLElement>(
-                    '[data-qa="query-assistant-action"]',
-                );
-                return Boolean(text && action && nodes.indexOf(text) < nodes.indexOf(action));
-            }, description),
-        ).toBe(true);
+        await resultArea.getByRole('button', {name: 'Analise the problem'}).click();
+        await expect.poll(() => analyzed?.placement).toBe('placeholder');
     });
 
-    test('keeps the Query Failed view without an action when the host registers nothing', async ({
+    test('offers analysis inside the existing HTTP error with its request details', async ({
         page,
     }) => {
-        await mockApi(page);
-        await page.goto(queryPage);
-
-        const resultArea = await runFailedQuery(page);
-
-        await expect(resultArea.getByText('Query Failed', {exact: true})).toBeVisible();
-        await expect(resultArea.getByTestId('query-assistant-action')).toHaveCount(0);
+        await mockApi(page, 'http');
+        await page.goto(`${queryPage}&queryAssistantFixture`);
+        const editor = await runFailedQuery(page);
+        const resultArea = editor.getResultAreaLocator();
+        const alert = resultArea.locator('.ydb-response-error');
+        await expect(alert.getByText('query-503')).toBeVisible();
+        await expect(alert.getByRole('button', {name: 'Analise the problem'})).toBeVisible();
+        await expect(resultArea.getByTestId('query-issues-banner')).toHaveCount(0);
     });
+
+    test('keeps already received rows visible under a streaming failure', async ({page}) => {
+        await mockApi(page, 'stream');
+        await page.goto(`${queryPage}&queryAssistantFixture`);
+        await setupMockStreamingFetch(page, {errorAfterChunks: 2});
+        const editor = await runFailedQuery(page);
+        await expect(editor.resultTable.getCellValue(2, 2)).resolves.toBe('2');
+        await expect(
+            editor.getResultAreaLocator().getByTestId('query-issues-banner'),
+        ).toBeVisible();
+    });
+
+    for (const [mode, suffix] of [
+        ['unregistered', ''],
+        ['unavailable', '&queryAssistantFixture=unavailable'],
+    ]) {
+        test(`keeps Result and Query Plan usable without an action when ${mode}`, async ({
+            page,
+        }) => {
+            await mockApi(page);
+            await page.goto(queryPage + suffix);
+            const editor = await runFailedQuery(page);
+            const resultArea = editor.getResultAreaLocator();
+            await expect(resultArea.getByText('Cannot find table', {exact: true})).toBeVisible();
+            await expect(resultArea.getByRole('button', {name: 'Show details'})).toBeVisible();
+            await expect(resultArea.getByText('An error occurred', {exact: true})).toHaveCount(0);
+            await expect(resultArea.getByTestId('query-assistant-action')).toHaveCount(0);
+            await editor.paneWrapper.selectTab(ResultTabNames.QueryPlan);
+            await expect(resultArea.getByText('Query Failed', {exact: true})).toBeVisible();
+            await expect(resultArea.getByTestId('query-assistant-action')).toHaveCount(0);
+        });
+    }
 });

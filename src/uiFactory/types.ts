@@ -305,6 +305,8 @@ export type RenderChatPanel = () => React.ReactNode;
 
 export type QueryAssistantActionProps = {
     action: 'analyze-error';
+    /** Return the whole banner for result-issues; the other placements take only its action. */
+    placement: 'placeholder' | 'result-issues' | 'result-response';
     database: string;
     queryText?: string;
     error: unknown;

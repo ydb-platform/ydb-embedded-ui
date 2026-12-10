@@ -27,6 +27,7 @@ import {
 import type {QueryPlanView, QueryResult} from '../../../../store/reducers/query/types';
 import {setQueryAction} from '../../../../store/reducers/queryActions/queryActions';
 import type {QueryAction} from '../../../../types/store/query';
+import type {QueryAssistantActionProps} from '../../../../uiFactory/types';
 import {uiFactory} from '../../../../uiFactory/uiFactory';
 import {cn} from '../../../../utils/cn';
 import {useTypedDispatch, useTypedSelector} from '../../../../utils/hooks';
@@ -103,7 +104,6 @@ export function QueryResultViewer({
     onExpandResults,
 }: ExecuteResultProps) {
     const InternalErrorImage = getIllustration('InternalError');
-    const renderAssistantAction = uiFactory.renderQueryAssistantAction;
 
     const dispatch = useTypedDispatch();
     const selectedTabs = useTypedSelector(selectResultTab);
@@ -265,17 +265,16 @@ export function QueryResultViewer({
         );
     };
 
-    const renderCommonErrorView = (isStopped: boolean) => {
-        const assistantAction =
-            !isStopped && renderAssistantAction
-                ? renderAssistantAction({
-                      action: 'analyze-error',
-                      database,
-                      queryText: result.executedQueryText ?? queryText,
-                      error,
-                  })
-                : null;
+    const renderAssistantAction = (placement: QueryAssistantActionProps['placement']) =>
+        uiFactory.renderQueryAssistantAction?.({
+            action: 'analyze-error',
+            placement,
+            database,
+            queryText: result.executedQueryText ?? queryText,
+            error,
+        });
 
+    const renderCommonErrorView = (isStopped: boolean) => {
         return (
             <Flex justifyContent="center" alignItems="center" width="100%" gap={8}>
                 <InternalErrorImage width={230} height={230} className={b('illustration')} />
@@ -288,7 +287,7 @@ export function QueryResultViewer({
                             {isStopped ? i18n('stopped.description') : i18n('error.description')}
                         </Text>
                     </Flex>
-                    {assistantAction}
+                    {isStopped ? null : renderAssistantAction('placeholder')}
                 </Flex>
             </Flex>
         );
@@ -309,6 +308,7 @@ export function QueryResultViewer({
                     tableSettings={tableSettings}
                     setSelectedResultSet={setSelectedResultSet}
                     sourcePosition={result.sourcePosition}
+                    renderAssistantAction={renderAssistantAction}
                 />
             );
         }
