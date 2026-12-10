@@ -19,6 +19,7 @@ interface ResponseErrorProps {
     error?: unknown;
     className?: string;
     defaultMessage?: string;
+    actions?: React.ReactNode;
 }
 
 function enrichWithNetworkContext(
@@ -96,12 +97,14 @@ export const ResponseError = ({
     error,
     className,
     defaultMessage = i18n('responseError.defaultMessage'),
+    actions,
 }: ResponseErrorProps) => {
     const {title, subtitle, showSubtitle, details} = useErrorInfo(error, defaultMessage);
 
     return (
         <Alert
             theme="danger"
+            actions={<React.Fragment>{actions}</React.Fragment>}
             title={title}
             message={
                 <ResponseErrorMessage

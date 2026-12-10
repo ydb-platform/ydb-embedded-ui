@@ -137,6 +137,7 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
+    renderQueryAssistantAction?: RenderQueryAssistantAction;
     access?: AccessUIConfig;
     clusterOrDatabaseAccessError?: Partial<EmptyStateProps>;
 
@@ -301,6 +302,17 @@ export type RenderMonitoring = (props: {
 export type RenderNodeTooltipActions = (props: {data?: PreparedStorageNode}) => React.ReactNode;
 
 export type RenderChatPanel = () => React.ReactNode;
+
+export type QueryAssistantActionProps = {
+    action: 'analyze-error';
+    /** Return the whole banner for result-issues; the other placements take only its action. */
+    placement: 'placeholder' | 'result-issues' | 'result-response';
+    database: string;
+    queryText?: string;
+    error: unknown;
+};
+
+export type RenderQueryAssistantAction = (props: QueryAssistantActionProps) => React.ReactNode;
 
 export interface HealthcheckDrawerExtensionProps {
     target?: HealthcheckAssistantTarget;

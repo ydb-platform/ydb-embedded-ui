@@ -120,6 +120,7 @@ export interface QueryResult {
     isLoading: boolean;
     streamingStatus?: StreamingStatus;
     sourcePosition?: QuerySourcePosition;
+    executedQueryText?: string;
 }
 
 export type QueryPlanView = 'table' | 'graph' | 'json';
