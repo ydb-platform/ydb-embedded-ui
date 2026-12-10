@@ -1108,6 +1108,52 @@ function transitionRow(page: Page, name: string) {
     return page.getByRole('row').filter({has: page.getByText(name, {exact: true})});
 }
 
+test('My databases sorts by displayed name before and after provisioning', async ({page}) => {
+    const alpha: TTenant = {
+        Cluster: 'alpha',
+        Id: 'alpha-id',
+        Name: '/Root/alpha',
+        Type: 'Dedicated',
+        ControlPlane: {id: 'alpha-id', name: 'Alpha'},
+    };
+    const zulu: TTenant = {
+        Cluster: 'alpha',
+        Id: 'zulu-id',
+        Name: '/Root/zulu',
+        Type: 'Dedicated',
+        ControlPlane: {id: 'zulu-id', name: 'Zulu'},
+    };
+    const response: MetaTenants = {
+        databases: [zulu],
+        transitioning_databases: [
+            {
+                Cluster: 'alpha',
+                Id: 'alpha-id',
+                Type: 'Dedicated',
+                ControlPlane: {id: 'alpha-id', name: 'Alpha', status: 'PROVISIONING'},
+            },
+        ],
+    };
+    await mockDatabaseTransitions(page, response);
+    const header = page.locator('thead').first().getByRole('columnheader', {name: 'Database'});
+    const rows = page.getByRole('row').filter({hasText: /Alpha|Zulu/});
+    const sortAscending = async () => {
+        await header.click();
+        await header.click();
+        await expect(rows).toHaveText([/Alpha/, /Zulu/]);
+    };
+
+    await page.goto(databasesUrl);
+    await expect(transitionRow(page, 'Alpha').getByText('Creating')).toBeVisible();
+    await sortAscending();
+
+    response.databases = [zulu, alpha];
+    response.transitioning_databases = [];
+    await page.reload();
+    await expect(transitionRow(page, 'Alpha').getByRole('link', {name: 'Alpha'})).toBeVisible();
+    await sortAscending();
+});
+
 test('My databases overlays confirmed deletion and groups databases without runtime metrics', async ({
     page,
 }) => {

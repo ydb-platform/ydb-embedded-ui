@@ -116,6 +116,12 @@ function databaseStateToLabelTheme(state?: State): LabelProps['theme'] {
     }
 }
 
+function getDatabaseDisplayName(row: DatabaseRow) {
+    return row.isControlPlaneOnly
+        ? row.controlPlaneName || row.Name || row.Id || EMPTY_DATA_PLACEHOLDER
+        : row.controlPlaneName;
+}
+
 function getDatabaseRowKey({Cluster, Id, Name, isControlPlaneOnly}: DatabaseRow) {
     return JSON.stringify(
         isControlPlaneOnly ? ['control-plane', Cluster, Id] : [Cluster, Id ?? Name],
@@ -302,13 +308,10 @@ function TenantsTableContent({
             {
                 name: DATABASES_COLUMNS_IDS.Name,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.Name],
-                sortAccessor: (row) =>
-                    row.isControlPlaneOnly ? row.controlPlaneName || row.Name : row.Name,
+                sortAccessor: getDatabaseDisplayName,
                 render: ({row}) =>
                     row.isControlPlaneOnly ? (
-                        <span>
-                            {row.controlPlaneName || row.Name || row.Id || EMPTY_DATA_PLACEHOLDER}
-                        </span>
+                        <span>{getDatabaseDisplayName(row)}</span>
                     ) : (
                         <TenantNameWrapper
                             tenant={row}
