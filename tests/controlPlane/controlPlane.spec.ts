@@ -1144,7 +1144,7 @@ test('My databases sorts by displayed name before and after provisioning', async
     };
 
     await page.goto(databasesUrl);
-    await expect(transitionRow(page, 'Alpha').getByText('Creating')).toBeVisible();
+    await expect(transitionRow(page, 'Alpha').getByText('Provisioning')).toBeVisible();
     await sortAscending();
 
     response.databases = [zulu, alpha];
@@ -1193,7 +1193,7 @@ test('My databases overlays confirmed deletion and groups databases without runt
     await expect(existing.getByRole('link', {name: 'Live database'})).toBeVisible();
     await expect(existing.getByText('Deleting', {exact: true})).toBeVisible();
     const creating = transitionRow(page, 'Pending database');
-    await expect(creating.getByText('Creating', {exact: true})).toBeVisible();
+    await expect(creating.getByText('Provisioning', {exact: true})).toBeVisible();
     await expect(creating.getByRole('link')).toHaveCount(0);
     await expect(creating.getByRole('button')).toHaveCount(0);
     const totals = page.locator('.data-table__sticky_footer');
@@ -1205,7 +1205,7 @@ test('My databases overlays confirmed deletion and groups databases without runt
     const unknown = page.getByRole('button', {name: /Insufficient data/});
     await expect(unknown).toContainText('Databases: 1');
     await unknown.click();
-    await expect(creating.getByText('Creating', {exact: true})).toBeVisible();
+    await expect(creating.getByText('Provisioning', {exact: true})).toBeVisible();
     await expect(creating.getByRole('link')).toHaveCount(0);
     await expect(creating.getByRole('button')).toHaveCount(0);
     await expect(creating.getByText('—', {exact: true}).first()).toBeVisible();
@@ -1246,7 +1246,7 @@ test('Cluster databases keeps its sole Viewer domain alongside transitions', asy
     await legacyRequest;
     await expect(page.getByRole('link', {name: 'Root', exact: true})).toBeVisible();
     for (const [name, status] of [
-        ['Pending database', 'Creating'],
+        ['Pending database', 'Provisioning'],
         ['Removing shared', 'Deleting'],
     ]) {
         const row = transitionRow(page, name);
