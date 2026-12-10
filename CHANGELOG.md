@@ -1,5 +1,13 @@
 # Changelog
 
+## [23.2.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.1.0...v23.2.0) (2026-12-10)
+
+
+### Features
+
+* **changefeed:** show state and initial scan progress ([#4683](https://github.com/ydb-platform/ydb-embedded-ui/issues/4683)) ([98173e6](https://github.com/ydb-platform/ydb-embedded-ui/commit/98173e6548654b060d30a7e6d13319116e4601a2))
+* **query:** add assistant action to the query failed state ([#4713](https://github.com/ydb-platform/ydb-embedded-ui/issues/4713)) ([67270ea](https://github.com/ydb-platform/ydb-embedded-ui/commit/67270eaa8c2a000fec1ba80aa60cda57302570fb))
+
 ## [23.1.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.0.0...v23.1.0) (2026-12-09)
 
 
