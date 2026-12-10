@@ -7,11 +7,11 @@ import {setupMockStreamingFetch} from '../utils/mockStreamingFetch';
 
 const queryPage = '/database?database=/db&clusterName=scope-a&databasePage=query';
 const description = 'An error occurred, please see the Result tab for details';
+const actionName = 'Analise the problem';
 
 async function mockApi(page: Page, failure: 'issues' | 'http' | 'stream' = 'issues') {
     await page.route('**/*', async (route) => {
-        const url = new URL(route.request().url());
-        const {pathname} = url;
+        const {pathname} = new URL(route.request().url());
         if (!/\/(?:meta|viewer|scheme|capabilities)(?:\/|$)/.test(pathname)) {
             await route.continue();
             return;
@@ -55,11 +55,7 @@ async function mockApi(page: Page, failure: 'issues' | 'http' | 'stream' = 'issu
         } else if (pathname.includes('/describe')) {
             body = {PathDescription: {Self: {PathType: 'Dir', Name: 'db'}}};
         }
-        await route.fulfill({
-            status: 200,
-            contentType: 'application/json',
-            body: JSON.stringify(body),
-        });
+        await route.fulfill({json: body});
     });
 }
 
@@ -86,7 +82,7 @@ test.describe('Query assistant action', () => {
         const resultArea = editor.getResultAreaLocator();
         await expect(resultArea.getByText('Cannot find table', {exact: true})).toBeVisible();
         const banner = resultArea.getByTestId('query-issues-banner');
-        const button = banner.getByRole('button', {name: 'Analise the problem'});
+        const button = banner.getByRole('button', {name: actionName});
         await expect(banner.getByText('An error occurred', {exact: true})).toBeVisible();
         await button.focus();
         await page.keyboard.press('Enter');
@@ -106,7 +102,7 @@ test.describe('Query assistant action', () => {
         await editor.paneWrapper.selectTab(ResultTabNames.QueryPlan);
         await expect(banner).toHaveCount(0);
         await expect(resultArea.getByText(description)).toBeVisible();
-        await resultArea.getByRole('button', {name: 'Analise the problem'}).click();
+        await resultArea.getByRole('button', {name: actionName}).click();
         await expect.poll(() => analyzed?.placement).toBe('placeholder');
     });
 
@@ -118,8 +114,9 @@ test.describe('Query assistant action', () => {
         const editor = await runFailedQuery(page);
         const resultArea = editor.getResultAreaLocator();
         const alert = resultArea.locator('.ydb-response-error');
+        await expect(alert).toContainText('503');
         await expect(alert.getByText('query-503')).toBeVisible();
-        await expect(alert.getByRole('button', {name: 'Analise the problem'})).toBeVisible();
+        await expect(alert.getByRole('button', {name: actionName})).toBeVisible();
         await expect(resultArea.getByTestId('query-issues-banner')).toHaveCount(0);
     });
 
@@ -148,10 +145,11 @@ test.describe('Query assistant action', () => {
             await expect(resultArea.getByText('Cannot find table', {exact: true})).toBeVisible();
             await expect(resultArea.getByRole('button', {name: 'Show details'})).toBeVisible();
             await expect(resultArea.getByText('An error occurred', {exact: true})).toHaveCount(0);
-            await expect(resultArea.getByTestId('query-assistant-action')).toHaveCount(0);
+            const action = resultArea.getByRole('button', {name: actionName});
+            await expect(action).toHaveCount(0);
             await editor.paneWrapper.selectTab(ResultTabNames.QueryPlan);
             await expect(resultArea.getByText('Query Failed', {exact: true})).toBeVisible();
-            await expect(resultArea.getByTestId('query-assistant-action')).toHaveCount(0);
+            await expect(action).toHaveCount(0);
         });
     }
 });

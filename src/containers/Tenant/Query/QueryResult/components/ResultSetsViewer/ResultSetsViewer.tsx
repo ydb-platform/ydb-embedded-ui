@@ -4,12 +4,10 @@ import type {Settings} from '@gravity-ui/react-data-table';
 import {Flex, Label, Tab, TabList, TabProvider, Text} from '@gravity-ui/uikit';
 
 import {QueryResultTable} from '../../../../../../components/QueryResultTable';
-import type {QuerySourcePosition} from '../../../../../../store/reducers/query/types';
 import type {ParsedResultSet} from '../../../../../../types/store/query';
 import {cn} from '../../../../../../utils/cn';
 import {configuredNumeral} from '../../../../../../utils/numeral';
 import i18n from '../../i18n';
-import {QueryResultError} from '../QueryResultError/QueryResultError';
 
 import './ResultSetsViewer.scss';
 
@@ -19,15 +17,13 @@ interface ResultSetsViewerProps {
     resultSets?: ParsedResultSet[];
     selectedResultSet: number;
     rowsPerSecond?: number;
-    error?: unknown;
-    sourcePosition?: QuerySourcePosition;
-    renderAssistantAction?: React.ComponentProps<typeof QueryResultError>['renderAssistantAction'];
+    errorView?: React.ReactNode;
     tableSettings?: Partial<Settings>;
     setSelectedResultSet: (resultSet: number) => void;
 }
 
 export function ResultSetsViewer(props: ResultSetsViewerProps) {
-    const {selectedResultSet, setSelectedResultSet, resultSets, error} = props;
+    const {selectedResultSet, setSelectedResultSet, resultSets} = props;
 
     const scrollRef = React.useRef<HTMLDivElement>(null);
 
@@ -84,13 +80,7 @@ export function ResultSetsViewer(props: ResultSetsViewerProps) {
 
     return (
         <div className={b('result-wrapper')}>
-            {props.error ? (
-                <QueryResultError
-                    error={error}
-                    sourcePosition={props.sourcePosition}
-                    renderAssistantAction={props.renderAssistantAction}
-                />
-            ) : null}
+            {props.errorView}
             {renderResults()}
             {currentResult ? (
                 <div className={b('result')} ref={scrollRef}>

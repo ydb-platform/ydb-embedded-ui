@@ -303,12 +303,18 @@ export function QueryResultViewer({
                 <ResultSetsViewer
                     resultSets={resultSets}
                     rowsPerSecond={getResultRowsPerSecond(result)}
-                    error={error}
                     selectedResultSet={selectedResultSet}
                     tableSettings={tableSettings}
                     setSelectedResultSet={setSelectedResultSet}
-                    sourcePosition={result.sourcePosition}
-                    renderAssistantAction={renderAssistantAction}
+                    errorView={
+                        error ? (
+                            <QueryResultError
+                                error={error}
+                                sourcePosition={result.sourcePosition}
+                                renderAssistantAction={renderAssistantAction}
+                            />
+                        ) : null
+                    }
                 />
             );
         }

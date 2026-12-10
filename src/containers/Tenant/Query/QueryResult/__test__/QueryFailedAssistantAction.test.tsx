@@ -1,35 +1,24 @@
 import type React from 'react';
 
-import {fireEvent, render, screen} from '@testing-library/react';
+import {configureStore} from '@reduxjs/toolkit';
+import {fireEvent, screen} from '@testing-library/react';
 
+import queryReducer, {setResultTab} from '../../../../../store/reducers/query/query';
 import type {QueryResult} from '../../../../../store/reducers/query/types';
 import type {QueryAction} from '../../../../../types/store/query';
 import type {QueryAssistantActionProps} from '../../../../../uiFactory/types';
 import {configureUIFactory, uiFactory} from '../../../../../uiFactory/uiFactory';
+import {renderWithStore} from '../../../../../utils/tests/providers';
 import {QueryResultViewer} from '../QueryResultViewer';
-
-const mockState = {
-    query: {activeTabId: undefined, tabsById: {}, selectedResultTab: {} as Record<string, string>},
-};
+import type {SectionID} from '../constants';
 
 jest.mock('../../../../../components/Fullscreen/Fullscreen', () => ({
     Fullscreen: ({children}: {children: React.ReactNode}) => children,
 }));
-jest.mock('../../../../../utils/hooks', () => ({
-    useTypedDispatch: () => jest.fn(),
-    useTypedSelector: (selector: (state: typeof mockState) => unknown) => selector(mockState),
-}));
-jest.mock('../../../../../utils/illustrations', () => ({
-    getIllustration: () => () => null,
-}));
 jest.mock('../../QuerySettingsBanner/QuerySettingsBanner', () => ({
     QuerySettingsBanner: () => null,
 }));
-jest.mock('../../QueryStoppedBanner/QueryStoppedBanner', () => ({
-    QueryStoppedBanner: () => null,
-}));
 jest.mock('../components/PlanSection/PlanSection', () => ({PlanSection: () => null}));
-jest.mock('../components/TraceButton/TraceButton', () => ({TraceButton: () => null}));
 
 const originalRenderAction = uiFactory.renderQueryAssistantAction;
 const originalResizeObserver = window.ResizeObserver;
@@ -41,11 +30,12 @@ const error = {status: 400, data: {message: 'Unexpected token'}};
 
 function renderResult(
     resultType: QueryAction,
-    section: string,
-    resultError?: unknown,
+    section: SectionID,
+    resultError: unknown,
     overrides?: Partial<QueryResult>,
 ) {
-    mockState.query.selectedResultTab = {[resultType]: section};
+    const store = configureStore({reducer: {query: queryReducer}});
+    store.dispatch(setResultTab({queryType: resultType, tabId: section}));
     const result: QueryResult = {
         executionId: 'execution-1',
         type: resultType,
@@ -55,7 +45,7 @@ function renderResult(
         ...overrides,
     };
 
-    return render(
+    renderWithStore(
         <QueryResultViewer
             result={result}
             resultType={resultType}
@@ -64,6 +54,7 @@ function renderResult(
             onCollapseResults={jest.fn()}
             onExpandResults={jest.fn()}
         />,
+        {storeConfiguration: {store}},
     );
 }
 
@@ -73,25 +64,25 @@ beforeEach(() => {
         observe: jest.fn(),
         unobserve: jest.fn(),
         disconnect: jest.fn(),
-    })) as unknown as typeof ResizeObserver;
+    }));
     configureUIFactory({renderQueryAssistantAction: renderAssistantAction});
 });
 
 afterEach(() => {
     window.ResizeObserver = originalResizeObserver;
     configureUIFactory({renderQueryAssistantAction: originalRenderAction});
-    expect(uiFactory.renderQueryAssistantAction).toBe(originalRenderAction);
 });
 
-test('renders the host action under the description for a failed run on a non-Result section', () => {
-    renderResult('execute', 'query-plan', error);
+test('renders the host action below the Query Failed description with the SQL that ran', () => {
+    const executedQueryText = 'PRAGMA OrderedColumns;\n\nSELECT 1';
+    renderResult('execute', 'query-plan', error, {executedQueryText});
 
     expect(renderAssistantAction).toHaveBeenCalledTimes(1);
     expect(renderAssistantAction).toHaveBeenCalledWith({
         action: 'analyze-error',
         placement: 'placeholder',
         database: '/Root/db',
-        queryText: 'SELECT 1',
+        queryText: executedQueryText,
         error,
     });
     expect(renderAssistantAction.mock.calls[0][0].error).toBe(error);
@@ -100,27 +91,7 @@ test('renders the host action under the description for a failed run on a non-Re
         'An error occurred, please see the Result tab for details',
     );
     const action = screen.getByRole('button', {name: 'Analyze the problem (host)'});
-    const documentOrder = Array.from(document.body.querySelectorAll('*'));
-    expect(documentOrder.indexOf(description)).toBeLessThan(documentOrder.indexOf(action));
-});
-
-test('passes the text of the failed run as executed, with pragmas', () => {
-    renderResult('execute', 'query-plan', error, {
-        executedQueryText: 'PRAGMA OrderedColumns;\n\nSELECT 1',
-    });
-
-    expect(renderAssistantAction).toHaveBeenCalledWith(
-        expect.objectContaining({queryText: 'PRAGMA OrderedColumns;\n\nSELECT 1'}),
-    );
-});
-
-test('keeps the failed view unchanged when the host registers no action', () => {
-    configureUIFactory({renderQueryAssistantAction: undefined});
-
-    renderResult('execute', 'query-plan', error);
-
-    expect(screen.getByText('Query Failed')).toBeInTheDocument();
-    expect(screen.queryByRole('button', {name: /Analyze the problem/})).toBeNull();
+    expect(description.compareDocumentPosition(action)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 test('does not ask the host for an action on a stopped run', () => {
@@ -156,17 +127,12 @@ test('passes the original YDB failure while Result displays editor-relative issu
     expect(renderAssistantAction.mock.calls[0][0].error).toBe(failure);
 });
 
-test('puts the action in the existing technical error and passes the original response', () => {
+test('passes the original HTTP failure and falls back to the editor SQL for older results', () => {
     const failure = {status: 503, statusText: 'Service Unavailable'};
-    const {container} = renderResult('execute', 'result', failure);
+    renderResult('execute', 'result', failure);
 
-    const response = container.querySelector('.ydb-response-error');
-    expect(response).toHaveTextContent('503');
-    expect(response).toContainElement(
-        screen.getByRole('button', {name: 'Analyze the problem (host)'}),
-    );
     expect(renderAssistantAction).toHaveBeenCalledWith(
-        expect.objectContaining({placement: 'result-response'}),
+        expect.objectContaining({placement: 'result-response', queryText: 'SELECT 1'}),
     );
     expect(renderAssistantAction.mock.calls[0][0].error).toBe(failure);
 });

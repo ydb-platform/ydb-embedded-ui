@@ -53,7 +53,6 @@ function QueryAssistantExtension(props: QueryAssistantActionProps) {
 
     const button = (
         <Button
-            qa="query-assistant-action"
             view={props.placement === 'placeholder' ? 'outlined' : 'normal-contrast'}
             size="m"
             style={{alignSelf: 'flex-start'}}

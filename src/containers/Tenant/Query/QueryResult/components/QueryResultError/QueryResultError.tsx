@@ -2,7 +2,6 @@ import type React from 'react';
 
 import {ResponseError} from '../../../../../../components/Errors/ResponseError/ResponseError';
 import type {QuerySourcePosition} from '../../../../../../store/reducers/query/types';
-import type {QueryAssistantActionProps} from '../../../../../../uiFactory/types';
 import {cn} from '../../../../../../utils/cn';
 import {parseQueryError} from '../../../../../../utils/query';
 import {ResultIssues} from '../../../Issues/Issues';
@@ -16,9 +15,7 @@ const b = cn('ydb-query-result-error');
 interface QueryResultErrorProps {
     error: unknown;
     sourcePosition?: QuerySourcePosition;
-    renderAssistantAction?: (
-        placement: Exclude<QueryAssistantActionProps['placement'], 'placeholder'>,
-    ) => React.ReactNode;
+    renderAssistantAction?: (placement: 'result-issues' | 'result-response') => React.ReactNode;
 }
 
 export function QueryResultError({

@@ -362,23 +362,22 @@ export const queryApi = api.injectEndpoints({
                 const limitRows = getLimitRowsParam(effectiveQuerySettings.limitRows);
                 const {query: finalQuery, preparedQueryPrefixLineCount} =
                     prepareQueryWithPragmasMetadata(query, effectiveQuerySettings.pragmas);
-                const resultSourcePosition = sourcePosition
-                    ? {...sourcePosition, preparedQueryPrefixLineCount}
-                    : undefined;
+                const execution = {
+                    executionId,
+                    type: actionType,
+                    executedQueryText: finalQuery,
+                    statisticsMode: effectiveQuerySettings.statisticsMode,
+                    queryId,
+                    startTime,
+                    sourcePosition: sourcePosition
+                        ? {...sourcePosition, preparedQueryPrefixLineCount}
+                        : undefined,
+                };
 
                 dispatch(
                     setQueryResult({
                         tabId,
-                        result: {
-                            executionId,
-                            type: actionType,
-                            executedQueryText: finalQuery,
-                            statisticsMode: effectiveQuerySettings.statisticsMode,
-                            queryId,
-                            isLoading: true,
-                            startTime,
-                            sourcePosition: resultSourcePosition,
-                        },
+                        result: {...execution, isLoading: true},
                     }),
                 );
 
@@ -423,16 +422,10 @@ export const queryApi = api.injectEndpoints({
                                 tabId,
                                 executionId,
                                 result: {
-                                    executionId,
-                                    type: actionType,
-                                    executedQueryText: finalQuery,
-                                    statisticsMode: effectiveQuerySettings.statisticsMode,
+                                    ...execution,
                                     error: response,
                                     isLoading: false,
-                                    queryId,
-                                    startTime,
                                     endTime: Date.now(),
-                                    sourcePosition: resultSourcePosition,
                                 },
                             }),
                         );
@@ -460,17 +453,11 @@ export const queryApi = api.injectEndpoints({
                             tabId,
                             executionId,
                             result: {
-                                executionId,
-                                type: actionType,
-                                executedQueryText: finalQuery,
-                                statisticsMode: effectiveQuerySettings.statisticsMode,
+                                ...execution,
                                 limitRows: limitRows ?? DEFAULT_QUERY_SETTINGS.limitRows,
                                 data,
                                 isLoading: false,
-                                queryId,
-                                startTime,
                                 endTime: Date.now(),
-                                sourcePosition: resultSourcePosition,
                             },
                         }),
                     );
