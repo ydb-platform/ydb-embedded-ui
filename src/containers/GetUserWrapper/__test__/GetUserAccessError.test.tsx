@@ -75,7 +75,26 @@ test.each([{status: 403}, databaseLookupError])(
         });
         expect(markup).toContain('Host error title');
         expect(markup).toContain('Host error description');
+        expect(markup).toContain('>YDB<');
         expect(markup).toContain('<button>Get help</button>');
+        expect(markup).toContain('<button>Request access</button>');
+    },
+);
+
+test.each([{status: 403}, databaseLookupError])(
+    'configured database whoami $status can hide the application heading',
+    (error) => {
+        configureUIFactory({
+            access: {
+                ...uiFactory.access,
+                getErrorProps: () => ({...getErrorProps(), pageTitle: ''}),
+            },
+        });
+
+        const markup = renderWhoamiError('/Root/db', error);
+
+        expect(markup).not.toContain('>YDB<');
+        expect(markup).toContain('Host error title');
         expect(markup).toContain('<button>Request access</button>');
     },
 );
