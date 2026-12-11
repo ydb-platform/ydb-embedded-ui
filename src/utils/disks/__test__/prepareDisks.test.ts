@@ -2,6 +2,9 @@ import {ECapacityAlert} from '../../../types/api/enums';
 import type {TPDiskStateInfo} from '../../../types/api/pdisk';
 import type {TVDiskStateInfo, TVSlotId} from '../../../types/api/vdisk';
 import {
+    getVDiskOwnerWeight,
+    getVDiskQuotaFields,
+    getVDiskSlotQuota,
     preparePDiskSizeFields,
     prepareVDiskSizeFields,
     prepareWhiteboardPDiskData,
@@ -255,6 +258,104 @@ describe('prepareWhiteboardPDiskData', () => {
     });
 });
 
+describe('getVDiskOwnerWeight', () => {
+    test.each([
+        {group: undefined, slot: undefined, expected: 1},
+        {group: 0, slot: 0, expected: 1},
+        {group: 2, slot: 0, expected: 2},
+        {group: 2, slot: 1, expected: 2},
+        {group: 2, slot: 2, expected: 1},
+        {group: 3, slot: 2, expected: 2},
+        {group: 1, slot: 4, expected: 1},
+    ])('returns $expected for $group / $slot units', ({group, slot, expected}) => {
+        expect(getVDiskOwnerWeight(group, slot)).toBe(expected);
+    });
+});
+
+describe('getVDiskSlotQuota', () => {
+    test.each([
+        {name: 'keeps slot size without units', params: {slotSize: '96'}, expected: '96'},
+        {name: 'keeps unknown slot size', params: {groupSizeInUnits: 2}, expected: undefined},
+        {
+            name: 'multiplies slot size by VDisk weight',
+            params: {slotSize: '15', groupSizeInUnits: 2, slotSizeInUnits: 1},
+            expected: 30,
+        },
+        {
+            name: 'multiplies slot size by group size when ExpectedSlotSize is set',
+            params: {
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '300',
+            },
+            expected: 192,
+        },
+        {
+            name: 'limits quota by UserChunkPoolSize when ExpectedSlotSize is set',
+            params: {
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '150',
+            },
+            expected: 150,
+        },
+        {
+            name: 'uses ExpectedSlotSize as slot size when EnforcedDynamicSlotSize is missing',
+            params: {groupSizeInUnits: 2, expectedSlotSize: '100', userChunkPoolSize: '300'},
+            expected: 200,
+        },
+        {
+            name: 'uses ExpectedSlotSize as slot size when EnforcedDynamicSlotSize is zero',
+            params: {
+                slotSize: '0',
+                groupSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '300',
+            },
+            expected: 200,
+        },
+        {
+            name: 'uses one unit for an explicitly zero group size',
+            params: {groupSizeInUnits: 0, expectedSlotSize: '100', userChunkPoolSize: '300'},
+            expected: 100,
+        },
+        {
+            name: 'returns zero quota for an empty UserChunkPoolSize',
+            params: {slotSize: '96', expectedSlotSize: '100', userChunkPoolSize: '0'},
+            expected: 0,
+        },
+        {
+            name: 'ignores UserChunkPoolSize without ExpectedSlotSize',
+            params: {
+                slotSize: '15',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 1,
+                userChunkPoolSize: '20',
+            },
+            expected: 30,
+        },
+    ])('$name', ({params, expected}) => {
+        expect(getVDiskSlotQuota(params)).toBe(expected);
+    });
+});
+
+describe('prepareWhiteboardVDiskData with VDisk weight', () => {
+    test('scales nested PDisk slot size by VDisk weight', () => {
+        const data = prepareWhiteboardVDiskData({
+            VDiskId: {},
+            AllocatedSize: '30',
+            AvailableSize: '0',
+            GroupSizeInUnits: 2,
+            PDisk: {EnforcedDynamicSlotSize: '15', SlotSizeInUnits: 1},
+        });
+        expect(data).toMatchObject({SizeLimit: 30, AllocatedPercent: 100});
+    });
+});
+
 describe('prepareVDiskSizeFields', () => {
     test('Should prepare VDisk size fields with allocated + available as size limit', () => {
         expect(
@@ -421,6 +522,92 @@ describe('prepareVDiskSizeFields', () => {
             expect(data.DisplaySize).toEqual({AllocatedSize: undefined, SizeLimit: 500});
         },
     );
+
+    test('keeps zero quota as a limit and leaves usage percent unknown', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '150',
+            AvailableSize: '0',
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                expectedSlotSize: '100',
+                userChunkPoolSize: '0',
+            }),
+        });
+
+        expect(data).toMatchObject({
+            SizeLimit: 0,
+            FreeSize: 0,
+            AllocatedPercent: NaN,
+            DisplaySize: {AllocatedSize: 150, SizeLimit: 0},
+        });
+    });
+
+    test('uses hard quota as a limit and clamps available size by its remainder', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '25',
+            AvailableSize: '900',
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                slotSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '300',
+            }),
+        });
+
+        expect(data).toMatchObject({
+            SizeLimit: 192,
+            AvailableSize: 167,
+            FreeSize: 167,
+            AllocatedPercent: 13,
+            DisplaySize: {AllocatedSize: 25, SizeLimit: 192},
+        });
+    });
+
+    test('preserves available size smaller than hard quota remainder', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '25',
+            AvailableSize: '50',
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '300',
+            }),
+        });
+
+        expect(data).toMatchObject({SizeLimit: 192, AvailableSize: 50, FreeSize: 50});
+    });
+
+    test('keeps zero hard quota with positive available size', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '150',
+            AvailableSize: '900',
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                expectedSlotSize: '100',
+                userChunkPoolSize: '0',
+            }),
+        });
+
+        expect(data).toMatchObject({
+            SizeLimit: 0,
+            AvailableSize: 0,
+            FreeSize: 0,
+            AllocatedPercent: NaN,
+            DisplaySize: {AllocatedSize: 150, SizeLimit: 0},
+        });
+    });
+
+    test('does not treat nominal weight-based quota as a hard limit', () => {
+        const data = prepareVDiskSizeFields({
+            AllocatedSize: '25',
+            AvailableSize: '900',
+            ...getVDiskQuotaFields({slotSize: '96', groupSizeInUnits: 2, slotSizeInUnits: 1}),
+        });
+
+        expect(data).toMatchObject({SizeLimit: 925, AvailableSize: 900});
+    });
 
     test('does not infer a display limit from missing available size and a zero slot size', () => {
         const data = prepareVDiskSizeFields({

@@ -10,6 +10,7 @@ import {
     setDonorRecipientReferences,
 } from '../../../utils/disks/helpers';
 import {
+    getPDiskSlotQuotaSource,
     prepareWhiteboardPDiskData,
     prepareWhiteboardVDiskData,
 } from '../../../utils/disks/prepareDisks';
@@ -103,8 +104,15 @@ const prepareStorageNodeData = (
     const pDisksById = new Map(pDisks?.map((pDisk) => [pDisk.PDiskId, pDisk]));
     const vDisks = VDisks?.map((vDisk) => {
         const pDisk = vDisk.PDiskId === undefined ? undefined : pDisksById.get(vDisk.PDiskId);
+        const pDiskSlot = getPDiskSlotQuotaSource({
+            ...pDisk,
+            EnforcedDynamicSlotSize: pDisk?.SlotSize,
+        });
         return {
-            ...prepareWhiteboardVDiskData({...vDisk, VDiskId: vDisk.VDiskId}),
+            ...prepareWhiteboardVDiskData(
+                {...vDisk, VDiskId: vDisk.VDiskId},
+                {...pDiskSlot, whiteboard: pDisk?.HasWhiteboardData ? pDiskSlot : undefined},
+            ),
             NodeId,
             PDiskType: pDisk?.Type,
             PDiskPath: pDisk?.Path,
@@ -249,7 +257,7 @@ export function prepareGroupsResponse(data: StorageGroupsResponse): PreparedStor
             CapacityAlert,
         } = group;
 
-        const vDisks = VDisks.map(prepareGroupsVDisk);
+        const vDisks = VDisks.map((vDisk) => prepareGroupsVDisk(vDisk, group.GroupSizeInUnits));
 
         const diskSpaceStatus = getGroupDiskSpaceStatus(group);
 

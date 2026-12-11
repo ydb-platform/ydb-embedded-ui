@@ -35,6 +35,44 @@ describe('prepareStorageNodesResponse', () => {
         );
     });
 
+    test.each([
+        {available: '125', limit: 150},
+        {available: '0', limit: undefined},
+        {available: undefined, limit: undefined},
+    ])(
+        'uses the reported VDisk capacity when the pool is missing and free space is $available',
+        ({available, limit}) => {
+            const response: TNodesInfo = {
+                TotalNodes: '1',
+                FoundNodes: '1',
+                Nodes: [
+                    {
+                        NodeId: 1,
+                        SystemState: {},
+                        PDisks: [{PDiskId: 1, HasWhiteboardData: true, ExpectedSlotSize: '96'}],
+                        VDisks: [
+                            {
+                                VDiskId: {},
+                                PDiskId: 1,
+                                GroupSizeInUnits: 2,
+                                AllocatedSize: '25',
+                                AvailableSize: available,
+                            },
+                        ],
+                    },
+                ],
+            };
+
+            const disk = prepareStorageNodesResponse(response).nodes?.[0].VDisks?.[0];
+            expect(disk).toMatchObject({
+                SizeLimit: limit ?? NaN,
+                DisplaySize: {AllocatedSize: 25, SizeLimit: limit},
+                WhiteboardSize: {AllocatedSize: 25, SizeLimit: limit},
+                AllocatedPercent: limit === undefined ? NaN : 16,
+            });
+        },
+    );
+
     test('Should preserve zero and keep invalid aggregate capacity metrics absent', () => {
         const response = {
             TotalNodes: '3',

@@ -12,12 +12,13 @@ export function prepareVDiskDataResponse(
     ],
     vDiskId: string,
 ): VDiskData {
-    const rawVDisk = storageGroupResponse?.StorageGroups?.[0].VDisks?.find(
+    const group = storageGroupResponse?.StorageGroups?.[0];
+    const rawVDisk = group?.VDisks?.find(
         ({VDiskId, Donors}) =>
             VDiskId === vDiskId || Donors?.some(({VDiskId: donorId}) => donorId === vDiskId),
     );
 
-    const preparedVDisk = prepareGroupsVDisk(rawVDisk);
+    const preparedVDisk = prepareGroupsVDisk(rawVDisk, group?.GroupSizeInUnits);
 
     let currentVDisk: VDiskData = {};
 
