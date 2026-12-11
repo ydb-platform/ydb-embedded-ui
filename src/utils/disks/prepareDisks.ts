@@ -198,6 +198,10 @@ function getPositiveUnits(units: number | undefined) {
  * https://github.com/ydb-platform/ydb/blob/main/ydb/core/blobstorage/pdisk/blobstorage_pdisk_config.h
  */
 export function getVDiskOwnerWeight(groupSizeInUnits?: number, slotSizeInUnits?: number) {
+    // A missing divisor in a partial Viewer response does not imply a one-unit slot.
+    if (parseOptionalNonNegativeNumber(slotSizeInUnits) === undefined) {
+        return 1;
+    }
     return Math.ceil(getPositiveUnits(groupSizeInUnits) / getPositiveUnits(slotSizeInUnits));
 }
 
@@ -211,7 +215,7 @@ export interface VDiskSlotQuotaParams extends PDiskSlotQuotaSource {
  * Mirrors TPDiskConfig::GetOwnerQuota:
  * - ExpectedSlotSize is the slot size when EnforcedDynamicSlotSize is missing or zero;
  * - with ExpectedSlotSize set, slot size is multiplied by group size
- *   and the result is limited by UserChunkPoolSize when it is known
+ *   and capped by UserChunkPoolSize. Missing inputs leave the fixed quota unknown.
  */
 export function getVDiskSlotQuota({
     slotSize,
@@ -228,29 +232,29 @@ export function getVDiskSlotQuota({
         return baseSlotSize;
     }
 
-    const multiplier = hasExpectedSlotSize
-        ? getPositiveUnits(groupSizeInUnits)
-        : getVDiskOwnerWeight(groupSizeInUnits, slotSizeInUnits);
-    const quota = Number(baseSlotSize) * multiplier;
-
-    const poolSize = parseOptionalNonNegativeNumber(userChunkPoolSize);
-    if (hasExpectedSlotSize && poolSize !== undefined) {
-        return Math.min(quota, poolSize);
+    if (hasExpectedSlotSize) {
+        const poolSize = parseOptionalNonNegativeNumber(userChunkPoolSize);
+        if (poolSize === 0) {
+            return 0;
+        }
+        const groupUnits = parseOptionalNonNegativeNumber(groupSizeInUnits);
+        if (poolSize === undefined || groupUnits === undefined) {
+            return undefined;
+        }
+        return Math.min(Number(baseSlotSize) * Math.max(1, groupUnits), poolSize);
     }
 
+    const multiplier = getVDiskOwnerWeight(groupSizeInUnits, slotSizeInUnits);
+
     // Keep the source value as is when there is nothing to scale
-    return multiplier === 1 ? baseSlotSize : quota;
+    return multiplier === 1 ? baseSlotSize : Number(baseSlotSize) * multiplier;
 }
 
 /** Quota fields for prepareVDiskSizeFields */
 export function getVDiskQuotaFields(params: VDiskSlotQuotaParams) {
-    const SlotSize = getVDiskSlotQuota(params);
-
     return {
-        SlotSize,
-        // Quota based on ExpectedSlotSize is a hard limit, even when it is zero
-        // (physical pool for the slot is empty). Nominal weight-based quota may be exceeded
-        IsHardQuota: Number(params.expectedSlotSize) > 0 && isNumeric(SlotSize),
+        SlotSize: getVDiskSlotQuota(params),
+        IsHardQuota: Number(params.expectedSlotSize) > 0,
     };
 }
 
@@ -346,8 +350,7 @@ export function prepareVDiskSizeFields({
     AllocatedSize: string | number | undefined;
     SlotSize: string | number | undefined;
     /**
-     * SlotSize is a hard limit: it defines size limit regardless of available size,
-     * and available size could not exceed the rest of it
+     * The PDisk uses a fixed quota. SlotSize is absent when Viewer omits its inputs.
      */
     IsHardQuota?: boolean;
 }) {
@@ -368,7 +371,9 @@ export function prepareVDiskSizeFields({
     // Zero slot size means unknown, unless it is a hard quota
     const hasSizeLimitFallback = !available && (Boolean(slotSize) || hasHardQuota);
 
-    let sizeLimit = allocated + available;
+    // With a fixed quota, zero reported free space can also mean the VDisk is over quota.
+    const canUseReportedTotal = !IsHardQuota || available > 0;
+    let sizeLimit = canUseReportedTotal ? allocated + available : NaN;
 
     if (hasSizeLimitFallback || hasHardQuota) {
         sizeLimit = slotSize;
@@ -390,7 +395,11 @@ export function prepareVDiskSizeFields({
     let displaySizeLimit: number | undefined;
     if (hasHardQuota || (!displayAvailableSize && displaySlotSize)) {
         displaySizeLimit = displaySlotSize;
-    } else if (displayAllocatedSize !== undefined && displayAvailableSize !== undefined) {
+    } else if (
+        canUseReportedTotal &&
+        displayAllocatedSize !== undefined &&
+        displayAvailableSize !== undefined
+    ) {
         displaySizeLimit = displayAllocatedSize + displayAvailableSize;
     }
 

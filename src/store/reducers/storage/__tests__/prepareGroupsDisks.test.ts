@@ -417,6 +417,14 @@ describe('prepareGroupsVDisk', () => {
         });
     });
 
+    test('keeps the base slot size when BSC reports group units without PDisk slot units', () => {
+        const disk = prepareGroupsVDisk(
+            {AllocatedSize: '100', AvailableSize: '0', PDisk: {SlotSize: '100'}},
+            2,
+        );
+        expect(disk).toMatchObject({SizeLimit: 100, AllocatedPercent: 100, FreeSize: 0});
+    });
+
     test('Should use group size in units when VDisk has no Whiteboard data', () => {
         const preparedData = prepareGroupsVDisk(
             {

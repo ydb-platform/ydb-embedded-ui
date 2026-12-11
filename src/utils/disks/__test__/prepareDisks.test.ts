@@ -262,6 +262,7 @@ describe('getVDiskOwnerWeight', () => {
     test.each([
         {group: undefined, slot: undefined, expected: 1},
         {group: 0, slot: 0, expected: 1},
+        {group: 2, slot: 0, expected: 2},
         {group: 2, slot: 1, expected: 2},
         {group: 2, slot: 2, expected: 1},
         {group: 3, slot: 2, expected: 2},
@@ -287,6 +288,7 @@ describe('getVDiskSlotQuota', () => {
                 groupSizeInUnits: 2,
                 slotSizeInUnits: 2,
                 expectedSlotSize: '100',
+                userChunkPoolSize: '300',
             },
             expected: 192,
         },
@@ -303,13 +305,23 @@ describe('getVDiskSlotQuota', () => {
         },
         {
             name: 'uses ExpectedSlotSize as slot size when EnforcedDynamicSlotSize is missing',
-            params: {groupSizeInUnits: 2, expectedSlotSize: '100'},
+            params: {groupSizeInUnits: 2, expectedSlotSize: '100', userChunkPoolSize: '300'},
             expected: 200,
         },
         {
             name: 'uses ExpectedSlotSize as slot size when EnforcedDynamicSlotSize is zero',
-            params: {slotSize: '0', groupSizeInUnits: 2, expectedSlotSize: '100'},
+            params: {
+                slotSize: '0',
+                groupSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '300',
+            },
             expected: 200,
+        },
+        {
+            name: 'uses one unit for an explicitly zero group size',
+            params: {groupSizeInUnits: 0, expectedSlotSize: '100', userChunkPoolSize: '300'},
+            expected: 100,
         },
         {
             name: 'returns zero quota for an empty UserChunkPoolSize',
@@ -539,6 +551,7 @@ describe('prepareVDiskSizeFields', () => {
                 groupSizeInUnits: 2,
                 slotSizeInUnits: 2,
                 expectedSlotSize: '100',
+                userChunkPoolSize: '300',
             }),
         });
 
@@ -555,7 +568,12 @@ describe('prepareVDiskSizeFields', () => {
         const data = prepareVDiskSizeFields({
             AllocatedSize: '25',
             AvailableSize: '50',
-            ...getVDiskQuotaFields({slotSize: '96', groupSizeInUnits: 2, expectedSlotSize: '100'}),
+            ...getVDiskQuotaFields({
+                slotSize: '96',
+                groupSizeInUnits: 2,
+                expectedSlotSize: '100',
+                userChunkPoolSize: '300',
+            }),
         });
 
         expect(data).toMatchObject({SizeLimit: 192, AvailableSize: 50, FreeSize: 50});
