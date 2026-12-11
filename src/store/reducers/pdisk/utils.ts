@@ -62,8 +62,9 @@ export function preparePDiskDataResponse([pdiskResponse = {}, nodeResponse]: [
         };
     }
 
+    // /pdisk/info returns the slot size on the parent PDisk.
     const preparedVDisks = WhiteboardVDisksData.map((disk) => ({
-        ...prepareWhiteboardVDiskData({...disk, NodeId}),
+        ...prepareWhiteboardVDiskData({...disk, NodeId}, SlotSize),
         PDiskType: preparedPDisk.Type,
         PDiskPath: preparedPDisk.Path,
     }));

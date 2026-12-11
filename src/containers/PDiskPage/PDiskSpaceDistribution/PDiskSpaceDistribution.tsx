@@ -186,7 +186,7 @@ function Slot<T extends SlotItemType>({
                                     id={item.Id}
                                     title={item.Title}
                                     used={item.Used}
-                                    total={item.Total}
+                                    total={item.SlotData.DisplaySize?.SizeLimit}
                                 />
                             }
                         />

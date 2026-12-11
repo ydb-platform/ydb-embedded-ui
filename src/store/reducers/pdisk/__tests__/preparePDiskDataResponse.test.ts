@@ -307,39 +307,40 @@ describe('preparePDiskDataResponse', () => {
         );
     });
 
-    test('Should use used size as total for VDisk slot when used size exceeds size limit', () => {
-        const dataWithExceededVDiskUsage: TPDiskInfoResponse = {
-            ...rawData,
-            Whiteboard: {
-                ...rawData.Whiteboard,
-                PDisk: {
-                    ...rawData.Whiteboard?.PDisk,
-                    EnforcedDynamicSlotSize: '15000000000', // 15GB slot size
-                },
-                VDisks: [
-                    {
-                        ...rawData.Whiteboard?.VDisks?.[0],
-                        AllocatedSize: '20000000000', // 20GB used (exceeds 15GB slot size)
-                        AvailableSize: '0', // 0 available, so slot size should be used as limit
+    test.each(['20000000000', '10000000000'])(
+        'Should display the parent slot limit without changing the layout total for %s bytes used',
+        (allocatedSize) => {
+            const data: TPDiskInfoResponse = {
+                ...rawData,
+                Whiteboard: {
+                    ...rawData.Whiteboard,
+                    PDisk: {
+                        ...rawData.Whiteboard?.PDisk,
+                        EnforcedDynamicSlotSize: '15000000000',
                     },
-                ],
-            },
-            BSC: {
-                ...rawData.BSC,
-                PDisk: {
-                    ...rawData.BSC?.PDisk,
-                    EnforcedDynamicSlotSize: '15000000000', // 15GB slot size
+                    VDisks: [
+                        {
+                            ...rawData.Whiteboard?.VDisks?.[0],
+                            AllocatedSize: allocatedSize,
+                            AvailableSize: '0',
+                        },
+                    ],
                 },
-            },
-        };
-        const preparedData = preparePDiskDataResponse([dataWithExceededVDiskUsage, {}]);
+            };
+            const preparedData = preparePDiskDataResponse([data, {}]);
 
-        const vDiskSlot = preparedData.SlotItems?.find((slot) => slot.SlotType === 'vDisk');
+            const vDiskSlot = preparedData.SlotItems?.find((slot) => slot.SlotType === 'vDisk');
 
-        expect(vDiskSlot?.Used).toEqual(20_000_000_000); // 20GB used
-        // Since used (20GB) > sizeLimit (15GB), total should be set to used size
-        expect(vDiskSlot?.Total).toEqual(20_000_000_000); // Total equals used when used exceeds limit
-    });
+            expect(vDiskSlot).toMatchObject({
+                Used: Number(allocatedSize),
+                Total: Number(allocatedSize),
+                SlotData: {
+                    DisplaySize: {SizeLimit: 15_000_000_000},
+                    WhiteboardSize: {SizeLimit: 15_000_000_000},
+                },
+            });
+        },
+    );
 
     test('Should use NumActiveSlots when calculating empty slots', () => {
         // Scenario: 1 VDisk that occupies 2 physical slots (GroupSizeInUnits: 2)
