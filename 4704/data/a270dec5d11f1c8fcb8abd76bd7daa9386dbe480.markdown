@@ -1,0 +1,212 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e5]:
+  - generic [ref=e8]:
+    - img [ref=e13] [cursor=pointer]:
+      - img [ref=e14]
+    - list [ref=e21]:
+      - generic [ref=e22]:
+        - listitem [ref=e23]:
+          - link "Database" [ref=e28] [cursor=pointer]:
+            - /url: /database?diagnosticsTab=nodes&database=%2Flocal&schema=%2Flocal&databasePage=database&search=connected
+            - img [ref=e31]:
+              - img [ref=e32]
+            - generic "Database":
+              - generic: Database
+        - listitem [ref=e34]:
+          - link "Diagnostics" [ref=e39] [cursor=pointer]:
+            - /url: /database?diagnosticsTab=nodes&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&search=connected
+            - img [ref=e42]:
+              - img [ref=e43]
+            - generic "Diagnostics":
+              - generic: Diagnostics
+        - listitem [ref=e45]:
+          - link "SQL Editor" [ref=e50] [cursor=pointer]:
+            - /url: /database?diagnosticsTab=nodes&database=%2Flocal&schema=%2Flocal&databasePage=query&search=connected
+            - img [ref=e53]:
+              - img [ref=e54]
+            - generic "SQL Editor":
+              - generic: SQL Editor
+    - generic [ref=e56]:
+      - button "Information" [ref=e57] [cursor=pointer]:
+        - img [ref=e60]:
+          - img [ref=e61]
+        - generic "Information":
+          - generic: Information
+      - button "Settings" [ref=e63] [cursor=pointer]:
+        - img [ref=e66]:
+          - img [ref=e67]
+        - generic "Settings":
+          - generic: Settings
+      - button "Account" [ref=e69] [cursor=pointer]:
+        - img [ref=e72]:
+          - img [ref=e73]
+        - generic "Account":
+          - generic: Account
+    - button "Expand" [ref=e75] [cursor=pointer]:
+      - img [ref=e76]:
+        - img [ref=e77]
+  - generic [ref=e80]:
+    - banner [ref=e81]:
+      - list [ref=e82]:
+        - listitem [ref=e83]:
+          - link "Cluster" [ref=e84] [cursor=pointer]:
+            - link "Cluster" [ref=e85]:
+              - /url: /cluster
+              - generic [ref=e86]: Cluster
+          - generic [ref=e87]: /
+        - listitem [ref=e88]:
+          - link "local" [disabled] [ref=e89]:
+            - generic [ref=e91]: local
+        - listitem [ref=e92]:
+          - generic [ref=e93]:
+            - generic [ref=e94]:
+              - button "Copy path" [ref=e95] [cursor=pointer]:
+                - generic:
+                  - generic:
+                    - img:
+                      - img
+              - button [ref=e96] [cursor=pointer]:
+                - img [ref=e99]:
+                  - img [ref=e100]
+            - generic [ref=e103] [cursor=pointer]:
+              - img [ref=e105]:
+                - img [ref=e106]
+              - 'button "Unspecified: 0 issues" [ref=e108]':
+                - generic [ref=e111]:
+                  - text: "Unspecified: 0 issues"
+                  - img [ref=e112]:
+                    - img [ref=e113]
+      - generic [ref=e115]:
+        - link "Developer UI" [ref=e116] [cursor=pointer]:
+          - /url: http://localhost:8765/internal
+          - img [ref=e119]:
+            - img [ref=e120]
+          - generic [ref=e122]: Developer UI
+        - button [ref=e125] [cursor=pointer]:
+          - img [ref=e128]:
+            - img [ref=e129]
+    - main [ref=e131]:
+      - generic [ref=e134]:
+        - generic [ref=e135]:
+          - generic [ref=e138]:
+            - generic [ref=e139]: Navigation
+            - generic [ref=e148] [cursor=pointer]:
+              - img [ref=e150]
+              - generic [ref=e152]: /local
+          - generic [ref=e153]:
+            - button [ref=e154] [cursor=pointer]:
+              - img [ref=e157]:
+                - img [ref=e158]
+            - button "Collapse navigation panel" [ref=e160] [cursor=pointer]:
+              - img [ref=e163]:
+                - img [ref=e164]
+        - generic [ref=e169]:
+          - generic [ref=e171]:
+            - tablist [ref=e172]:
+              - tab "Info" [ref=e173] [cursor=pointer]:
+                - link "Info" [ref=e176]:
+                  - /url: /database?diagnosticsTab=overview&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&search=connected
+              - tab "Top shards" [ref=e177] [cursor=pointer]:
+                - link "Top shards" [ref=e180]:
+                  - /url: /database?diagnosticsTab=topShards&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&search=connected
+              - tab "Nodes" [selected] [ref=e181] [cursor=pointer]:
+                - link "Nodes" [ref=e184]:
+                  - /url: /database?diagnosticsTab=nodes&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&search=connected
+              - tab "Tablets" [ref=e185] [cursor=pointer]:
+                - link "Tablets" [ref=e188]:
+                  - /url: /database?diagnosticsTab=tablets&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&search=connected
+              - tab "Describe" [ref=e189] [cursor=pointer]:
+                - link "Describe" [ref=e192]:
+                  - /url: /database?diagnosticsTab=describe&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&search=connected
+              - tab "Access" [ref=e193] [cursor=pointer]:
+                - link "Access" [ref=e196]:
+                  - /url: /database?diagnosticsTab=access&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&search=connected
+            - generic [ref=e197]:
+              - button "Refresh" [ref=e198] [cursor=pointer]:
+                - img [ref=e201]
+              - group [ref=e204] [cursor=pointer]:
+                - combobox [ref=e205]:
+                  - generic [ref=e206]: None
+                - img [ref=e207]:
+                  - img [ref=e208]
+          - generic [ref=e211]:
+            - generic [ref=e212]:
+              - generic [ref=e213]:
+                - generic [ref=e214]:
+                  - generic [ref=e216]:
+                    - textbox "Host name" [active] [ref=e217]: connected
+                    - button "Clear" [ref=e218] [cursor=pointer]:
+                      - img [ref=e221]:
+                        - img [ref=e222]
+                  - generic [ref=e224]: "Group by:"
+                  - group [ref=e226] [cursor=pointer]:
+                    - combobox [ref=e227]:
+                      - generic [ref=e228]: "-"
+                    - img [ref=e229]:
+                      - img [ref=e230]
+                  - generic [ref=e232] [cursor=pointer]:
+                    - switch "Hide unavailable" [ref=e234]
+                    - generic [ref=e236]: Hide unavailable
+                  - generic [ref=e239]: "Nodes: 3"
+                - button "2/15" [ref=e242] [cursor=pointer]:
+                  - img [ref=e245]:
+                    - img [ref=e246]
+                  - generic [ref=e249]: 2/15
+              - table [ref=e252]:
+                - rowgroup [ref=e253]:
+                  - row "# Host" [ref=e254]:
+                    - columnheader "#" [ref=e255]:
+                      - generic [ref=e256] [cursor=pointer]:
+                        - generic [ref=e258]: "#"
+                        - img [ref=e260]
+                    - columnheader "Host" [ref=e262]:
+                      - generic [ref=e263] [cursor=pointer]:
+                        - generic [ref=e265]: Host
+                        - img [ref=e267]
+                - rowgroup [ref=e269]:
+                  - row "1 connected-yellow Copy" [ref=e270]:
+                    - cell "1" [ref=e271]
+                    - cell "connected-yellow Copy" [ref=e272]:
+                      - generic [ref=e276]:
+                        - generic "connected-yellow" [ref=e277]:
+                          - link "connected-yellow" [ref=e278] [cursor=pointer]:
+                            - /url: /node/1/storage?database=%2Flocal
+                        - generic:
+                          - button [ref=e279] [cursor=pointer]:
+                            - img [ref=e282]:
+                              - img [ref=e283]
+                          - button "Copy" [ref=e285] [cursor=pointer]:
+                            - generic:
+                              - generic:
+                                - img:
+                                  - img
+                  - row "2 connected-red Copy" [ref=e286]:
+                    - cell "2" [ref=e287]
+                    - cell "connected-red Copy" [ref=e288]:
+                      - generic [ref=e292]:
+                        - generic "connected-red" [ref=e293]:
+                          - link "connected-red" [ref=e294] [cursor=pointer]:
+                            - /url: /node/2/storage?database=%2Flocal
+                        - generic:
+                          - button [ref=e295] [cursor=pointer]:
+                            - img [ref=e298]:
+                              - img [ref=e299]
+                          - button "Copy" [ref=e301] [cursor=pointer]:
+                            - generic:
+                              - generic:
+                                - img:
+                                  - img
+                  - row "3 disconnected Copy" [ref=e302]:
+                    - cell "3" [ref=e303]
+                    - cell "disconnected Copy" [ref=e304]:
+                      - generic [ref=e308]:
+                        - generic "disconnected" [ref=e309]
+                        - button "Copy" [ref=e310] [cursor=pointer]:
+                          - generic:
+                            - generic:
+                              - img:
+                                - img
+            - status [ref=e311]
+```

@@ -1,0 +1,1852 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e5]:
+  - generic [ref=e8]:
+    - img [ref=e13] [cursor=pointer]:
+      - img [ref=e14]
+    - generic [ref=e18]:
+      - button "Information" [ref=e19] [cursor=pointer]:
+        - img [ref=e22]:
+          - img [ref=e23]
+        - generic "Information":
+          - generic: Information
+      - button "Settings" [ref=e25] [cursor=pointer]:
+        - img [ref=e28]:
+          - img [ref=e29]
+        - generic "Settings":
+          - generic: Settings
+      - button "Account" [ref=e31] [cursor=pointer]:
+        - img [ref=e34]:
+          - img [ref=e35]
+        - generic "Account":
+          - generic: Account
+    - button "Expand" [ref=e37] [cursor=pointer]:
+      - img [ref=e38]:
+        - img [ref=e39]
+  - generic [ref=e42]:
+    - banner [ref=e43]:
+      - list [ref=e44]:
+        - listitem [ref=e45]:
+          - link "Cluster" [disabled] [ref=e46]:
+            - generic [ref=e48]: Cluster
+      - link "Developer UI" [ref=e50] [cursor=pointer]:
+        - /url: http://localhost:8765/internal
+        - img [ref=e53]:
+          - img [ref=e54]
+        - generic [ref=e56]: Developer UI
+    - main [ref=e57]:
+      - generic [ref=e59]:
+        - generic [ref=e61]:
+          - text: LOCAL
+          - generic [ref=e62] [cursor=pointer]:
+            - img [ref=e64]:
+              - img [ref=e65]
+            - button "Good" [ref=e67]:
+              - generic [ref=e70]: Good
+        - generic [ref=e71]:
+          - button "Refresh" [ref=e72] [cursor=pointer]:
+            - img [ref=e75]
+          - group [ref=e78] [cursor=pointer]:
+            - combobox [ref=e79]:
+              - generic [ref=e80]: None
+            - img [ref=e81]:
+              - img [ref=e82]
+        - tablist [ref=e85]:
+          - tab "Databases" [ref=e86] [cursor=pointer]:
+            - link "Databases" [ref=e89]:
+              - /url: /cluster/databases
+          - tab "Nodes" [ref=e90] [cursor=pointer]:
+            - link "Nodes" [ref=e93]:
+              - /url: /cluster/nodes
+          - tab "Storage" [selected] [ref=e94] [cursor=pointer]:
+            - link "Storage" [ref=e97]:
+              - /url: /cluster/storage
+          - tab "Network" [ref=e98] [cursor=pointer]:
+            - link "Network" [ref=e101]:
+              - /url: /cluster/network
+          - tab "Tablets" [ref=e102] [cursor=pointer]:
+            - link "Tablets" [ref=e105]:
+              - /url: /cluster/tablets
+          - tab "Versions" [ref=e106] [cursor=pointer]:
+            - link "Versions" [ref=e109]:
+              - /url: /cluster/versions
+        - generic [ref=e110]:
+          - generic [ref=e111]:
+            - generic [ref=e112]:
+              - generic [ref=e116]:
+                - textbox "Group ID, Pool name" [active] [ref=e119]
+                - radiogroup [ref=e120]:
+                  - generic [ref=e121]:
+                    - radio "Groups" [checked] [ref=e122]
+                    - generic [ref=e123]: Groups
+                  - generic [ref=e124] [cursor=pointer]:
+                    - radio "Nodes" [ref=e125]
+                    - generic [ref=e126]: Nodes
+                - generic [ref=e127]: "Group by:"
+                - group [ref=e129] [cursor=pointer]:
+                  - combobox [ref=e130]:
+                    - generic [ref=e131]: "-"
+                  - img [ref=e132]:
+                    - img [ref=e133]
+                - generic [ref=e137]: "Groups: 40"
+                - button "Expert mode" [ref=e138] [cursor=pointer]:
+                  - img [ref=e141]:
+                    - img [ref=e142]
+                  - generic [ref=e144]: Expert mode
+              - button "6/19" [ref=e147] [cursor=pointer]:
+                - img [ref=e150]:
+                  - img [ref=e151]
+                - generic [ref=e154]: 6/19
+            - table [ref=e157]:
+              - rowgroup [ref=e165]:
+                - row "Group ID Pool Name Erasure Used VDisks VDisks PDisks" [ref=e166]:
+                  - columnheader "Group ID" [ref=e167]:
+                    - generic [ref=e168] [cursor=pointer]:
+                      - generic [ref=e170]: Group ID
+                      - img [ref=e172]
+                  - columnheader "Pool Name" [ref=e174]:
+                    - generic [ref=e175] [cursor=pointer]:
+                      - generic [ref=e177]: Pool Name
+                      - img [ref=e179]
+                  - columnheader "Erasure" [ref=e181]:
+                    - generic [ref=e182] [cursor=pointer]:
+                      - generic [ref=e184]: Erasure
+                      - img [ref=e186]
+                  - columnheader "Used" [ref=e188]:
+                    - generic [ref=e189] [cursor=pointer]:
+                      - generic [ref=e191]: Used
+                      - img [ref=e193]
+                  - columnheader "VDisks" [ref=e195]:
+                    - generic [ref=e198]: VDisks
+                  - columnheader "VDisks PDisks" [ref=e199]:
+                    - generic [ref=e203]:
+                      - generic [ref=e204]: VDisks
+                      - generic [ref=e205]: PDisks
+              - rowgroup [ref=e206]:
+                - row "9000000000 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e207]:
+                  - cell "9000000000 Copy" [ref=e208]:
+                    - generic [ref=e210]:
+                      - generic "9000000000" [ref=e211]:
+                        - link "9000000000" [ref=e212] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000000&database=%2FRoot
+                      - button "Copy" [ref=e213] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e214]:
+                    - generic [ref=e216] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e217]
+                  - cell "34 GB" [ref=e218]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e219]:
+                    - generic [ref=e220]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e224] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e225]:
+                          - generic [ref=e227]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e231] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e232]:
+                          - generic [ref=e234]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e238] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e239]:
+                          - generic [ref=e241]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e245] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e246]:
+                          - img [ref=e247]:
+                            - img [ref=e248]
+                          - generic [ref=e251]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e255] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e256]:
+                          - img [ref=e257]:
+                            - img [ref=e258]
+                          - generic [ref=e261]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e265] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e266]:
+                          - generic [ref=e268]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e272] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e273]:
+                          - img [ref=e274]:
+                            - img [ref=e275]
+                          - generic [ref=e278]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e282] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e283]:
+                          - img [ref=e284]:
+                            - img [ref=e285]
+                          - generic [ref=e288]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e292] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e293]:
+                          - img [ref=e294]:
+                            - img [ref=e295]
+                          - generic [ref=e298]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e302] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e303]:
+                          - img [ref=e304]:
+                            - img [ref=e305]
+                          - generic [ref=e308]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e312] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e313]:
+                          - generic [ref=e315]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e316]:
+                    - generic [ref=e318]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e323] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e324]:
+                          - generic [ref=e325]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e330] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e331]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e336] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e337]:
+                          - generic [ref=e338]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e343] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e344]:
+                          - img [ref=e345]:
+                            - img [ref=e346]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e352] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e353]:
+                          - img [ref=e354]:
+                            - img [ref=e355]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e361] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e362]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e367] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e368]:
+                          - img [ref=e369]:
+                            - img [ref=e370]
+                - row "9000000001 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e388]:
+                  - cell "9000000001 Copy" [ref=e389]:
+                    - generic [ref=e391]:
+                      - generic "9000000001" [ref=e392]:
+                        - link "9000000001" [ref=e393] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000001&database=%2FRoot
+                      - button "Copy" [ref=e394] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e395]:
+                    - generic [ref=e397] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e398]
+                  - cell "34 GB" [ref=e399]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e400]:
+                    - generic [ref=e401]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e405] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e406]:
+                          - generic [ref=e408]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e412] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e413]:
+                          - generic [ref=e415]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e419] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e420]:
+                          - generic [ref=e422]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e426] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e427]:
+                          - img [ref=e428]:
+                            - img [ref=e429]
+                          - generic [ref=e432]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e436] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e437]:
+                          - img [ref=e438]:
+                            - img [ref=e439]
+                          - generic [ref=e442]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e446] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e447]:
+                          - generic [ref=e449]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e453] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e454]:
+                          - img [ref=e455]:
+                            - img [ref=e456]
+                          - generic [ref=e459]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e463] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e464]:
+                          - img [ref=e465]:
+                            - img [ref=e466]
+                          - generic [ref=e469]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e473] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e474]:
+                          - img [ref=e475]:
+                            - img [ref=e476]
+                          - generic [ref=e479]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e483] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e484]:
+                          - img [ref=e485]:
+                            - img [ref=e486]
+                          - generic [ref=e489]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e493] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e494]:
+                          - generic [ref=e496]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e497]:
+                    - generic [ref=e499]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e504] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e505]:
+                          - generic [ref=e506]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e511] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e512]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e517] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e518]:
+                          - generic [ref=e519]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e524] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e525]:
+                          - img [ref=e526]:
+                            - img [ref=e527]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e533] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e534]:
+                          - img [ref=e535]:
+                            - img [ref=e536]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e542] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e543]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e548] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e549]:
+                          - img [ref=e550]:
+                            - img [ref=e551]
+                - row "9000000002 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e569]:
+                  - cell "9000000002 Copy" [ref=e570]:
+                    - generic [ref=e572]:
+                      - generic "9000000002" [ref=e573]:
+                        - link "9000000002" [ref=e574] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000002&database=%2FRoot
+                      - button "Copy" [ref=e575] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e576]:
+                    - generic [ref=e578] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e579]
+                  - cell "34 GB" [ref=e580]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e581]:
+                    - generic [ref=e582]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e586] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e587]:
+                          - generic [ref=e589]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e593] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e594]:
+                          - generic [ref=e596]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e600] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e601]:
+                          - generic [ref=e603]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e607] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e608]:
+                          - img [ref=e609]:
+                            - img [ref=e610]
+                          - generic [ref=e613]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e617] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e618]:
+                          - img [ref=e619]:
+                            - img [ref=e620]
+                          - generic [ref=e623]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e627] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e628]:
+                          - generic [ref=e630]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e634] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e635]:
+                          - img [ref=e636]:
+                            - img [ref=e637]
+                          - generic [ref=e640]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e644] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e645]:
+                          - img [ref=e646]:
+                            - img [ref=e647]
+                          - generic [ref=e650]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e654] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e655]:
+                          - img [ref=e656]:
+                            - img [ref=e657]
+                          - generic [ref=e660]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e664] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e665]:
+                          - img [ref=e666]:
+                            - img [ref=e667]
+                          - generic [ref=e670]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e674] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e675]:
+                          - generic [ref=e677]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e678]:
+                    - generic [ref=e680]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e685] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e686]:
+                          - generic [ref=e687]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e692] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e693]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e698] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e699]:
+                          - generic [ref=e700]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e705] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e706]:
+                          - img [ref=e707]:
+                            - img [ref=e708]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e714] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e715]:
+                          - img [ref=e716]:
+                            - img [ref=e717]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e723] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e724]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e729] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e730]:
+                          - img [ref=e731]:
+                            - img [ref=e732]
+                - row "9000000003 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e750]:
+                  - cell "9000000003 Copy" [ref=e751]:
+                    - generic [ref=e753]:
+                      - generic "9000000003" [ref=e754]:
+                        - link "9000000003" [ref=e755] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000003&database=%2FRoot
+                      - button "Copy" [ref=e756] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e757]:
+                    - generic [ref=e759] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e760]
+                  - cell "34 GB" [ref=e761]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e762]:
+                    - generic [ref=e763]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e767] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e768]:
+                          - generic [ref=e770]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e774] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e775]:
+                          - generic [ref=e777]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e781] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e782]:
+                          - generic [ref=e784]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e788] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e789]:
+                          - img [ref=e790]:
+                            - img [ref=e791]
+                          - generic [ref=e794]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e798] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e799]:
+                          - img [ref=e800]:
+                            - img [ref=e801]
+                          - generic [ref=e804]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e808] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e809]:
+                          - generic [ref=e811]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e815] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e816]:
+                          - img [ref=e817]:
+                            - img [ref=e818]
+                          - generic [ref=e821]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e825] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e826]:
+                          - img [ref=e827]:
+                            - img [ref=e828]
+                          - generic [ref=e831]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e835] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e836]:
+                          - img [ref=e837]:
+                            - img [ref=e838]
+                          - generic [ref=e841]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e845] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e846]:
+                          - img [ref=e847]:
+                            - img [ref=e848]
+                          - generic [ref=e851]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e855] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e856]:
+                          - generic [ref=e858]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e859]:
+                    - generic [ref=e861]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e866] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e867]:
+                          - generic [ref=e868]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e873] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e874]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e879] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e880]:
+                          - generic [ref=e881]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e886] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e887]:
+                          - img [ref=e888]:
+                            - img [ref=e889]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e895] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e896]:
+                          - img [ref=e897]:
+                            - img [ref=e898]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e904] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e905]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e910] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e911]:
+                          - img [ref=e912]:
+                            - img [ref=e913]
+                - row "9000000004 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e931]:
+                  - cell "9000000004 Copy" [ref=e932]:
+                    - generic [ref=e934]:
+                      - generic "9000000004" [ref=e935]:
+                        - link "9000000004" [ref=e936] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000004&database=%2FRoot
+                      - button "Copy" [ref=e937] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e938]:
+                    - generic [ref=e940] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e941]
+                  - cell "34 GB" [ref=e942]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e943]:
+                    - generic [ref=e944]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e948] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e949]:
+                          - generic [ref=e951]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e955] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e956]:
+                          - generic [ref=e958]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e962] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e963]:
+                          - generic [ref=e965]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e969] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e970]:
+                          - img [ref=e971]:
+                            - img [ref=e972]
+                          - generic [ref=e975]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e979] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e980]:
+                          - img [ref=e981]:
+                            - img [ref=e982]
+                          - generic [ref=e985]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e989] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e990]:
+                          - generic [ref=e992]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e996] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e997]:
+                          - img [ref=e998]:
+                            - img [ref=e999]
+                          - generic [ref=e1002]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e1006] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1007]:
+                          - img [ref=e1008]:
+                            - img [ref=e1009]
+                          - generic [ref=e1012]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e1016] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1017]:
+                          - img [ref=e1018]:
+                            - img [ref=e1019]
+                          - generic [ref=e1022]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e1026] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1027]:
+                          - img [ref=e1028]:
+                            - img [ref=e1029]
+                          - generic [ref=e1032]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1036] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1037]:
+                          - generic [ref=e1039]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1040]:
+                    - generic [ref=e1042]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1047] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1048]:
+                          - generic [ref=e1049]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1054] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1055]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1060] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1061]:
+                          - generic [ref=e1062]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1067] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1068]:
+                          - img [ref=e1069]:
+                            - img [ref=e1070]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1076] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1077]:
+                          - img [ref=e1078]:
+                            - img [ref=e1079]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1085] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1086]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1091] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1092]:
+                          - img [ref=e1093]:
+                            - img [ref=e1094]
+                - row "9000000005 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1112]:
+                  - cell "9000000005 Copy" [ref=e1113]:
+                    - generic [ref=e1115]:
+                      - generic "9000000005" [ref=e1116]:
+                        - link "9000000005" [ref=e1117] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000005&database=%2FRoot
+                      - button "Copy" [ref=e1118] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e1119]:
+                    - generic [ref=e1121] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e1122]
+                  - cell "34 GB" [ref=e1123]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1124]:
+                    - generic [ref=e1125]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1129] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1130]:
+                          - generic [ref=e1132]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1136] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1137]:
+                          - generic [ref=e1139]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1143] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1144]:
+                          - generic [ref=e1146]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1150] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1151]:
+                          - img [ref=e1152]:
+                            - img [ref=e1153]
+                          - generic [ref=e1156]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1160] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1161]:
+                          - img [ref=e1162]:
+                            - img [ref=e1163]
+                          - generic [ref=e1166]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1170] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1171]:
+                          - generic [ref=e1173]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1177] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1178]:
+                          - img [ref=e1179]:
+                            - img [ref=e1180]
+                          - generic [ref=e1183]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e1187] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1188]:
+                          - img [ref=e1189]:
+                            - img [ref=e1190]
+                          - generic [ref=e1193]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e1197] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1198]:
+                          - img [ref=e1199]:
+                            - img [ref=e1200]
+                          - generic [ref=e1203]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e1207] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1208]:
+                          - img [ref=e1209]:
+                            - img [ref=e1210]
+                          - generic [ref=e1213]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1217] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1218]:
+                          - generic [ref=e1220]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1221]:
+                    - generic [ref=e1223]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1228] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1229]:
+                          - generic [ref=e1230]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1235] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1236]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1241] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1242]:
+                          - generic [ref=e1243]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1248] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1249]:
+                          - img [ref=e1250]:
+                            - img [ref=e1251]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1257] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1258]:
+                          - img [ref=e1259]:
+                            - img [ref=e1260]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1266] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1267]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1272] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1273]:
+                          - img [ref=e1274]:
+                            - img [ref=e1275]
+                - row "9000000006 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1293]:
+                  - cell "9000000006 Copy" [ref=e1294]:
+                    - generic [ref=e1296]:
+                      - generic "9000000006" [ref=e1297]:
+                        - link "9000000006" [ref=e1298] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000006&database=%2FRoot
+                      - button "Copy" [ref=e1299] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e1300]:
+                    - generic [ref=e1302] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e1303]
+                  - cell "34 GB" [ref=e1304]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1305]:
+                    - generic [ref=e1306]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1310] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1311]:
+                          - generic [ref=e1313]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1317] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1318]:
+                          - generic [ref=e1320]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1324] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1325]:
+                          - generic [ref=e1327]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1331] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1332]:
+                          - img [ref=e1333]:
+                            - img [ref=e1334]
+                          - generic [ref=e1337]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1341] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1342]:
+                          - img [ref=e1343]:
+                            - img [ref=e1344]
+                          - generic [ref=e1347]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1351] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1352]:
+                          - generic [ref=e1354]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1358] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1359]:
+                          - img [ref=e1360]:
+                            - img [ref=e1361]
+                          - generic [ref=e1364]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e1368] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1369]:
+                          - img [ref=e1370]:
+                            - img [ref=e1371]
+                          - generic [ref=e1374]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e1378] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1379]:
+                          - img [ref=e1380]:
+                            - img [ref=e1381]
+                          - generic [ref=e1384]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e1388] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1389]:
+                          - img [ref=e1390]:
+                            - img [ref=e1391]
+                          - generic [ref=e1394]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1398] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1399]:
+                          - generic [ref=e1401]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1402]:
+                    - generic [ref=e1404]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1409] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1410]:
+                          - generic [ref=e1411]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1416] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1417]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1422] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1423]:
+                          - generic [ref=e1424]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1429] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1430]:
+                          - img [ref=e1431]:
+                            - img [ref=e1432]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1438] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1439]:
+                          - img [ref=e1440]:
+                            - img [ref=e1441]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1447] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1448]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1453] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1454]:
+                          - img [ref=e1455]:
+                            - img [ref=e1456]
+                - row "9000000007 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1474]:
+                  - cell "9000000007 Copy" [ref=e1475]:
+                    - generic [ref=e1477]:
+                      - generic "9000000007" [ref=e1478]:
+                        - link "9000000007" [ref=e1479] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000007&database=%2FRoot
+                      - button "Copy" [ref=e1480] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e1481]:
+                    - generic [ref=e1483] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e1484]
+                  - cell "34 GB" [ref=e1485]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1486]:
+                    - generic [ref=e1487]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1491] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1492]:
+                          - generic [ref=e1494]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1498] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1499]:
+                          - generic [ref=e1501]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1505] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1506]:
+                          - generic [ref=e1508]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1512] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1513]:
+                          - img [ref=e1514]:
+                            - img [ref=e1515]
+                          - generic [ref=e1518]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1522] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1523]:
+                          - img [ref=e1524]:
+                            - img [ref=e1525]
+                          - generic [ref=e1528]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1532] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1533]:
+                          - generic [ref=e1535]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1539] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1540]:
+                          - img [ref=e1541]:
+                            - img [ref=e1542]
+                          - generic [ref=e1545]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e1549] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1550]:
+                          - img [ref=e1551]:
+                            - img [ref=e1552]
+                          - generic [ref=e1555]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e1559] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1560]:
+                          - img [ref=e1561]:
+                            - img [ref=e1562]
+                          - generic [ref=e1565]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e1569] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1570]:
+                          - img [ref=e1571]:
+                            - img [ref=e1572]
+                          - generic [ref=e1575]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1579] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1580]:
+                          - generic [ref=e1582]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1583]:
+                    - generic [ref=e1585]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1590] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1591]:
+                          - generic [ref=e1592]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1597] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1598]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1603] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1604]:
+                          - generic [ref=e1605]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1610] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1611]:
+                          - img [ref=e1612]:
+                            - img [ref=e1613]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1619] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1620]:
+                          - img [ref=e1621]:
+                            - img [ref=e1622]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1628] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1629]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1634] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1635]:
+                          - img [ref=e1636]:
+                            - img [ref=e1637]
+                - row "9000000008 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1655]:
+                  - cell "9000000008 Copy" [ref=e1656]:
+                    - generic [ref=e1658]:
+                      - generic "9000000008" [ref=e1659]:
+                        - link "9000000008" [ref=e1660] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000008&database=%2FRoot
+                      - button "Copy" [ref=e1661] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e1662]:
+                    - generic [ref=e1664] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e1665]
+                  - cell "34 GB" [ref=e1666]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1667]:
+                    - generic [ref=e1668]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1672] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1673]:
+                          - generic [ref=e1675]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1679] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1680]:
+                          - generic [ref=e1682]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1686] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1687]:
+                          - generic [ref=e1689]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1693] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1694]:
+                          - img [ref=e1695]:
+                            - img [ref=e1696]
+                          - generic [ref=e1699]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1703] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1704]:
+                          - img [ref=e1705]:
+                            - img [ref=e1706]
+                          - generic [ref=e1709]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1713] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1714]:
+                          - generic [ref=e1716]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1720] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1721]:
+                          - img [ref=e1722]:
+                            - img [ref=e1723]
+                          - generic [ref=e1726]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e1730] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1731]:
+                          - img [ref=e1732]:
+                            - img [ref=e1733]
+                          - generic [ref=e1736]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e1740] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1741]:
+                          - img [ref=e1742]:
+                            - img [ref=e1743]
+                          - generic [ref=e1746]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e1750] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1751]:
+                          - img [ref=e1752]:
+                            - img [ref=e1753]
+                          - generic [ref=e1756]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1760] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1761]:
+                          - generic [ref=e1763]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1764]:
+                    - generic [ref=e1766]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1771] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1772]:
+                          - generic [ref=e1773]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1778] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1779]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1784] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1785]:
+                          - generic [ref=e1786]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1791] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1792]:
+                          - img [ref=e1793]:
+                            - img [ref=e1794]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1800] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1801]:
+                          - img [ref=e1802]:
+                            - img [ref=e1803]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1809] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1810]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1815] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1816]:
+                          - img [ref=e1817]:
+                            - img [ref=e1818]
+                - row "9000000009 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1836]:
+                  - cell "9000000009 Copy" [ref=e1837]:
+                    - generic [ref=e1839]:
+                      - generic "9000000009" [ref=e1840]:
+                        - link "9000000009" [ref=e1841] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000009&database=%2FRoot
+                      - button "Copy" [ref=e1842] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e1843]:
+                    - generic [ref=e1845] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e1846]
+                  - cell "34 GB" [ref=e1847]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1848]:
+                    - generic [ref=e1849]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1853] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1854]:
+                          - generic [ref=e1856]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1860] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1861]:
+                          - generic [ref=e1863]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1867] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1868]:
+                          - generic [ref=e1870]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1874] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1875]:
+                          - img [ref=e1876]:
+                            - img [ref=e1877]
+                          - generic [ref=e1880]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1884] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1885]:
+                          - img [ref=e1886]:
+                            - img [ref=e1887]
+                          - generic [ref=e1890]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1894] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1895]:
+                          - generic [ref=e1897]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1901] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1902]:
+                          - img [ref=e1903]:
+                            - img [ref=e1904]
+                          - generic [ref=e1907]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e1911] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1912]:
+                          - img [ref=e1913]:
+                            - img [ref=e1914]
+                          - generic [ref=e1917]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e1921] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1922]:
+                          - img [ref=e1923]:
+                            - img [ref=e1924]
+                          - generic [ref=e1927]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e1931] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1932]:
+                          - img [ref=e1933]:
+                            - img [ref=e1934]
+                          - generic [ref=e1937]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e1941] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1942]:
+                          - generic [ref=e1944]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1945]:
+                    - generic [ref=e1947]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e1952] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1953]:
+                          - generic [ref=e1954]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e1959] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1960]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e1965] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1966]:
+                          - generic [ref=e1967]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e1972] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1973]:
+                          - img [ref=e1974]:
+                            - img [ref=e1975]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e1981] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1982]:
+                          - img [ref=e1983]:
+                            - img [ref=e1984]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e1990] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1991]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e1996] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e1997]:
+                          - img [ref=e1998]:
+                            - img [ref=e1999]
+                - row "9000000010 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2017]:
+                  - cell "9000000010 Copy" [ref=e2018]:
+                    - generic [ref=e2020]:
+                      - generic "9000000010" [ref=e2021]:
+                        - link "9000000010" [ref=e2022] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000010&database=%2FRoot
+                      - button "Copy" [ref=e2023] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2024]:
+                    - generic [ref=e2026] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2027]
+                  - cell "34 GB" [ref=e2028]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e2029]:
+                    - generic [ref=e2030]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e2034] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2035]:
+                          - generic [ref=e2037]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e2041] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2042]:
+                          - generic [ref=e2044]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e2048] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2049]:
+                          - generic [ref=e2051]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e2055] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2056]:
+                          - img [ref=e2057]:
+                            - img [ref=e2058]
+                          - generic [ref=e2061]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e2065] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2066]:
+                          - img [ref=e2067]:
+                            - img [ref=e2068]
+                          - generic [ref=e2071]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e2075] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2076]:
+                          - generic [ref=e2078]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2082] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2083]:
+                          - img [ref=e2084]:
+                            - img [ref=e2085]
+                          - generic [ref=e2088]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e2092] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2093]:
+                          - img [ref=e2094]:
+                            - img [ref=e2095]
+                          - generic [ref=e2098]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e2102] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2103]:
+                          - img [ref=e2104]:
+                            - img [ref=e2105]
+                          - generic [ref=e2108]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e2112] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2113]:
+                          - img [ref=e2114]:
+                            - img [ref=e2115]
+                          - generic [ref=e2118]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e2122] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2123]:
+                          - generic [ref=e2125]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2126]:
+                    - generic [ref=e2128]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e2133] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2134]:
+                          - generic [ref=e2135]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e2140] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2141]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e2146] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2147]:
+                          - generic [ref=e2148]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e2153] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2154]:
+                          - img [ref=e2155]:
+                            - img [ref=e2156]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e2162] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2163]:
+                          - img [ref=e2164]:
+                            - img [ref=e2165]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e2171] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2172]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2177] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2178]:
+                          - img [ref=e2179]:
+                            - img [ref=e2180]
+                - row "9000000011 Copy mock-vdisk-states block-4-2 34 GB VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010 VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2198]:
+                  - cell "9000000011 Copy" [ref=e2199]:
+                    - generic [ref=e2201]:
+                      - generic "9000000011" [ref=e2202]:
+                        - link "9000000011" [ref=e2203] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000011&database=%2FRoot
+                      - button "Copy" [ref=e2204] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2205]:
+                    - generic [ref=e2207] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2208]
+                  - cell "34 GB" [ref=e2209]
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006 VDisk 9000000000-1-0-0-7 on node 7007 VDisk 9000000000-1-0-0-8 on node 7008 VDisk 9000000000-1-0-0-9 on node 7009 VDisk 9000000000-1-0-0-10 on node 7010" [ref=e2210]:
+                    - generic [ref=e2211]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e2215] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2216]:
+                          - generic [ref=e2218]: 10%
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e2222] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2223]:
+                          - generic [ref=e2225]: 20%
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e2229] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2230]:
+                          - generic [ref=e2232]: 30%
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e2236] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2237]:
+                          - img [ref=e2238]:
+                            - img [ref=e2239]
+                          - generic [ref=e2242]: 40%
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e2246] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2247]:
+                          - img [ref=e2248]:
+                            - img [ref=e2249]
+                          - generic [ref=e2252]: 50%
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e2256] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2257]:
+                          - generic [ref=e2259]: 60%
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2263] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2264]:
+                          - img [ref=e2265]:
+                            - img [ref=e2266]
+                          - generic [ref=e2269]: 70%
+                      - link "VDisk 9000000000-1-0-0-7 on node 7007" [ref=e2273] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7007&vDiskId=9000000000-1-0-0-7&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2274]:
+                          - img [ref=e2275]:
+                            - img [ref=e2276]
+                          - generic [ref=e2279]: 80%
+                      - link "VDisk 9000000000-1-0-0-8 on node 7008" [ref=e2283] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7008&vDiskId=9000000000-1-0-0-8&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2284]:
+                          - img [ref=e2285]:
+                            - img [ref=e2286]
+                          - generic [ref=e2289]: 90%
+                      - link "VDisk 9000000000-1-0-0-9 on node 7009" [ref=e2293] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7009&vDiskId=9000000000-1-0-0-9&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2294]:
+                          - img [ref=e2295]:
+                            - img [ref=e2296]
+                          - generic [ref=e2299]: 30%
+                      - link "VDisk 9000000000-1-0-0-10 on node 7010" [ref=e2303] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7010&vDiskId=9000000000-1-0-0-10&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2304]:
+                          - generic [ref=e2306]: 50%
+                  - cell "VDisk 9000000000-1-0-0-0 on node 7000 VDisk 9000000000-1-0-0-1 on node 7001 VDisk 9000000000-1-0-0-2 on node 7002 VDisk 9000000000-1-0-0-3 on node 7003 VDisk 9000000000-1-0-0-4 on node 7004 VDisk 9000000000-1-0-0-5 on node 7005 VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2307]:
+                    - generic [ref=e2309]:
+                      - link "VDisk 9000000000-1-0-0-0 on node 7000" [ref=e2314] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7000&vDiskId=9000000000-1-0-0-0&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2315]:
+                          - generic [ref=e2316]: N/D
+                      - link "VDisk 9000000000-1-0-0-1 on node 7001" [ref=e2321] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7001&vDiskId=9000000000-1-0-0-1&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2322]
+                      - link "VDisk 9000000000-1-0-0-2 on node 7002" [ref=e2327] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7002&vDiskId=9000000000-1-0-0-2&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2328]:
+                          - generic [ref=e2329]: N/D
+                      - link "VDisk 9000000000-1-0-0-3 on node 7003" [ref=e2334] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7003&vDiskId=9000000000-1-0-0-3&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2335]:
+                          - img [ref=e2336]:
+                            - img [ref=e2337]
+                      - link "VDisk 9000000000-1-0-0-4 on node 7004" [ref=e2343] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7004&vDiskId=9000000000-1-0-0-4&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2344]:
+                          - img [ref=e2345]:
+                            - img [ref=e2346]
+                      - link "VDisk 9000000000-1-0-0-5 on node 7005" [ref=e2352] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7005&vDiskId=9000000000-1-0-0-5&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2353]
+                      - link "VDisk 9000000000-1-0-0-6 on node 7006" [ref=e2358] [cursor=pointer]:
+                        - /url: /vDisk?nodeId=7006&vDiskId=9000000000-1-0-0-6&database=%2FRoot
+                        - meter "Disk allocated space" [ref=e2359]:
+                          - img [ref=e2360]:
+                            - img [ref=e2361]
+                - row "9000000012 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2379]:
+                  - cell "9000000012 Copy" [ref=e2380]:
+                    - generic [ref=e2382]:
+                      - generic "9000000012" [ref=e2383]:
+                        - link "9000000012" [ref=e2384] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000012&database=%2FRoot
+                      - button "Copy" [ref=e2385] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2386]:
+                    - generic [ref=e2388] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2389]
+                  - cell "34 GB" [ref=e2390]
+                  - cell [ref=e2391]
+                  - cell [ref=e2404]
+                - row "9000000013 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2430]:
+                  - cell "9000000013 Copy" [ref=e2431]:
+                    - generic [ref=e2433]:
+                      - generic "9000000013" [ref=e2434]:
+                        - link "9000000013" [ref=e2435] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000013&database=%2FRoot
+                      - button "Copy" [ref=e2436] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2437]:
+                    - generic [ref=e2439] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2440]
+                  - cell "34 GB" [ref=e2441]
+                  - cell [ref=e2442]
+                  - cell [ref=e2455]
+                - row "9000000014 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2481]:
+                  - cell "9000000014 Copy" [ref=e2482]:
+                    - generic [ref=e2484]:
+                      - generic "9000000014" [ref=e2485]:
+                        - link "9000000014" [ref=e2486] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000014&database=%2FRoot
+                      - button "Copy" [ref=e2487] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2488]:
+                    - generic [ref=e2490] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2491]
+                  - cell "34 GB" [ref=e2492]
+                  - cell [ref=e2493]
+                  - cell [ref=e2506]
+                - row "9000000015 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2532]:
+                  - cell "9000000015 Copy" [ref=e2533]:
+                    - generic [ref=e2535]:
+                      - generic "9000000015" [ref=e2536]:
+                        - link "9000000015" [ref=e2537] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000015&database=%2FRoot
+                      - button "Copy" [ref=e2538] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2539]:
+                    - generic [ref=e2541] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2542]
+                  - cell "34 GB" [ref=e2543]
+                  - cell [ref=e2544]
+                  - cell [ref=e2557]
+                - row "9000000016 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2583]:
+                  - cell "9000000016 Copy" [ref=e2584]:
+                    - generic [ref=e2586]:
+                      - generic "9000000016" [ref=e2587]:
+                        - link "9000000016" [ref=e2588] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000016&database=%2FRoot
+                      - button "Copy" [ref=e2589] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2590]:
+                    - generic [ref=e2592] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2593]
+                  - cell "34 GB" [ref=e2594]
+                  - cell [ref=e2595]
+                  - cell [ref=e2608]
+                - row "9000000017 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2634]:
+                  - cell "9000000017 Copy" [ref=e2635]:
+                    - generic [ref=e2637]:
+                      - generic "9000000017" [ref=e2638]:
+                        - link "9000000017" [ref=e2639] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000017&database=%2FRoot
+                      - button "Copy" [ref=e2640] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2641]:
+                    - generic [ref=e2643] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2644]
+                  - cell "34 GB" [ref=e2645]
+                  - cell [ref=e2646]
+                  - cell [ref=e2659]
+                - row "9000000018 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2685]:
+                  - cell "9000000018 Copy" [ref=e2686]:
+                    - generic [ref=e2688]:
+                      - generic "9000000018" [ref=e2689]:
+                        - link "9000000018" [ref=e2690] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000018&database=%2FRoot
+                      - button "Copy" [ref=e2691] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2692]:
+                    - generic [ref=e2694] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2695]
+                  - cell "34 GB" [ref=e2696]
+                  - cell [ref=e2697]
+                  - cell [ref=e2710]
+                - row "9000000019 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2736]:
+                  - cell "9000000019 Copy" [ref=e2737]:
+                    - generic [ref=e2739]:
+                      - generic "9000000019" [ref=e2740]:
+                        - link "9000000019" [ref=e2741] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000019&database=%2FRoot
+                      - button "Copy" [ref=e2742] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2743]:
+                    - generic [ref=e2745] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2746]
+                  - cell "34 GB" [ref=e2747]
+                  - cell [ref=e2748]
+                  - cell [ref=e2761]
+                - row "9000000000 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2787]:
+                  - cell "9000000000 Copy" [ref=e2788]:
+                    - generic [ref=e2790]:
+                      - generic "9000000000" [ref=e2791]:
+                        - link "9000000000" [ref=e2792] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000000&database=%2FRoot
+                      - button "Copy" [ref=e2793] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2794]:
+                    - generic [ref=e2796] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2797]
+                  - cell "34 GB" [ref=e2798]
+                  - cell [ref=e2799]
+                  - cell [ref=e2812]
+                - row "9000000001 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2838]:
+                  - cell "9000000001 Copy" [ref=e2839]:
+                    - generic [ref=e2841]:
+                      - generic "9000000001" [ref=e2842]:
+                        - link "9000000001" [ref=e2843] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000001&database=%2FRoot
+                      - button "Copy" [ref=e2844] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2845]:
+                    - generic [ref=e2847] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2848]
+                  - cell "34 GB" [ref=e2849]
+                  - cell [ref=e2850]
+                  - cell [ref=e2863]
+                - row "9000000002 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2889]:
+                  - cell "9000000002 Copy" [ref=e2890]:
+                    - generic [ref=e2892]:
+                      - generic "9000000002" [ref=e2893]:
+                        - link "9000000002" [ref=e2894] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000002&database=%2FRoot
+                      - button "Copy" [ref=e2895] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2896]:
+                    - generic [ref=e2898] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2899]
+                  - cell "34 GB" [ref=e2900]
+                  - cell [ref=e2901]
+                  - cell [ref=e2914]
+                - row "9000000003 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2940]:
+                  - cell "9000000003 Copy" [ref=e2941]:
+                    - generic [ref=e2943]:
+                      - generic "9000000003" [ref=e2944]:
+                        - link "9000000003" [ref=e2945] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000003&database=%2FRoot
+                      - button "Copy" [ref=e2946] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2947]:
+                    - generic [ref=e2949] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e2950]
+                  - cell "34 GB" [ref=e2951]
+                  - cell [ref=e2952]
+                  - cell [ref=e2965]
+                - row "9000000004 Copy mock-vdisk-states block-4-2 34 GB" [ref=e2991]:
+                  - cell "9000000004 Copy" [ref=e2992]:
+                    - generic [ref=e2994]:
+                      - generic "9000000004" [ref=e2995]:
+                        - link "9000000004" [ref=e2996] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000004&database=%2FRoot
+                      - button "Copy" [ref=e2997] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e2998]:
+                    - generic [ref=e3000] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3001]
+                  - cell "34 GB" [ref=e3002]
+                  - cell [ref=e3003]
+                  - cell [ref=e3016]
+                - row "9000000005 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3042]:
+                  - cell "9000000005 Copy" [ref=e3043]:
+                    - generic [ref=e3045]:
+                      - generic "9000000005" [ref=e3046]:
+                        - link "9000000005" [ref=e3047] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000005&database=%2FRoot
+                      - button "Copy" [ref=e3048] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3049]:
+                    - generic [ref=e3051] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3052]
+                  - cell "34 GB" [ref=e3053]
+                  - cell [ref=e3054]
+                  - cell [ref=e3067]
+                - row "9000000006 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3093]:
+                  - cell "9000000006 Copy" [ref=e3094]:
+                    - generic [ref=e3096]:
+                      - generic "9000000006" [ref=e3097]:
+                        - link "9000000006" [ref=e3098] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000006&database=%2FRoot
+                      - button "Copy" [ref=e3099] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3100]:
+                    - generic [ref=e3102] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3103]
+                  - cell "34 GB" [ref=e3104]
+                  - cell [ref=e3105]
+                  - cell [ref=e3118]
+                - row "9000000007 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3144]:
+                  - cell "9000000007 Copy" [ref=e3145]:
+                    - generic [ref=e3147]:
+                      - generic "9000000007" [ref=e3148]:
+                        - link "9000000007" [ref=e3149] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000007&database=%2FRoot
+                      - button "Copy" [ref=e3150] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3151]:
+                    - generic [ref=e3153] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3154]
+                  - cell "34 GB" [ref=e3155]
+                  - cell [ref=e3156]
+                  - cell [ref=e3169]
+                - row "9000000008 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3195]:
+                  - cell "9000000008 Copy" [ref=e3196]:
+                    - generic [ref=e3198]:
+                      - generic "9000000008" [ref=e3199]:
+                        - link "9000000008" [ref=e3200] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000008&database=%2FRoot
+                      - button "Copy" [ref=e3201] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3202]:
+                    - generic [ref=e3204] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3205]
+                  - cell "34 GB" [ref=e3206]
+                  - cell [ref=e3207]
+                  - cell [ref=e3220]
+                - row "9000000009 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3246]:
+                  - cell "9000000009 Copy" [ref=e3247]:
+                    - generic [ref=e3249]:
+                      - generic "9000000009" [ref=e3250]:
+                        - link "9000000009" [ref=e3251] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000009&database=%2FRoot
+                      - button "Copy" [ref=e3252] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3253]:
+                    - generic [ref=e3255] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3256]
+                  - cell "34 GB" [ref=e3257]
+                  - cell [ref=e3258]
+                  - cell [ref=e3271]
+                - row "9000000010 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3297]:
+                  - cell "9000000010 Copy" [ref=e3298]:
+                    - generic [ref=e3300]:
+                      - generic "9000000010" [ref=e3301]:
+                        - link "9000000010" [ref=e3302] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000010&database=%2FRoot
+                      - button "Copy" [ref=e3303] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3304]:
+                    - generic [ref=e3306] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3307]
+                  - cell "34 GB" [ref=e3308]
+                  - cell [ref=e3309]
+                  - cell [ref=e3322]
+                - row "9000000011 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3348]:
+                  - cell "9000000011 Copy" [ref=e3349]:
+                    - generic [ref=e3351]:
+                      - generic "9000000011" [ref=e3352]:
+                        - link "9000000011" [ref=e3353] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000011&database=%2FRoot
+                      - button "Copy" [ref=e3354] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3355]:
+                    - generic [ref=e3357] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3358]
+                  - cell "34 GB" [ref=e3359]
+                  - cell [ref=e3360]
+                  - cell [ref=e3373]
+                - row "9000000012 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3399]:
+                  - cell "9000000012 Copy" [ref=e3400]:
+                    - generic [ref=e3402]:
+                      - generic "9000000012" [ref=e3403]:
+                        - link "9000000012" [ref=e3404] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000012&database=%2FRoot
+                      - button "Copy" [ref=e3405] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3406]:
+                    - generic [ref=e3408] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3409]
+                  - cell "34 GB" [ref=e3410]
+                  - cell [ref=e3411]
+                  - cell [ref=e3424]
+                - row "9000000013 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3450]:
+                  - cell "9000000013 Copy" [ref=e3451]:
+                    - generic [ref=e3453]:
+                      - generic "9000000013" [ref=e3454]:
+                        - link "9000000013" [ref=e3455] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000013&database=%2FRoot
+                      - button "Copy" [ref=e3456] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3457]:
+                    - generic [ref=e3459] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3460]
+                  - cell "34 GB" [ref=e3461]
+                  - cell [ref=e3462]
+                  - cell [ref=e3475]
+                - row "9000000014 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3501]:
+                  - cell "9000000014 Copy" [ref=e3502]:
+                    - generic [ref=e3504]:
+                      - generic "9000000014" [ref=e3505]:
+                        - link "9000000014" [ref=e3506] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000014&database=%2FRoot
+                      - button "Copy" [ref=e3507] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3508]:
+                    - generic [ref=e3510] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3511]
+                  - cell "34 GB" [ref=e3512]
+                  - cell [ref=e3513]
+                  - cell [ref=e3526]
+                - row "9000000015 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3552]:
+                  - cell "9000000015 Copy" [ref=e3553]:
+                    - generic [ref=e3555]:
+                      - generic "9000000015" [ref=e3556]:
+                        - link "9000000015" [ref=e3557] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000015&database=%2FRoot
+                      - button "Copy" [ref=e3558] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3559]:
+                    - generic [ref=e3561] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3562]
+                  - cell "34 GB" [ref=e3563]
+                  - cell [ref=e3564]
+                  - cell [ref=e3577]
+                - row "9000000016 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3603]:
+                  - cell "9000000016 Copy" [ref=e3604]:
+                    - generic [ref=e3606]:
+                      - generic "9000000016" [ref=e3607]:
+                        - link "9000000016" [ref=e3608] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000016&database=%2FRoot
+                      - button "Copy" [ref=e3609] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3610]:
+                    - generic [ref=e3612] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3613]
+                  - cell "34 GB" [ref=e3614]
+                  - cell [ref=e3615]
+                  - cell [ref=e3628]
+                - row "9000000017 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3654]:
+                  - cell "9000000017 Copy" [ref=e3655]:
+                    - generic [ref=e3657]:
+                      - generic "9000000017" [ref=e3658]:
+                        - link "9000000017" [ref=e3659] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000017&database=%2FRoot
+                      - button "Copy" [ref=e3660] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3661]:
+                    - generic [ref=e3663] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3664]
+                  - cell "34 GB" [ref=e3665]
+                  - cell [ref=e3666]
+                  - cell [ref=e3679]
+                - row "9000000018 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3705]:
+                  - cell "9000000018 Copy" [ref=e3706]:
+                    - generic [ref=e3708]:
+                      - generic "9000000018" [ref=e3709]:
+                        - link "9000000018" [ref=e3710] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000018&database=%2FRoot
+                      - button "Copy" [ref=e3711] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3712]:
+                    - generic [ref=e3714] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3715]
+                  - cell "34 GB" [ref=e3716]
+                  - cell [ref=e3717]
+                  - cell [ref=e3730]
+                - row "9000000019 Copy mock-vdisk-states block-4-2 34 GB" [ref=e3756]:
+                  - cell "9000000019 Copy" [ref=e3757]:
+                    - generic [ref=e3759]:
+                      - generic "9000000019" [ref=e3760]:
+                        - link "9000000019" [ref=e3761] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000019&database=%2FRoot
+                      - button "Copy" [ref=e3762] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "mock-vdisk-states" [ref=e3763]:
+                    - generic [ref=e3765] [cursor=pointer]: mock-vdisk-states
+                  - cell "block-4-2" [ref=e3766]
+                  - cell "34 GB" [ref=e3767]
+                  - cell [ref=e3768]
+                  - cell [ref=e3781]
+          - status [ref=e3807]
+```
