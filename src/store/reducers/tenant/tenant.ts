@@ -12,7 +12,13 @@ import {api} from '../api';
 import {getDatabaseDataTag} from '../entityDataTags';
 import {prepareTenants} from '../tenants/utils';
 
-import {getDatabasePath, getTenantName, hasMetaError, matchesDatabase} from './availability';
+import {
+    getDatabasePath,
+    getTenantName,
+    hasMetaError,
+    isRuntimeTenant,
+    matchesDatabase,
+} from './availability';
 import type {TenantInfoData} from './availability';
 import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_METRICS_TABS_IDS} from './constants';
 import type {
@@ -183,7 +189,12 @@ export function useTenantBaseInfo(
     const {ControlPlane, Id, Type} = currentData || {};
 
     return {
+        scope: JSON.stringify([environment, clusterName, backend, database, databaseId]),
         databaseData: currentData,
+        matchedDatabaseData:
+            isRuntimeTenant(currentData) && matchesDatabase(currentData, database, databaseId)
+                ? currentData
+                : undefined,
         refetch,
         controlPlane: ControlPlane,
         metaErrors: currentData?.metaErrors,

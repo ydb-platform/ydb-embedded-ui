@@ -7,15 +7,15 @@ import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
 import SplitPane from '../../components/SplitPane';
 import {useClusterWithProxy} from '../../store/reducers/cluster/cluster';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
-import {overviewApi} from '../../store/reducers/overview/overview';
-import {selectSchemaObjectData} from '../../store/reducers/schema/schema';
+import {useGetOverviewQuery} from '../../store/reducers/overview/overview';
+import {useCachedSchemaObject} from '../../store/reducers/schema/schema';
 import {TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
 import {useDatabaseAccessErrorCheck} from '../../uiFactory/useDatabaseAccessErrorCheck';
 import {cn} from '../../utils/cn';
 import {DEFAULT_IS_TENANT_SUMMARY_COLLAPSED, DEFAULT_SIZE_TENANT_KEY} from '../../utils/constants';
-import {useTypedDispatch, useTypedSelector} from '../../utils/hooks';
+import {useTypedDispatch} from '../../utils/hooks';
 import {useSetting} from '../../utils/hooks/useSetting';
 import {isAccessError} from '../../utils/response';
 import {useAppTitle} from '../App/AppTitleContext';
@@ -50,12 +50,11 @@ export function Tenant({additionalTenantProps}: TenantProps) {
     const useMetaProxy = useClusterWithProxy();
 
     const {database, schema} = useTenantQueryParams();
-
-    const {name, path: databasePath, isLoading, error} = useTenantBaseInfo(database ?? '');
-
     if (!database) {
         throw new Error('Tenant name is not defined');
     }
+
+    const {name, path: databasePath, scope, databaseData, error} = useTenantBaseInfo(database);
 
     const previousTenant = React.useRef<string>();
     React.useEffect(() => {
@@ -71,23 +70,37 @@ export function Tenant({additionalTenantProps}: TenantProps) {
         }
     }, [database]);
 
+    const {coldStart} = useDatabaseRuntimeState();
+    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
+    const showBlockingError = isAccessError(error) || checkDatabaseAccessError?.(error);
+    const [shownDatabase, setShownDatabase] = React.useState<{scope: string; path: string}>();
+    const waitingForMetadata = !databaseData && !error;
+    const sameDatabase = shownDatabase?.scope === scope;
+    const initialLoading = waitingForMetadata && !sameDatabase;
+
+    const databaseFullPath =
+        (waitingForMetadata && sameDatabase ? shownDatabase.path : databasePath) ?? '';
+    if (initialLoading || showBlockingError) {
+        if (shownDatabase) {
+            setShownDatabase(undefined);
+        }
+    } else if (!sameDatabase || shownDatabase.path !== databaseFullPath) {
+        setShownDatabase({scope, path: databaseFullPath});
+    }
+
     // The name is shown to the user. Requests, extensions and drawers get the canonical path,
     // which stays empty when a control plane record has a display name only.
     const databaseName = name ?? '';
-    const databaseFullPath = databasePath ?? '';
 
-    const path = schema ?? databaseFullPath;
     // Without the runtime only the database itself is shown, see `useTenantPage`. The selected
     // object stays in the context: drawers must never get the database instead of it.
-    const {coldStart} = useDatabaseRuntimeState();
+    const path = schema ?? databaseFullPath;
 
     const dispatch = useTypedDispatch();
     React.useEffect(() => {
         dispatch(setHeaderBreadcrumbs('tenant', {databaseName, database}));
     }, [databaseName, database, dispatch]);
 
-    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
-    const showBlockingError = isAccessError(error) || checkDatabaseAccessError?.(error);
     const databaseAccessPath = databaseFullPath || (database.startsWith('/') ? database : '');
 
     const isV2Enabled = useNavigationV2Enabled();
@@ -132,7 +145,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
                 defaultTitle={`${title} — ${appTitle}`}
                 titleTemplate={`%s — ${title} — ${appTitle}`}
             />
-            <LoaderWrapper loading={isLoading}>
+            <LoaderWrapper loading={initialLoading}>
                 <DrawerContextProvider>
                     <TenantAccessError
                         error={showBlockingError ? error : undefined}
@@ -172,7 +185,7 @@ function TreePagesContent({
         currentData: currentItem,
         error,
         isLoading,
-    } = overviewApi.useGetOverviewQuery({
+    } = useGetOverviewQuery({
         path,
         database,
         databaseFullPath: databaseName,
@@ -217,9 +230,12 @@ function TreePagesContent({
         }
     }, [isLoading]);
 
-    const preloadedData = useTypedSelector((state) =>
-        selectSchemaObjectData(state, path, database, databaseName, useMetaProxy),
-    );
+    const preloadedData = useCachedSchemaObject({
+        path,
+        database,
+        databaseFullPath: databaseName,
+        useMetaProxy,
+    });
 
     const accessError = isAccessError(error) ? error : undefined;
 
