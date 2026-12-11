@@ -1,5 +1,12 @@
 # Changelog
 
+## [23.3.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.2.0...v23.3.0) (2026-12-11)
+
+
+### Features
+
+* add document tables support ([#4651](https://github.com/ydb-platform/ydb-embedded-ui/issues/4651)) ([53db8dc](https://github.com/ydb-platform/ydb-embedded-ui/commit/53db8dc5398e13b20fcf19c9e8ce001f455358dd))
+
 ## [23.2.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.1.0...v23.2.0) (2026-12-10)
 
 
