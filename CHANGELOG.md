@@ -1,5 +1,12 @@
 # Changelog
 
+## [23.3.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.3.0...v23.3.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **TableWithControlsLayout:** keep column setup and controls reachable ([#4667](https://github.com/ydb-platform/ydb-embedded-ui/issues/4667)) ([c126d73](https://github.com/ydb-platform/ydb-embedded-ui/commit/c126d738a90b0faf21977206fb24e37c6a136285))
+
 ## [23.3.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.2.0...v23.3.0) (2026-12-11)
 
 
