@@ -12,8 +12,24 @@ export interface MetaCluster {
     cluster?: MetaGeneralClusterInfo;
 }
 
+export type TransitioningTenant = Pick<TTenant, 'Name'> & {
+    Id: string;
+    Cluster: string;
+    Type?: 'Dedicated' | 'Shared' | 'Serverless';
+    /** Exact name of the matching Viewer database, in the same cluster. */
+    ViewerName?: string;
+    ControlPlane: {
+        id: string;
+        name?: string;
+        cloud_id?: string;
+        folder_id?: string;
+        status: 'PROVISIONING' | 'DELETING';
+    };
+};
+
 export interface MetaTenants {
     databases?: TTenant[];
+    transitioning_databases?: TransitioningTenant[];
     errors?: {
         viewer?: string;
         control_plane?: string;

@@ -38,11 +38,24 @@ describe('getTotalsRow', () => {
         expect(totals?.[ids.AllocatedCPU]).toBe('10');
     });
 
+    test('sums known resource values from Viewer-backed rows in the presence of transitions', () => {
+        const {totals} = getTotalsRow([
+            database({allocated: {cores: 4}, NodeIds: [1, 2], StorageGroups: '3'}),
+            database({isControlPlaneOnly: true, transitionStatus: 'PROVISIONING'}),
+        ]);
+        expect(totals).toMatchObject({
+            [ids.AllocatedCPU]: '4',
+            [ids.NodesCount]: '2',
+            [ids.GroupsCount]: '3',
+        });
+    });
+
     test('marks the sum as partial only when an allocation is unknown', () => {
         const {totals} = getTotalsRow([
             database({allocated: {cores: 4}}),
             database({allocated: null}),
             database({}),
+            database({isControlPlaneOnly: true, transitionStatus: 'DELETING'}),
         ]);
         const total = totals?.[ids.AllocatedCPU];
         render(<ThemeProvider>{total}</ThemeProvider>);
