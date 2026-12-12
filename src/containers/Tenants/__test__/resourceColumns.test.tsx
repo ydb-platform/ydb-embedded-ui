@@ -5,6 +5,8 @@ import {ThemeProvider} from '@gravity-ui/uikit';
 import {render, screen} from '@testing-library/react';
 
 import type {PreparedTenant} from '../../../store/reducers/tenants/types';
+import {EMPTY_DATA_PLACEHOLDER} from '../../../utils/constants';
+import {formatNumber, formatStorageValuesToGb} from '../../../utils/dataFormatters/dataFormatters';
 import {DATABASES_COLUMNS_IDS as ids} from '../constants';
 import {
     getMyDatabasesColumns,
@@ -150,4 +152,41 @@ describe('getMyDatabasesColumns', () => {
             withoutAllocated.toSpliced(3, 0, ids.AllocatedCPU, ids.AllocatedMemory),
         );
     });
+
+    test.each([
+        {
+            name: ids.AllocatedCPU,
+            field: 'cores',
+            otherField: 'memoryBytes',
+            positiveKey: 4,
+            format: formatNumber,
+        },
+        {
+            name: ids.AllocatedMemory,
+            field: 'memoryBytes',
+            otherField: 'cores',
+            positiveKey: 2 ** 30,
+            format: formatStorageValuesToGb,
+        },
+    ] as const)(
+        'sorts and renders missing and zero values in $name',
+        ({name, field, otherField, positiveKey, format}) => {
+            const column = getMyDatabasesColumns(clusterTableColumns, {
+                withAllocatedResources: true,
+            }).find((candidate) => candidate.name === name);
+            const unknown = database({allocated: {[otherField]: 0}});
+            const zero = database({allocated: {[field]: 0}});
+            const positive = database({allocated: {[field]: positiveKey}});
+            const sortAccessor = column?.sortAccessor;
+
+            expect(
+                typeof sortAccessor === 'function' &&
+                    [unknown, zero, positive].map((row) => sortAccessor(row)),
+            ).toEqual([0, 0, positiveKey]);
+
+            const renderCell = (row: DatabaseRow) => column?.render?.({row, index: 0});
+            expect(renderCell(unknown)).toBe(EMPTY_DATA_PLACEHOLDER);
+            expect(renderCell(zero)).toEqual(format(0));
+        },
+    );
 });
