@@ -4,6 +4,7 @@ import {getArray, valueIsDefined} from '../../../utils';
 import {calculateVDiskSeverity} from '../../../utils/disks/calculateVDiskSeverity';
 import {getSpaceSeverity, setDonorRecipientReferences} from '../../../utils/disks/helpers';
 import {
+    getPDiskSlotQuotaSource,
     prepareWhiteboardPDiskData,
     prepareWhiteboardVDiskData,
 } from '../../../utils/disks/prepareDisks';
@@ -62,8 +63,16 @@ export function preparePDiskDataResponse([pdiskResponse = {}, nodeResponse]: [
         };
     }
 
+    const hostPDiskSlot = {
+        ...getPDiskSlotQuotaSource({...preparedPDisk, EnforcedDynamicSlotSize: SlotSize}),
+        // BSC data should not get into VDisk WhiteboardSize
+        whiteboard: getPDiskSlotQuotaSource(WhiteboardPDiskData),
+    };
+
     const preparedVDisks = WhiteboardVDisksData.map((disk) => ({
-        ...prepareWhiteboardVDiskData({...disk, NodeId}),
+        // VDisks in pdisk info response have no nested PDisk data,
+        // so PDisk slot size should be passed explicitly to calculate VDisk size limit
+        ...prepareWhiteboardVDiskData({...disk, NodeId}, hostPDiskSlot),
         PDiskType: preparedPDisk.Type,
         PDiskPath: preparedPDisk.Path,
     }));
