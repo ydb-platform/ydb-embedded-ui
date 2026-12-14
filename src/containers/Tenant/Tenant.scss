@@ -6,11 +6,6 @@
     @include mixins.body-2-typography();
     @include mixins.flex-container();
 
-    // Resize the tree and editor together, without shrinking the host for tenant drawers.
-    .kv-split:has(> &__main .ydb-query) {
-        margin-inline-end: clamp(0px, var(--ydb-query-right-inset, 0px), 100% - 360px);
-    }
-
     &__main {
         display: flex;
         flex-grow: 1;

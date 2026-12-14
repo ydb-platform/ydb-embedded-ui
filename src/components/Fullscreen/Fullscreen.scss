@@ -9,7 +9,7 @@
         // counts on .gn-aside-header__content to have position: relative, it is set in App.scss
         position: absolute;
         z-index: var(--ydb-fullscreen-z-index);
-        inset: 0 var(--ydb-fullscreen-right-inset, 0px) 0 0;
+        inset: 0;
 
         background-color: var(--g-color-base-background);
     }
@@ -18,7 +18,7 @@
         position: fixed;
         z-index: calc(var(--ydb-fullscreen-z-index) + 1);
         top: 8px;
-        right: calc(20px + var(--ydb-fullscreen-right-inset, 0px));
+        right: 20px;
 
         display: none;
     }

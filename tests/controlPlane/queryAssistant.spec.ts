@@ -8,7 +8,6 @@ import {setupMockStreamingFetch} from '../utils/mockStreamingFetch';
 const queryPage = '/database?database=/db&clusterName=scope-a&databasePage=query';
 const description = 'An error occurred, please see the Result tab for details';
 const actionName = 'Analise the problem';
-const requestId = 'test-req-id-e2e-query-503';
 
 async function mockApi(page: Page, failure: 'issues' | 'http' | 'stream' = 'issues') {
     await page.route('**/*', async (route) => {
@@ -23,7 +22,7 @@ async function mockApi(page: Page, failure: 'issues' | 'http' | 'stream' = 'issu
             } else if (failure === 'http') {
                 await route.fulfill({
                     status: 503,
-                    headers: {'x-request-id': requestId},
+                    headers: {'x-request-id': 'query-503'},
                     json: {message: 'Upstream unavailable'},
                 });
             } else {
@@ -116,7 +115,7 @@ test.describe('Query assistant action', () => {
         const resultArea = editor.getResultAreaLocator();
         const alert = resultArea.locator('.ydb-response-error');
         await expect(alert).toContainText('503');
-        await expect(alert.getByText(requestId)).toBeVisible();
+        await expect(alert.getByText('query-503')).toBeVisible();
         await expect(alert.getByRole('button', {name: actionName})).toBeVisible();
         await expect(resultArea.getByTestId('query-issues-banner')).toHaveCount(0);
     });
@@ -133,76 +132,6 @@ test.describe('Query assistant action', () => {
         await area.getByRole('button', {name: 'Show details'}).click();
         // A row hidden behind the sticky table header still passes toBeVisible().
         await area.getByText('2', {exact: true}).last().click({trial: true});
-    });
-
-    test('keeps the error reachable when the assistant opens beside a short Result pane', async ({
-        page,
-    }) => {
-        await page.setViewportSize({width: 1280, height: 800});
-        await mockApi(page);
-        await page.goto(`${queryPage}&queryAssistantFixture`);
-        const editor = await runFailedQuery(page);
-        const area = editor.getResultAreaLocator();
-        const pane = editor.paneWrapper.paneWrapper.last();
-        const gutter = page.locator('.query-editor .gutter-vertical');
-        const {x, y} = await gutter.evaluate((el) => {
-            const rect = el.getBoundingClientRect();
-            return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
-        });
-        const delta = (await pane.evaluate((el) => el.clientHeight)) - 120;
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x, y + delta, {steps: 5});
-        await page.mouse.up();
-        await expect.poll(() => pane.evaluate((el) => el.clientHeight)).toBe(120);
-
-        await page.evaluate(() => {
-            window.onAnalyzeQuery = () => {
-                document.documentElement.style.setProperty('--ydb-query-right-inset', '600px');
-            };
-        });
-        await area.getByRole('button', {name: actionName}).click();
-        await expect.poll(() => area.evaluate((el) => el.getBoundingClientRect().right)).toBe(680);
-        await expect(area).toBeVisible();
-        await area.getByRole('button', {name: 'Show details'}).click();
-        const reason = area.getByText('Table /db/orders does not exist');
-        await reason.scrollIntoViewIfNeeded();
-        await expect(reason).toBeInViewport({ratio: 1});
-        await page.getByRole('button', {name: 'Fullscreen', exact: true}).click({trial: true});
-    });
-
-    test('keeps diagnostics to the left of the host assistant panel', async ({page}) => {
-        const width = 1280;
-        const inset = 600;
-        await page.setViewportSize({width, height: 800});
-        await mockApi(page, 'http');
-        await page.goto(`${queryPage}&queryAssistantFixture`);
-        const editor = await runFailedQuery(page);
-        const area = editor.getResultAreaLocator();
-        const id = area.getByText(requestId);
-        await expect(id).toBeVisible();
-        await page.evaluate((value) => {
-            document.documentElement.style.setProperty('--ydb-query-right-inset', `${value}px`);
-        }, inset);
-        await expect(id).toBeInViewport({ratio: 1});
-        expect(await id.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(
-            width - inset,
-        );
-        await editor.paneWrapper.selectTab(ResultTabNames.QueryPlan);
-        const message = area.getByText(description);
-        await expect(message).toBeInViewport({ratio: 1});
-        expect(
-            await message.evaluate((el) => el.getBoundingClientRect().right),
-        ).toBeLessThanOrEqual(width - inset);
-        await page.getByRole('button', {name: 'Fullscreen', exact: true}).click();
-        const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
-        await expect(fullscreen.getByText(description)).toBeInViewport({ratio: 1});
-        const rightEdge = () => fullscreen.evaluate((el) => el.getBoundingClientRect().right);
-        await expect.poll(rightEdge).toBeLessThanOrEqual(width - inset);
-        await page.evaluate(() => {
-            document.documentElement.style.removeProperty('--ydb-query-right-inset');
-        });
-        await expect.poll(rightEdge).toBe(width);
     });
 
     for (const [mode, suffix] of [
