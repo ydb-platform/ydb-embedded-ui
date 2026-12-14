@@ -65,7 +65,8 @@ export function useDataIssuesToast({
             issue === 'list-incomplete' ? i18n('alert_rows-missing') : DATA_ISSUE_MESSAGES[issue](),
         )
         .join('\n');
-    const codes = problems.join('\n');
+    // Polling can return the same codes in a different order after the toast was dismissed.
+    const codes = [...problems].sort().join('\n');
 
     React.useEffect(() => {
         if (!message) {

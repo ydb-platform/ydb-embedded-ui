@@ -63,7 +63,7 @@ test.describe('Storage groups data issues', () => {
         await expect(toast.details).toHaveAttribute('aria-expanded', 'false');
         await expect(toast.codes).toBeHidden();
 
-        const codes = 'bsc-timeout\nwb-incomplete-groups\nbsc-pdisks-no-data';
+        const codes = 'bsc-pdisks-no-data\nbsc-timeout\nwb-incomplete-groups';
         await toast.details.click();
         await expect(toast.details).toHaveAttribute('aria-expanded', 'true');
         await expect(toast.codes).toHaveText(codes);
@@ -74,6 +74,34 @@ test.describe('Storage groups data issues', () => {
         await expect(toast.codes).toBeHidden();
         await toast.close.click();
         await expect(toast.selector).toHaveCount(0);
+    });
+
+    test('keeps a dismissed warning closed when polling reorders grouped problem codes', async ({
+        page,
+    }) => {
+        await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '1000'));
+        const response = {
+            TotalGroups: 1,
+            FoundGroups: 1,
+            StorageGroupGroups: [{GroupName: 'ssd', GroupCount: '1'}],
+            Problems: ['bsc-timeout', 'wb-incomplete-groups'],
+        };
+        await setupDataIssuesMocks(page, {groups: () => response});
+        await openStoragePage(page, {type: 'groups', storageGroupsGroupBy: 'MediaType'});
+        const toast = new DataIssuesToast(page);
+        await toast.close.click();
+        await expect(toast.selector).toHaveCount(0);
+
+        // Wait for the table to render the next poll before checking that the toast stayed closed.
+        response.Problems.reverse();
+        response.StorageGroupGroups = [{GroupName: 'hdd', GroupCount: '1'}];
+        await expect(page.getByText('hdd', {exact: true})).toBeVisible();
+        await expect(toast.selector).toHaveCount(0);
+
+        // A new code with the same summary must still bring the warning back.
+        response.Problems = ['wb-incomplete-groups', 'bsc-error'];
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('bsc-error\nwb-incomplete-groups');
     });
 
     test('removes the warning when the next response has no problems', async ({page}) => {
@@ -274,7 +302,7 @@ test.describe('Storage nodes data issues', () => {
         await expect(toast.selector).toBeVisible();
         await expect(toast.selector).toContainText('Some nodes did not respond in time');
         await toast.details.click();
-        await expect(toast.codes).toHaveText('bsc-timeout\nbsc-pdisks-no-data\nwb-incomplete');
+        await expect(toast.codes).toHaveText('bsc-pdisks-no-data\nbsc-timeout\nwb-incomplete');
         await storagePage.selectEntityType('Groups');
         await expect(storagePage.getGroupRow(DATA_ISSUES_GROUP_ID)).toBeVisible();
         await expect(toast.selector).toHaveCount(0);
