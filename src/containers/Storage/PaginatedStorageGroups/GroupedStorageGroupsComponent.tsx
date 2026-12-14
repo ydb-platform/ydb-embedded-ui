@@ -3,8 +3,8 @@ import React from 'react';
 import {Flex} from '@gravity-ui/uikit';
 
 import {BridgeSyncStatusLabel} from '../../../components/BridgeSyncStatusLabel';
-import {DataIssuesIndicator} from '../../../components/DataIssuesAlert/DataIssuesIndicator';
 import {EmptyTableGroups} from '../../../components/DataIssuesAlert/EmptyTableGroups';
+import {useDataIssuesToast} from '../../../components/DataIssuesAlert/useDataIssuesToast';
 import {ResponseError} from '../../../components/Errors/ResponseError/ResponseError';
 import {PaginatedTableWithLayout} from '../../../components/PaginatedTable/PaginatedTableWithLayout';
 import {TableColumnSetup} from '../../../components/TableColumnSetup/TableColumnSetup';
@@ -156,6 +156,8 @@ export function GroupedStorageGroupsComponent({
     const {issues, problems, rowsMayBeMissing, getGroupChunkDataChangeHandler} =
         useGroupedTableDataIssues({type: 'storageGroups'}, currentData);
 
+    useDataIssuesToast({issues, problems});
+
     // Initialize the table state with the API data
     const initialState = React.useMemo(
         () => ({
@@ -216,9 +218,6 @@ export function GroupedStorageGroupsComponent({
                     entitiesCountCurrent={found}
                     entitiesCountTotal={total}
                     entitiesLoading={isLoading}
-                    dataIssuesIndicator={
-                        <DataIssuesIndicator compact issues={issues} problems={problems} />
-                    }
                 />
             }
             extraControls={

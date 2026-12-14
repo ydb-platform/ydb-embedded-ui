@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {DataIssuesIndicator} from '../../../components/DataIssuesAlert/DataIssuesIndicator';
+import {useDataIssuesToast} from '../../../components/DataIssuesAlert/useDataIssuesToast';
 import type {PaginatedTableData} from '../../../components/PaginatedTable';
 import {PaginatedTableWithLayout} from '../../../components/PaginatedTable/PaginatedTableWithLayout';
 import {TableColumnSetup} from '../../../components/TableColumnSetup/TableColumnSetup';
@@ -65,15 +65,14 @@ export function NodesComponent({
         hasDatabase: Boolean(database),
     });
 
+    useDataIssuesToast({issues, problems});
+
     return (
         <PaginatedTableWithLayout
             controls={
                 <NodesControlsWithTableState
                     withGroupBySelect={viewerNodesHandlerHasGrouping}
                     groupByParams={groupByParams}
-                    dataIssuesIndicator={
-                        <DataIssuesIndicator compact issues={issues} problems={problems} />
-                    }
                     withPeerRoleFilter={withPeerRoleFilter}
                 />
             }

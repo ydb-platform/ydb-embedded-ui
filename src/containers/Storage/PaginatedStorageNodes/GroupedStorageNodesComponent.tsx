@@ -1,7 +1,7 @@
 import React from 'react';
 
-import {DataIssuesIndicator} from '../../../components/DataIssuesAlert/DataIssuesIndicator';
 import {EmptyTableGroups} from '../../../components/DataIssuesAlert/EmptyTableGroups';
+import {useDataIssuesToast} from '../../../components/DataIssuesAlert/useDataIssuesToast';
 import {ResponseError} from '../../../components/Errors/ResponseError';
 import {PaginatedTableWithLayout} from '../../../components/PaginatedTable/PaginatedTableWithLayout';
 import {TableColumnSetup} from '../../../components/TableColumnSetup/TableColumnSetup';
@@ -170,6 +170,8 @@ export function GroupedStorageNodesComponent({
             currentData,
         );
 
+    useDataIssuesToast({issues, problems});
+
     // Initialize the table state with the API data
     const initialState = React.useMemo(
         () => ({
@@ -230,9 +232,6 @@ export function GroupedStorageNodesComponent({
                     entitiesCountCurrent={found}
                     entitiesCountTotal={total}
                     entitiesLoading={isLoading}
-                    dataIssuesIndicator={
-                        <DataIssuesIndicator compact issues={issues} problems={problems} />
-                    }
                 />
             }
             extraControls={

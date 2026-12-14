@@ -10,6 +10,7 @@ type NodesResponseFactory = (url: URL) => Partial<TNodesInfo>;
 
 interface DataIssuesMocks {
     groups?: GroupsResponseFactory;
+    showGroupDisks?: boolean;
     nodes?: NodesResponseFactory;
     /** Version of the /viewer/nodes handler in the capabilities */
     nodesHandlerVersion?: number;
@@ -74,28 +75,29 @@ export async function setupDataIssuesMocks(
     page: Page,
     {
         groups = () => createGroupsResponse(),
+        showGroupDisks = false,
         nodes = () => createNodesResponse(),
         nodesHandlerVersion = 20,
     }: DataIssuesMocks,
 ) {
     const requests: URL[] = [];
 
-    await page.addInitScript(() => {
+    await page.addInitScript((showDisks) => {
         localStorage.setItem(
             'storageGroupsSelectedColumns',
             JSON.stringify([
                 {id: 'GroupId', selected: true},
-                {id: 'PoolName', selected: true},
+                {id: 'PoolName', selected: !showDisks},
                 // Default columns missing from saved settings are treated as new and shown
                 {id: 'Erasure', selected: false},
                 {id: 'Used', selected: false},
-                {id: 'VDisks', selected: false},
+                {id: 'VDisks', selected: showDisks},
             ]),
         );
         for (const key of ['nodesTableSelectedColumns', 'storageNodesSelectedColumns']) {
             localStorage.setItem(key, JSON.stringify(['NodeId', 'Host']));
         }
-    });
+    }, showGroupDisks);
 
     await page.route('**/storage/groups?*', async (route) => {
         const url = new URL(route.request().url());

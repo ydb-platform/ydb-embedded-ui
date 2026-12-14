@@ -3,7 +3,7 @@ import type {Page} from '@playwright/test';
 
 import type {TNodesInfo} from '../../../src/types/api/nodes';
 import {DataIssuesAlert} from '../../models/DataIssuesAlert';
-import {DataIssuesIndicator, LAST_IN_CONTROLS} from '../../models/DataIssuesIndicator';
+import {DataIssuesToast} from '../../models/DataIssuesToast';
 import {PageModel} from '../../models/PageModel';
 import {createNodesResponse, setupDataIssuesMocks} from '../storage/dataIssuesMocks';
 
@@ -43,7 +43,7 @@ test.describe('Database nodes data issues', () => {
         await expect(
             page.locator('table').getByText('storage-node-1', {exact: true}),
         ).toBeVisible();
-        await expect(new DataIssuesIndicator(page).button).toHaveCount(0);
+        await expect(new DataIssuesToast(page).selector).toHaveCount(0);
     });
 
     test('warns that the list of database nodes may be incomplete without Hive', async ({page}) => {
@@ -56,14 +56,11 @@ test.describe('Database nodes data issues', () => {
             page.locator('table').getByText('storage-node-1', {exact: true}),
         ).toBeVisible();
 
-        const indicator = new DataIssuesIndicator(page);
-        await expect(indicator.button).toBeVisible();
-        // The label is the last item of the controls row
-        expect(await indicator.getPlaceInControls()).toEqual(LAST_IN_CONTROLS);
-        await indicator.open();
-        await expect(indicator.item('list-incomplete')).toBeVisible();
-        await expect(indicator.item('nodes-status-unreliable')).toBeVisible();
-        await expect(indicator.codes).toContainText('hive-timeout, wb-incomplete');
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toBeVisible();
+        await expect(toast.selector).toContainText('Some rows may be missing');
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('hive-timeout\nwb-incomplete');
         expect(requests.at(-1)?.searchParams.get('database')).toBe('/local');
     });
 
@@ -118,9 +115,8 @@ test.describe('Database nodes data issues', () => {
         });
         await openDatabaseNodes(page);
 
-        const indicator = new DataIssuesIndicator(page);
-        await indicator.open();
-        await expect(indicator.item('database-unavailable')).toBeVisible();
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toContainText('Database information is unavailable');
     });
 
     test('shows the reason in place of the groups when grouping was not applied', async ({
@@ -133,7 +129,9 @@ test.describe('Database nodes data issues', () => {
 
         // There are no groups to show, so the reason takes their place
         await expect(new DataIssuesAlert(page).item('group-not-applied')).toBeVisible();
-        await expect(new DataIssuesIndicator(page).button).toBeVisible();
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toContainText('Grouping was not applied');
+        await expect(toast.details).toHaveCount(0);
     });
 });
 
@@ -152,20 +150,18 @@ test.describe('Database storage nodes data issues', () => {
         ).toBeVisible();
         expect(requests.at(-1)?.searchParams.get('database')).toBe('/local');
 
-        const indicator = new DataIssuesIndicator(page);
-        await indicator.open();
-        await expect(indicator.item('filter-not-applied')).toBeVisible();
-        await expect(indicator.item('disks-unavailable')).toBeVisible();
-        await expect(indicator.items).toHaveCount(2);
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toContainText('Filters were not applied');
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('bsc-storage-groups-no-data');
     });
 
     test('leaves the dropped filter to a handler that reports it', async ({page}) => {
         await setupDataIssuesMocks(page, {nodes, nodesHandlerVersion: 23});
         await openDatabaseStorageNodes(page);
 
-        const indicator = new DataIssuesIndicator(page);
-        await indicator.open();
-        await expect(indicator.item('disks-unavailable')).toBeVisible();
-        await expect(indicator.items).toHaveCount(1);
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toContainText('Disks of unavailable nodes are not shown');
+        await expect(toast.selector).not.toContainText('Filters were not applied');
     });
 });

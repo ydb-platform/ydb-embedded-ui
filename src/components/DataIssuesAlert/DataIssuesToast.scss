@@ -1,0 +1,39 @@
+.g-toast.ydb-data-issues-toast {
+    width: min(400px, calc(100vw - 40px));
+    margin-block-end: 20px;
+    margin-inline-end: 10px;
+}
+
+.ydb-data-issues-toast {
+    &__content {
+        overflow: auto;
+
+        max-height: calc(100dvh - 112px);
+        padding-inline-end: var(--g-spacing-8);
+    }
+
+    &__message {
+        white-space: pre-line;
+    }
+
+    &__details {
+        overflow: auto;
+
+        box-sizing: border-box;
+        width: 100%;
+        max-height: 40vh;
+        padding: var(--g-spacing-2) var(--g-spacing-3);
+
+        border-radius: var(--g-border-radius-m);
+        background-color: var(--g-color-base-generic);
+    }
+
+    &__codes {
+        flex: 1;
+
+        min-width: 0;
+
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}

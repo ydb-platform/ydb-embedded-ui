@@ -1,4 +1,4 @@
-import {DataIssuesIndicator} from '../../../components/DataIssuesAlert/DataIssuesIndicator';
+import {useDataIssuesToast} from '../../../components/DataIssuesAlert/useDataIssuesToast';
 import {PaginatedTableWithLayout} from '../../../components/PaginatedTable/PaginatedTableWithLayout';
 import {TableColumnSetup} from '../../../components/TableColumnSetup/TableColumnSetup';
 import {
@@ -40,6 +40,8 @@ export function StorageNodesComponent({
         getStorageNodesDataIssuesSubject({database, groupId, reportsDroppedFilters}),
     );
 
+    useDataIssuesToast({issues, problems});
+
     const {columnsToShow, columnsToSelect, setColumns} = useStorageNodesColumnsToSelect({
         database,
         viewContext,
@@ -52,9 +54,6 @@ export function StorageNodesComponent({
                 <StorageNodesControlsWithTableState
                     withTypeSelector
                     withGroupBySelect={viewerNodesHandlerHasGrouping}
-                    dataIssuesIndicator={
-                        <DataIssuesIndicator compact issues={issues} problems={problems} />
-                    }
                 />
             }
             extraControls={

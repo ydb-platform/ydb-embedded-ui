@@ -11,5 +11,7 @@
   "context_data-issues-of": "{{title}}: {{subject}}",
   "context_empty-with-issues": "Показывать нечего, но данные могут быть неполными",
   "title_data-issues": "Данные могут быть неполными или неточными",
-  "title_data-issues-short": "Проблемы с данными"
+  "title_data-warnings": "Проблемы с данными",
+  "alert_rows-missing": "Некоторые строки могут отсутствовать",
+  "action_technical-details": "Технические подробности"
 }

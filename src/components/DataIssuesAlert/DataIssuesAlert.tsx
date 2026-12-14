@@ -9,7 +9,7 @@ import './DataIssuesAlert.scss';
 
 const b = cn('ydb-data-issues-alert');
 
-const DATA_ISSUE_MESSAGES: Record<DataIssueKind, () => string> = {
+export const DATA_ISSUE_MESSAGES: Record<DataIssueKind, () => string> = {
     'database-unavailable': () => i18n('alert_database-unavailable'),
     'list-incomplete': () => i18n('alert_list-incomplete'),
     'filter-not-applied': () => i18n('alert_filter-not-applied'),
