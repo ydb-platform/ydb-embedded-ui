@@ -80,7 +80,7 @@ export function ErrorFieldsList({
     const showMessage = isUniqueMessage(message, details, renderedTitle);
 
     return (
-        <DefinitionList nameMaxWidth={200} className={className}>
+        <DefinitionList nameMaxWidth={200} responsive className={className}>
             {urlLine && (
                 <DefinitionList.Item name={i18n('error-details.label_url')} copyText={urlLine}>
                     <span className={valueClassName}>{urlLine}</span>

@@ -1,4 +1,16 @@
 .ydb-query-result {
+    @container (max-width: 580px) {
+        &__illustration {
+            display: none;
+        }
+    }
+
+    &__result {
+        --ydb-fullscreen-right-inset: var(--ydb-query-right-inset, 0px);
+
+        container-type: inline-size;
+    }
+
     &__controls {
         position: sticky;
         z-index: 2;
@@ -20,6 +32,7 @@
 
     &__controls-left {
         display: flex;
+        overflow-x: auto;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--g-spacing-2);

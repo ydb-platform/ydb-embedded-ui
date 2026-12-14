@@ -83,7 +83,7 @@ export function ResultSetsViewer(props: ResultSetsViewerProps) {
             {props.errorView}
             {renderResults()}
             {currentResult ? (
-                <div className={b('result')} ref={scrollRef}>
+                <div className={b('result', {partial: Boolean(props.errorView)})} ref={scrollRef}>
                     <QueryResultTable
                         settings={props.tableSettings}
                         data={currentResult.result}

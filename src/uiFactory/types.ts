@@ -141,6 +141,7 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
+    /** Set --ydb-query-right-inset on the app root to reserve space for an overlay in Query and fullscreen results. */
     renderQueryAssistantAction?: RenderQueryAssistantAction;
     access?: AccessUIConfig;
     clusterOrDatabaseAccessError?: Partial<EmptyStateProps>;

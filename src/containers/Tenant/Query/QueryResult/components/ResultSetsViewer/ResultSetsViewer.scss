@@ -34,6 +34,12 @@
         padding-left: var(--g-spacing-4);
 
         @include mixins.query-data-table();
+
+        &_partial {
+            // Let the outer result pane scroll before the sticky header covers every row.
+            min-height: calc(2 * var(--data-table-row-height));
+        }
+
         & .data-table__table-wrapper {
             padding-bottom: 0;
         }
