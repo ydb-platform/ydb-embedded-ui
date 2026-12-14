@@ -126,6 +126,16 @@ export enum BridgeSyncStatus {
 /** Counts are uint64 values, serialized as strings by Viewer. */
 export type BridgeDatabaseCounts = Record<string, string | number>;
 
+export interface TBridgePileSyncInfo {
+    /** Blob bytes left to copy into the pile. */
+    BytesRemaining?: string;
+    /** Copy rate in blob bytes per second. */
+    BytesPerSecond?: string;
+    SecondsLeft?: string;
+    GroupsNotEstimated?: number;
+    GroupsInStage?: Record<string, number>;
+}
+
 export interface TBridgePile {
     /** unique pile identifier */
     PileId?: number;
@@ -143,6 +153,8 @@ export interface TBridgePile {
     AliveComputeNodes?: number;
     /** storage group statuses in the pile */
     GroupStatuses?: Partial<Record<BridgePileGroupStatus, number>>;
+    /** Present when some groups in the pile have yet to synchronise. */
+    Sync?: TBridgePileSyncInfo;
 }
 
 export interface TBridgeInfo {
