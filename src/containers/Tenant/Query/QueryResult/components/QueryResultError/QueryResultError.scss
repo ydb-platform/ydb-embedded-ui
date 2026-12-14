@@ -1,4 +1,11 @@
 .ydb-query-result-error {
+    @container (max-width: 580px) {
+        // Use the responsive DefinitionList sizing only when the result pane is narrow.
+        &__message .g-definition-list__term-container {
+            flex: 1 0 min-content;
+        }
+    }
+
     &__message {
         padding: var(--g-spacing-4) var(--g-spacing-4) 0 var(--g-spacing-4);
     }

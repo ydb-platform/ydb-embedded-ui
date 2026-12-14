@@ -135,6 +135,42 @@ test.describe('Query assistant action', () => {
         await area.getByText('2', {exact: true}).last().click({trial: true});
     });
 
+    test('keeps the error reachable when the assistant opens beside a short Result pane', async ({
+        page,
+    }) => {
+        await page.setViewportSize({width: 1280, height: 800});
+        await mockApi(page);
+        await page.goto(`${queryPage}&queryAssistantFixture`);
+        const editor = await runFailedQuery(page);
+        const area = editor.getResultAreaLocator();
+        const pane = editor.paneWrapper.paneWrapper.last();
+        const gutter = page.locator('.query-editor .gutter-vertical');
+        const {x, y} = await gutter.evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+        });
+        const delta = (await pane.evaluate((el) => el.clientHeight)) - 120;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y + delta, {steps: 5});
+        await page.mouse.up();
+        await expect.poll(() => pane.evaluate((el) => el.clientHeight)).toBe(120);
+
+        await page.evaluate(() => {
+            window.onAnalyzeQuery = () => {
+                document.documentElement.style.setProperty('--ydb-query-right-inset', '600px');
+            };
+        });
+        await area.getByRole('button', {name: actionName}).click();
+        await expect.poll(() => area.evaluate((el) => el.getBoundingClientRect().right)).toBe(680);
+        await expect(area).toBeVisible();
+        await area.getByRole('button', {name: 'Show details'}).click();
+        const reason = area.getByText('Table /db/orders does not exist');
+        await reason.scrollIntoViewIfNeeded();
+        await expect(reason).toBeInViewport({ratio: 1});
+        await page.getByRole('button', {name: 'Fullscreen', exact: true}).click({trial: true});
+    });
+
     test('keeps diagnostics to the left of the host assistant panel', async ({page}) => {
         const width = 1280;
         const inset = 600;

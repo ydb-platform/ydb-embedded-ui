@@ -74,6 +74,10 @@
 
         background-color: var(--g-color-base-background);
 
+        &:not(&_top) {
+            container: query-result-pane / size;
+        }
+
         &_top {
             // Monaco mounts context views inside the editor, so the top pane must stay above
             // the results pane for menus and other widgets to overflow the split boundary.

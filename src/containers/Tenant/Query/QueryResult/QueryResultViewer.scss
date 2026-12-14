@@ -49,3 +49,19 @@
         margin-left: var(--g-spacing-3);
     }
 }
+
+@container query-result-pane (max-height: 200px) {
+    // Keep space for the result when wrapping the toolbar would consume the split pane.
+    .ydb-query-result {
+        &__controls {
+            overflow-x: auto;
+            flex-wrap: nowrap;
+        }
+
+        &__controls-left,
+        &__controls-right {
+            flex: none;
+            flex-wrap: nowrap;
+        }
+    }
+}

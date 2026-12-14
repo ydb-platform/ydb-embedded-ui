@@ -141,7 +141,11 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
-    /** Set --ydb-query-right-inset on the app root to reserve space for an overlay in Query and fullscreen results. */
+    /**
+     * Set --ydb-query-right-inset on the app root to the visible width of the host panel.
+     * Limit the panel to the available content width (excluding navigation) minus 360px
+     * reserved for the tree and editor. Remove the inset when closing the panel.
+     */
     renderQueryAssistantAction?: RenderQueryAssistantAction;
     access?: AccessUIConfig;
     clusterOrDatabaseAccessError?: Partial<EmptyStateProps>;
