@@ -1,5 +1,12 @@
 # Changelog
 
+## [23.4.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.3.1...v23.4.0) (2026-12-15)
+
+
+### Features
+
+* **bridge:** show database counts and pile sync details ([#4729](https://github.com/ydb-platform/ydb-embedded-ui/issues/4729)) ([fc25935](https://github.com/ydb-platform/ydb-embedded-ui/commit/fc25935c894b610b1c3f7f4895f2bc644af2e033))
+
 ## [23.3.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.3.0...v23.3.1) (2026-12-15)
 
 
