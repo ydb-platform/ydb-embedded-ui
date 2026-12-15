@@ -2,7 +2,9 @@ import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 
 import {DataIssuesAlert} from '../../models/DataIssuesAlert';
-import {DataIssuesIndicator, LAST_IN_CONTROLS} from '../../models/DataIssuesIndicator';
+import {DataIssuesToast} from '../../models/DataIssuesToast';
+import {PageModel} from '../../models/PageModel';
+import {getClipboardContent} from '../../utils/clipboard';
 import {PaginatedTable} from '../paginatedTable/paginatedTable';
 
 import {StoragePage} from './StoragePage';
@@ -40,7 +42,7 @@ test.describe('Storage groups data issues', () => {
         const storagePage = await openStoragePage(page, {type: 'groups'});
 
         await expect(storagePage.getGroupRow(DATA_ISSUES_GROUP_ID)).toBeVisible();
-        await expect(new DataIssuesIndicator(page).button).toHaveCount(0);
+        await expect(new DataIssuesToast(page).selector).toHaveCount(0);
     });
 
     test('warns that the list may be incomplete and names the problems', async ({page}) => {
@@ -55,17 +57,120 @@ test.describe('Storage groups data issues', () => {
         // The rows the handler could collect are still shown
         await expect(storagePage.getGroupRow(DATA_ISSUES_GROUP_ID)).toBeVisible();
 
-        const indicator = new DataIssuesIndicator(page);
-        await expect(indicator.button).toBeVisible();
-        // The label is the last item of the controls row
-        expect(await indicator.getPlaceInControls()).toEqual(LAST_IN_CONTROLS);
-        await indicator.open();
-        await expect(indicator.item('list-incomplete')).toBeVisible();
-        await expect(indicator.item('partial-data')).toBeVisible();
-        await expect(indicator.items).toHaveCount(2);
-        await expect(indicator.codes).toContainText(
-            'bsc-timeout, wb-incomplete-groups, bsc-pdisks-no-data',
-        );
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toBeVisible();
+        await expect(toast.selector.getByRole('heading')).toHaveText('Data warnings');
+        await expect(toast.selector).toContainText('Some rows may be missing');
+        await expect(toast.details).toHaveAttribute('aria-expanded', 'false');
+        await expect(toast.codes).toBeHidden();
+
+        const codes = 'bsc-pdisks-no-data\nbsc-timeout\nwb-incomplete-groups';
+        await toast.details.click();
+        await expect(toast.details).toHaveAttribute('aria-expanded', 'true');
+        await expect(toast.codes).toHaveText(codes);
+        await toast.copy.click();
+        await expect.poll(() => getClipboardContent(page)).toBe(codes);
+
+        await toast.details.click();
+        await expect(toast.codes).toBeHidden();
+        await toast.close.click();
+        await expect(toast.selector).toHaveCount(0);
+    });
+
+    test('recreates a warning only when polling changes the set of problem codes', async ({
+        page,
+    }) => {
+        await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '1000'));
+        const response = {
+            TotalGroups: 1,
+            FoundGroups: 1,
+            StorageGroupGroups: [{GroupName: 'ssd', GroupCount: '1'}],
+            Problems: ['bsc-timeout', 'wb-incomplete-groups'],
+        };
+        await setupDataIssuesMocks(page, {groups: () => response});
+        await openStoragePage(page, {type: 'groups', storageGroupsGroupBy: 'MediaType'});
+        const toast = new DataIssuesToast(page);
+        await toast.close.click();
+        await expect(toast.selector).toHaveCount(0);
+
+        // Wait for the table to render the next poll before checking that the toast stayed closed.
+        response.Problems.reverse();
+        response.StorageGroupGroups = [{GroupName: 'hdd', GroupCount: '1'}];
+        await expect(page.getByText('hdd', {exact: true})).toBeVisible();
+        await expect(toast.selector).toHaveCount(0);
+
+        // A new code with the same summary must still bring the warning back.
+        response.Problems = ['wb-incomplete-groups', 'bsc-error'];
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('bsc-error\nwb-incomplete-groups');
+
+        // Even when the summary is unchanged, new codes should trigger a fresh toast.
+        response.Problems = ['bsc-timeout'];
+        response.StorageGroupGroups = [{GroupName: 'ssd', GroupCount: '1'}];
+        await expect(page.getByText('ssd', {exact: true})).toBeVisible();
+        await expect(toast.codes).toHaveCount(0);
+        await expect(toast.details).toHaveAttribute('aria-expanded', 'false');
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('bsc-timeout');
+    });
+
+    test('shows the same warning again when switching to a cached database', async ({page}) => {
+        const requests = await setupDataIssuesMocks(page, {
+            groups: (url) => ({
+                TotalGroups: 1,
+                FoundGroups: 1,
+                StorageGroupGroups: [
+                    {
+                        GroupName: url.searchParams.get('database') === '/dbA' ? 'ssd' : 'hdd',
+                        GroupCount: '1',
+                    },
+                ],
+                Problems: ['no-database-info'],
+            }),
+        });
+        const switchDatabase = (database: string) =>
+            page.evaluate((path) => {
+                const url = new URL(window.location.href);
+                url.searchParams.set('database', path);
+                url.searchParams.set('schema', path);
+                window.history.pushState(null, '', url);
+                window.dispatchEvent(new PopStateEvent('popstate'));
+            }, database);
+
+        await new PageModel(page, 'database').goto({
+            database: '/dbB',
+            schema: '/dbB',
+            databasePage: 'database',
+            diagnosticsTab: 'storage',
+            type: 'groups',
+            storageGroupsGroupBy: 'MediaType',
+        });
+        const toast = new DataIssuesToast(page);
+        await expect(page.getByText('hdd', {exact: true})).toBeVisible();
+        await expect(toast.selector).toContainText('Filters were not applied');
+        await toast.close.click();
+        await expect(toast.selector).toHaveCount(0);
+
+        await switchDatabase('/dbA');
+        await expect(page.getByText('ssd', {exact: true})).toBeVisible();
+        await toast.close.click();
+        await expect(toast.selector).toHaveCount(0);
+
+        await switchDatabase('/dbB');
+        await expect(page.getByText('hdd', {exact: true})).toBeVisible();
+        await expect(toast.selector).toContainText('Filters were not applied');
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('no-database-info');
+
+        await switchDatabase('/dbA');
+        await expect(page.getByText('ssd', {exact: true})).toBeVisible();
+        await expect(toast.codes).toHaveCount(0);
+        await expect(toast.details).toHaveAttribute('aria-expanded', 'false');
+        const groupRequests = requests.filter((url) => url.pathname.endsWith('/storage/groups'));
+        expect(groupRequests.map((url) => url.searchParams.get('database'))).toEqual([
+            '/dbB',
+            '/dbA',
+        ]);
     });
 
     test('removes the warning when the next response has no problems', async ({page}) => {
@@ -75,8 +180,8 @@ test.describe('Storage groups data issues', () => {
         });
         const storagePage = await openStoragePage(page, {type: 'groups'});
 
-        const indicator = new DataIssuesIndicator(page);
-        await expect(indicator.button).toBeVisible();
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toBeVisible();
 
         broken = false;
         const tableResponse = waitForTableResponse(page, 'groups');
@@ -84,45 +189,7 @@ test.describe('Storage groups data issues', () => {
         await tableResponse;
 
         await expect(storagePage.getGroupRow(DATA_ISSUES_GROUP_ID)).toBeVisible();
-        await expect(indicator.button).toHaveCount(0);
-    });
-
-    test('gives the label room in the controls over the expert mode panel', async ({page}) => {
-        let broken = false;
-        await setupDataIssuesMocks(page, {
-            groups: () => createGroupsResponse(broken ? {Problems: ['bsc-timeout']} : {}),
-        });
-        await page.addInitScript(() => {
-            localStorage.setItem('storageExpertMode', 'true');
-            // the panel belongs to the disks column, which the default columns have
-            localStorage.removeItem('storageGroupsSelectedColumns');
-        });
-        // With the short legends of this mode the panel is exactly as wide as the controls row
-        await openStoragePage(page, {
-            type: 'groups',
-            storageExpertMode: '1',
-            vdisksGroupBy: 'DriveType',
-            pdisksGroupBy: 'DriveType',
-        });
-
-        const panel = page.locator('.ydb-storage-expert-mode-panel');
-        const indicator = new DataIssuesIndicator(page);
-        await expect(panel).toBeVisible();
-        await expect(indicator.button).toHaveCount(0);
-
-        broken = true;
-        const tableResponse = waitForTableResponse(page, 'groups');
-        await page.reload();
-        await tableResponse;
-
-        await expect(indicator.button).toBeVisible();
-        expect(await indicator.getPlaceInControls()).toEqual(LAST_IN_CONTROLS);
-        // The label takes its width in the row, so it never sticks out of the controls,
-        // where the column setup would cover it at the end of the horizontal scroll
-        const rightEdge = (element: Element) => element.getBoundingClientRect().right;
-        const labelRight = await indicator.button.evaluate(rightEdge);
-        const panelRight = await panel.evaluate(rightEdge);
-        expect(labelRight).toBeLessThanOrEqual(panelRight + 0.5);
+        await expect(toast.selector).toHaveCount(0);
     });
 
     test('shows the reason in place of the groups when grouping was not applied', async ({
@@ -145,7 +212,9 @@ test.describe('Storage groups data issues', () => {
         const alert = new DataIssuesAlert(page);
         await expect(alert.item('group-not-applied')).toBeVisible();
         await expect(alert.item('list-incomplete')).toBeVisible();
-        await expect(new DataIssuesIndicator(page).button).toBeVisible();
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toContainText('Some rows may be missing');
+        await expect(toast.selector).toContainText('Grouping was not applied');
     });
 });
 
@@ -171,38 +240,66 @@ test.describe('Storage groups data issues of a long list', () => {
         });
     }
 
-    test('shows the warning for problems of a middle chunk when its rows are rendered', async ({
-        page,
-    }) => {
-        // Only the requests for the rows of the middle of the list report a problem
-        const from = LONG_LIST_GROUPS_COUNT / 2 - 40;
-        const to = LONG_LIST_GROUPS_COUNT / 2 + 40;
-        await setupDataIssuesMocks(page, {
-            groups: (url) =>
-                createLongGroupsResponse(url, (rows) =>
-                    rows.from < to && rows.to > from ? BSC_TIMEOUT : [],
-                ),
+    for (const expertMode of [false, true]) {
+        test(`shows a middle chunk warning at the right scroll limit with expert mode ${expertMode ? 'on' : 'off'}`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({width: 900, height: 720});
+            // Only the requests for the rows of the middle of the list report a problem
+            const from = LONG_LIST_GROUPS_COUNT / 2 - 40;
+            const to = LONG_LIST_GROUPS_COUNT / 2 + 40;
+            await setupDataIssuesMocks(page, {
+                showGroupDisks: true,
+                groups: (url) =>
+                    createLongGroupsResponse(url, (rows) =>
+                        rows.from < to && rows.to > from ? BSC_TIMEOUT : [],
+                    ),
+            });
+            const storagePage = await openStoragePage(page, {
+                type: 'groups',
+                storageExpertMode: expertMode ? '1' : '0',
+                vdisksGroupBy: 'DriveType',
+                pdisksGroupBy: 'DriveType',
+            });
+            const toast = new DataIssuesToast(page);
+
+            // The first rows were loaded without problems
+            await expect(storagePage.getGroupRow(getLongListGroupId(0))).toBeVisible();
+            await expect(page.locator('.ydb-storage-expert-mode-panel')).toHaveCount(
+                expertMode ? 1 : 0,
+            );
+            await expect(toast.selector).toHaveCount(0);
+            // WebKit can scroll back to the auto-focused search field as the first rows load.
+            await page.getByRole('textbox', {name: 'Group ID, Pool name'}).blur();
+            const tableOffset = await getTableContentOffset(page);
+            const container = page.locator('.ydb-cluster');
+            const rightLimit = await container.evaluate((element) => {
+                element.scrollTo({left: element.scrollWidth, behavior: 'instant'});
+                return element.scrollWidth - element.clientWidth;
+            });
+            expect(rightLimit).toBeGreaterThan(0);
+            await expect
+                .poll(() => container.evaluate((element) => element.scrollLeft))
+                .toBe(rightLimit);
+
+            await new PaginatedTable(page).scrollToMiddle();
+            await expect(
+                storagePage.getGroupRow(getLongListGroupId(LONG_LIST_GROUPS_COUNT / 2)),
+            ).toBeVisible();
+
+            // A warning that appears during scrolling stays in the viewport.
+            await expect(toast.selector).toBeInViewport({ratio: 1});
+            await expect(toast.selector).toContainText('Some rows may be missing');
+            await toast.details.click();
+            await expect(toast.codes).toHaveText('bsc-timeout');
+            expect(
+                await container.evaluate((element) => element.scrollWidth - element.clientWidth),
+            ).toBe(rightLimit);
+            expect(await container.evaluate((element) => element.scrollLeft)).toBe(rightLimit);
+            // Nothing was inserted above the table, so its rows did not move
+            expect(await getTableContentOffset(page)).toBe(tableOffset);
         });
-        const storagePage = await openStoragePage(page, {type: 'groups'});
-        const indicator = new DataIssuesIndicator(page);
-
-        // The first rows were loaded without problems
-        await expect(storagePage.getGroupRow(getLongListGroupId(0))).toBeVisible();
-        await expect(indicator.button).toHaveCount(0);
-        const tableOffset = await getTableContentOffset(page);
-
-        await new PaginatedTable(page).scrollToMiddle();
-        await expect(
-            storagePage.getGroupRow(getLongListGroupId(LONG_LIST_GROUPS_COUNT / 2)),
-        ).toBeVisible();
-
-        // The controls are sticky: the warning is in sight next to the rows it is about
-        await expect(indicator.button).toBeInViewport({ratio: 1});
-        await indicator.open();
-        await expect(indicator.item('list-incomplete')).toBeVisible();
-        // Nothing was inserted above the table, so its rows did not move
-        expect(await getTableContentOffset(page)).toBe(tableOffset);
-    });
+    }
 
     test('keeps the warning of the first chunk while its rows are rendered', async ({page}) => {
         // Only the request that starts the list reports a problem, the following ones are clean
@@ -218,25 +315,26 @@ test.describe('Storage groups data issues of a long list', () => {
                 }),
         });
         const storagePage = await openStoragePage(page, {type: 'groups'});
-        const indicator = new DataIssuesIndicator(page);
+        const toast = new DataIssuesToast(page);
         const table = new PaginatedTable(page);
 
         await expect(storagePage.getGroupRow(getLongListGroupId(0))).toBeVisible();
-        await expect(indicator.button).toBeVisible();
+        await expect(toast.selector).toBeVisible();
+        await page.getByRole('textbox', {name: 'Group ID, Pool name'}).blur();
         const tableOffset = await getTableContentOffset(page);
 
         // Clean neighbouring chunks arrive after the first one and do not erase its warning
         await table.scrollToPosition(600);
         await expect.poll(() => cleanChunkRequested).toBe(true);
         await expect(storagePage.getGroupRow(getLongListGroupId(25))).toBeVisible();
-        await expect(indicator.button).toBeVisible();
+        await expect(toast.selector).toBeVisible();
 
         // A few chunks further the first chunk is still kept loaded, but its rows are not in the table:
         // the warning is about the rendered rows only
         await table.scrollToPosition(ROW_HEIGHT * 5 * CHUNK_SIZE);
         await expect(storagePage.getGroupRow(getLongListGroupId(5 * CHUNK_SIZE))).toBeVisible();
         await expect(storagePage.getGroupRow(getLongListGroupId(0))).toHaveCount(0);
-        await expect(indicator.button).toHaveCount(0);
+        await expect(toast.selector).toHaveCount(0);
         expect(await getTableContentOffset(page)).toBe(tableOffset);
 
         // Far away the first chunk is not even mounted
@@ -244,13 +342,13 @@ test.describe('Storage groups data issues of a long list', () => {
         await expect(
             storagePage.getGroupRow(getLongListGroupId(LONG_LIST_GROUPS_COUNT - 1)),
         ).toBeVisible();
-        await expect(indicator.button).toHaveCount(0);
+        await expect(toast.selector).toHaveCount(0);
         expect(await getTableContentOffset(page)).toBe(tableOffset);
 
         // Back at the rows that were loaded with the problem
         await table.scrollToPosition(0);
         await expect(storagePage.getGroupRow(getLongListGroupId(0))).toBeVisible();
-        await expect(indicator.button).toBeVisible();
+        await expect(toast.selector).toBeVisible();
         expect(await getTableContentOffset(page)).toBe(tableOffset);
     });
 });
@@ -269,13 +367,13 @@ test.describe('Storage nodes data issues', () => {
 
         await expect(storagePage.table.getByText('storage-node-1', {exact: true})).toBeVisible();
 
-        const indicator = new DataIssuesIndicator(page);
-        await expect(indicator.button).toBeVisible();
-        // The label is the last item of the controls row
-        expect(await indicator.getPlaceInControls()).toEqual(LAST_IN_CONTROLS);
-        await indicator.open();
-        await expect(indicator.item('nodes-status-unreliable')).toBeVisible();
-        await expect(indicator.item('disks-unavailable')).toBeVisible();
-        await expect(indicator.items).toHaveCount(2);
+        const toast = new DataIssuesToast(page);
+        await expect(toast.selector).toBeVisible();
+        await expect(toast.selector).toContainText('Some nodes did not respond in time');
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('bsc-pdisks-no-data\nbsc-timeout\nwb-incomplete');
+        await storagePage.selectEntityType('Groups');
+        await expect(storagePage.getGroupRow(DATA_ISSUES_GROUP_ID)).toBeVisible();
+        await expect(toast.selector).toHaveCount(0);
     });
 });

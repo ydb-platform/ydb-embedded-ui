@@ -11,5 +11,7 @@
   "context_data-issues-of": "{{title}}: {{subject}}",
   "context_empty-with-issues": "Nothing to show, but the data may be incomplete",
   "title_data-issues": "Data may be incomplete or inaccurate",
-  "title_data-issues-short": "Data issues"
+  "title_data-warnings": "Data warnings",
+  "alert_rows-missing": "Some rows may be missing",
+  "action_technical-details": "Technical details"
 }
