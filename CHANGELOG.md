@@ -1,5 +1,12 @@
 # Changelog
 
+## [18.1.0-hotfix.5](https://github.com/ydb-platform/ydb-embedded-ui/compare/v18.1.0-hotfix.4...v18.1.0-hotfix.5) (2026-12-15)
+
+
+### Bug Fixes
+
+* **bridge:** backport sync details to hotfix 18.1.0 ([#4670](https://github.com/ydb-platform/ydb-embedded-ui/issues/4670)) ([f16078e](https://github.com/ydb-platform/ydb-embedded-ui/commit/f16078e7aca10e8232aef959ac0eeda1b74350c0))
+
 ## [18.1.0-hotfix.4](https://github.com/ydb-platform/ydb-embedded-ui/compare/v18.1.0-hotfix.3...v18.1.0-hotfix.4) (2026-11-23)
 
 
