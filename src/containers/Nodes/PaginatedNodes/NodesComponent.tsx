@@ -65,7 +65,7 @@ export function NodesComponent({
         hasDatabase: Boolean(database),
     });
 
-    useDataIssuesToast({issues, problems});
+    useDataIssuesToast({issues, problems, database});
 
     return (
         <PaginatedTableWithLayout

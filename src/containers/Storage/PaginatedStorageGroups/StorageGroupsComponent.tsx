@@ -33,7 +33,7 @@ export function StorageGroupsComponent({
         type: 'storageGroups',
     });
 
-    useDataIssuesToast({issues, problems});
+    useDataIssuesToast({issues, problems, database});
 
     return (
         <PaginatedTableWithLayout

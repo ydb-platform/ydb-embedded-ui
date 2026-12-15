@@ -118,11 +118,15 @@ export async function setupDataIssuesMocks(
                 {Id: 2, Host: 'storage-node-2'},
             ];
         } else if (url.pathname.endsWith('/tenantinfo')) {
-            json = {TenantInfo: [{Name: '/local', Type: 'Dedicated', Overall: 'Green'}]};
+            const database = url.searchParams.get('database') || '/local';
+            json = {TenantInfo: [{Name: database, Type: 'Dedicated', Overall: 'Green'}]};
         } else if (url.pathname.endsWith('/describe')) {
+            const path = url.searchParams.get('path') || '/local';
             json = {
-                Path: '/local',
-                PathDescription: {Self: {Name: 'local', PathType: 'EPathTypeSubDomain'}},
+                Path: path,
+                PathDescription: {
+                    Self: {Name: path.split('/').pop(), PathType: 'EPathTypeSubDomain'},
+                },
             };
         } else if (url.pathname.endsWith('/nodes')) {
             requests.push(url);

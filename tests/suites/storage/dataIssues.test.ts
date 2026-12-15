@@ -3,6 +3,7 @@ import type {Page} from '@playwright/test';
 
 import {DataIssuesAlert} from '../../models/DataIssuesAlert';
 import {DataIssuesToast} from '../../models/DataIssuesToast';
+import {PageModel} from '../../models/PageModel';
 import {getClipboardContent} from '../../utils/clipboard';
 import {PaginatedTable} from '../paginatedTable/paginatedTable';
 
@@ -102,6 +103,64 @@ test.describe('Storage groups data issues', () => {
         response.Problems = ['wb-incomplete-groups', 'bsc-error'];
         await toast.details.click();
         await expect(toast.codes).toHaveText('bsc-error\nwb-incomplete-groups');
+    });
+
+    test('shows the same warning again when switching to a cached database', async ({page}) => {
+        const requests = await setupDataIssuesMocks(page, {
+            groups: (url) => ({
+                TotalGroups: 1,
+                FoundGroups: 1,
+                StorageGroupGroups: [
+                    {
+                        GroupName: url.searchParams.get('database') === '/dbA' ? 'ssd' : 'hdd',
+                        GroupCount: '1',
+                    },
+                ],
+                Problems: ['no-database-info'],
+            }),
+        });
+        const switchDatabase = (database: string) =>
+            page.evaluate((path) => {
+                const url = new URL(window.location.href);
+                url.searchParams.set('database', path);
+                url.searchParams.set('schema', path);
+                window.history.pushState(null, '', url);
+                window.dispatchEvent(new PopStateEvent('popstate'));
+            }, database);
+
+        await new PageModel(page, 'database').goto({
+            database: '/dbB',
+            schema: '/dbB',
+            databasePage: 'database',
+            diagnosticsTab: 'storage',
+            type: 'groups',
+            storageGroupsGroupBy: 'MediaType',
+        });
+        const toast = new DataIssuesToast(page);
+        await expect(page.getByText('hdd', {exact: true})).toBeVisible();
+        await expect(toast.selector).toContainText('Filters were not applied');
+        await toast.close.click();
+        await expect(toast.selector).toHaveCount(0);
+
+        await switchDatabase('/dbA');
+        await expect(page.getByText('ssd', {exact: true})).toBeVisible();
+        await toast.close.click();
+        await expect(toast.selector).toHaveCount(0);
+
+        await switchDatabase('/dbB');
+        await expect(page.getByText('hdd', {exact: true})).toBeVisible();
+        await expect(toast.selector).toContainText('Filters were not applied');
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('no-database-info');
+
+        await switchDatabase('/dbA');
+        await expect(page.getByText('ssd', {exact: true})).toBeVisible();
+        await expect(toast.details).toHaveAttribute('aria-expanded', 'false');
+        const groupRequests = requests.filter((url) => url.pathname.endsWith('/storage/groups'));
+        expect(groupRequests.map((url) => url.searchParams.get('database'))).toEqual([
+            '/dbB',
+            '/dbA',
+        ]);
     });
 
     test('removes the warning when the next response has no problems', async ({page}) => {

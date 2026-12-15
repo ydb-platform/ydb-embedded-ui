@@ -40,7 +40,7 @@ export function StorageNodesComponent({
         getStorageNodesDataIssuesSubject({database, groupId, reportsDroppedFilters}),
     );
 
-    useDataIssuesToast({issues, problems});
+    useDataIssuesToast({issues, problems, database});
 
     const {columnsToShow, columnsToSelect, setColumns} = useStorageNodesColumnsToSelect({
         database,

@@ -192,7 +192,7 @@ export function GroupedNodesComponent({
     const {issues, problems, rowsMayBeMissing, getGroupChunkDataChangeHandler} =
         useGroupedTableDataIssues({type: 'nodes', hasDatabase: Boolean(database)}, currentData);
 
-    useDataIssuesToast({issues, problems});
+    useDataIssuesToast({issues, problems, database});
 
     // Initialize the table state with the API data
     const initialState = React.useMemo(

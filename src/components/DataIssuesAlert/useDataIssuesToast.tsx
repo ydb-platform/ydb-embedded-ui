@@ -47,10 +47,11 @@ function DataIssuesToastContent({message, codes}: {message: string; codes: strin
     );
 }
 
-export function useDataIssuesToast({
-    issues,
-    problems,
-}: Pick<TableDataIssues, 'issues' | 'problems'>) {
+interface DataIssuesToastOptions extends Pick<TableDataIssues, 'issues' | 'problems'> {
+    database: string | undefined;
+}
+
+export function useDataIssuesToast({issues, problems, database}: DataIssuesToastOptions) {
     const name = React.useRef<string>();
     // Keep the highest-priority warning and any dropped operations missing from the server codes.
     const message = issues
@@ -77,7 +78,7 @@ export function useDataIssuesToast({
             return;
         }
 
-        const content = <DataIssuesToastContent message={message} codes={codes} />;
+        const content = <DataIssuesToastContent key={database} message={message} codes={codes} />;
         if (name.current && toaster.has(name.current)) {
             toaster.update(name.current, {content});
         } else {
@@ -90,7 +91,7 @@ export function useDataIssuesToast({
                 content,
             });
         }
-    }, [message, codes]);
+    }, [message, codes, database]);
 
     React.useEffect(
         () => () => {

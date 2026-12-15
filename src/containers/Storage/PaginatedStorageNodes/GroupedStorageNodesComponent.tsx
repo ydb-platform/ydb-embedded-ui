@@ -170,7 +170,7 @@ export function GroupedStorageNodesComponent({
             currentData,
         );
 
-    useDataIssuesToast({issues, problems});
+    useDataIssuesToast({issues, problems, database});
 
     // Initialize the table state with the API data
     const initialState = React.useMemo(
