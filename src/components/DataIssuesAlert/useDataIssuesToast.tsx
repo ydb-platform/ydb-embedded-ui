@@ -52,7 +52,6 @@ interface DataIssuesToastOptions extends Pick<TableDataIssues, 'issues' | 'probl
 }
 
 export function useDataIssuesToast({issues, problems, database}: DataIssuesToastOptions) {
-    const name = React.useRef<string>();
     // Keep the highest-priority warning and any dropped operations missing from the server codes.
     const message = issues
         .filter((issue, index) => {
@@ -71,34 +70,19 @@ export function useDataIssuesToast({issues, problems, database}: DataIssuesToast
 
     React.useEffect(() => {
         if (!message) {
-            if (name.current) {
-                toaster.remove(name.current);
-                name.current = undefined;
-            }
-            return;
+            return undefined;
         }
 
-        const content = <DataIssuesToastContent key={database} message={message} codes={codes} />;
-        if (name.current && toaster.has(name.current)) {
-            toaster.update(name.current, {content});
-        } else {
-            name.current = `data-issues-${uuidv4()}`;
-            createToast({
-                name: name.current,
-                theme: 'warning',
-                title: i18n('title_data-warnings'),
-                className: b(),
-                content,
-            });
-        }
+        // A fresh toast makes a change visible even when only the collapsed codes differ.
+        const name = `data-issues-${uuidv4()}`;
+        createToast({
+            name,
+            theme: 'warning',
+            title: i18n('title_data-warnings'),
+            className: b(),
+            content: <DataIssuesToastContent message={message} codes={codes} />,
+        });
+
+        return () => toaster.remove(name);
     }, [message, codes, database]);
-
-    React.useEffect(
-        () => () => {
-            if (name.current) {
-                toaster.remove(name.current);
-            }
-        },
-        [],
-    );
 }

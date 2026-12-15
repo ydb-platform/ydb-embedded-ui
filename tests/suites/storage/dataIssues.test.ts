@@ -77,7 +77,7 @@ test.describe('Storage groups data issues', () => {
         await expect(toast.selector).toHaveCount(0);
     });
 
-    test('keeps a dismissed warning closed when polling reorders grouped problem codes', async ({
+    test('recreates a warning only when polling changes the set of problem codes', async ({
         page,
     }) => {
         await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '1000'));
@@ -103,6 +103,15 @@ test.describe('Storage groups data issues', () => {
         response.Problems = ['wb-incomplete-groups', 'bsc-error'];
         await toast.details.click();
         await expect(toast.codes).toHaveText('bsc-error\nwb-incomplete-groups');
+
+        // Even when the summary is unchanged, new codes should trigger a fresh toast.
+        response.Problems = ['bsc-timeout'];
+        response.StorageGroupGroups = [{GroupName: 'ssd', GroupCount: '1'}];
+        await expect(page.getByText('ssd', {exact: true})).toBeVisible();
+        await expect(toast.codes).toHaveCount(0);
+        await expect(toast.details).toHaveAttribute('aria-expanded', 'false');
+        await toast.details.click();
+        await expect(toast.codes).toHaveText('bsc-timeout');
     });
 
     test('shows the same warning again when switching to a cached database', async ({page}) => {
@@ -155,6 +164,7 @@ test.describe('Storage groups data issues', () => {
 
         await switchDatabase('/dbA');
         await expect(page.getByText('ssd', {exact: true})).toBeVisible();
+        await expect(toast.codes).toHaveCount(0);
         await expect(toast.details).toHaveAttribute('aria-expanded', 'false');
         const groupRequests = requests.filter((url) => url.pathname.endsWith('/storage/groups'));
         expect(groupRequests.map((url) => url.searchParams.get('database'))).toEqual([
