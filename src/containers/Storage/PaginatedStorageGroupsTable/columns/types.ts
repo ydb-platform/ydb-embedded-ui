@@ -6,6 +6,7 @@ export type StorageGroupsColumn = Column<PreparedStorageGroup>;
 
 export interface GetStorageColumnsData {
     viewContext?: StorageViewContext;
+    bridgeModeSortingAvailable?: boolean;
 }
 
 export interface GetStorageGroupsColumnsParams {

@@ -67,7 +67,12 @@ export const PaginatedStorageGroupsTable = ({
     const capabilitiesLoaded = useCapabilitiesLoaded();
     const groupsHandlerAvailable = useStorageGroupsHandlerAvailable();
 
-    const fetchData = useGroupsGetter(groupsHandlerAvailable);
+    const bridgeModeSortingAvailable =
+        groupsHandlerAvailable &&
+        columns.some(
+            ({name, sortable}) => name === STORAGE_GROUPS_COLUMNS_IDS.BridgeMode && sortable,
+        );
+    const fetchData = useGroupsGetter(groupsHandlerAvailable, bridgeModeSortingAvailable);
     const tableColumns = React.useMemo(
         () =>
             groupsHandlerAvailable

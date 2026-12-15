@@ -6,7 +6,10 @@ import {EntitiesCount} from '../../../components/EntitiesCount/EntitiesCount';
 import {usePaginatedTableState} from '../../../components/PaginatedTable/PaginatedTableContext';
 import {Search} from '../../../components/Search/Search';
 import {UptimeFilter} from '../../../components/UptimeFIlter';
-import {useBlobStorageCapacityMetricsEnabled} from '../../../store/reducers/capabilities/hooks';
+import {
+    useBlobStorageCapacityMetricsEnabled,
+    useNodesBridgePileGroupingAvailable,
+} from '../../../store/reducers/capabilities/hooks';
 import {STORAGE_NODES_GROUP_BY_OPTIONS} from '../PaginatedStorageNodesTable/columns/constants';
 import {StorageTypeFilter} from '../StorageTypeFilter/StorageTypeFilter';
 import {StorageVisibleEntitiesFilter} from '../StorageVisibleEntitiesFilter/StorageVisibleEntitiesFilter';
@@ -45,6 +48,7 @@ export function StorageNodesControls({
     } = useStorageQueryParams();
 
     const blobMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
 
     const nodesGroupByOptions = React.useMemo(() => {
         const skippedValues: string[] = [];
@@ -53,8 +57,16 @@ export function StorageNodesControls({
             skippedValues.push('CapacityAlert');
         }
 
+        if (!bridgePileGroupingAvailable) {
+            skippedValues.push('PileName');
+        }
+
         return STORAGE_NODES_GROUP_BY_OPTIONS.filter((opt) => !skippedValues.includes(opt.value));
-    }, [blobMetricsEnabled]);
+    }, [blobMetricsEnabled, bridgePileGroupingAvailable]);
+
+    const selectedGroupBy = nodesGroupByOptions.find(
+        ({value}) => value === storageNodesGroupByParam,
+    );
 
     const handleGroupBySelectUpdate = (value: string[]) => {
         handleStorageNodesGroupByParamChange(value[0]);
@@ -87,9 +99,7 @@ export function StorageNodesControls({
                         hasClear
                         placeholder={'-'}
                         width={150}
-                        defaultValue={
-                            storageNodesGroupByParam ? [storageNodesGroupByParam] : undefined
-                        }
+                        defaultValue={selectedGroupBy ? [selectedGroupBy.value] : undefined}
                         onUpdate={handleGroupBySelectUpdate}
                         options={nodesGroupByOptions}
                     />

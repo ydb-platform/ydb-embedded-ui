@@ -1,3 +1,4 @@
+import type {StorageType} from '../../store/reducers/storage/types';
 import {TENANT_SUMMARY_TABS_IDS} from '../../store/reducers/tenant/constants';
 import type {TenantPage} from '../../store/reducers/tenant/types';
 import type {paramSetup} from '../../store/state-url-mapping';
@@ -11,6 +12,7 @@ type TenantQueryParams = {
 
 type AdditionalQueryParams = {
     databasePage?: TenantPage;
+    type?: StorageType;
     database?: string;
     name?: string;
     clusterName?: string;
