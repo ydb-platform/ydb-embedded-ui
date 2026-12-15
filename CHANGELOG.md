@@ -1,5 +1,14 @@
 # Changelog
 
+## [23.3.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.3.0...v23.3.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **PDisk:** use PDisk slot size as VDisk size limit on PDisk page ([#4688](https://github.com/ydb-platform/ydb-embedded-ui/issues/4688)) ([d1a89b8](https://github.com/ydb-platform/ydb-embedded-ui/commit/d1a89b88e2bd83686392d26d2a1b0814daa1b778))
+* **query:** keep partial rows reachable after a stream error ([#4727](https://github.com/ydb-platform/ydb-embedded-ui/issues/4727)) ([37181f2](https://github.com/ydb-platform/ydb-embedded-ui/commit/37181f23d44bdc3e44b434887a6bcfe064d04afe))
+* **TableWithControlsLayout:** keep column setup and controls reachable ([#4667](https://github.com/ydb-platform/ydb-embedded-ui/issues/4667)) ([c126d73](https://github.com/ydb-platform/ydb-embedded-ui/commit/c126d738a90b0faf21977206fb24e37c6a136285))
+
 ## [23.3.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.2.0...v23.3.0) (2026-12-11)
 
 
