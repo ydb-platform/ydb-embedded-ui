@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 
-import {BridgeSyncStatus} from '../../../src/types/api/cluster';
+import type {TBridgeInfo} from '../../../src/types/api/cluster';
+import {BridgePileState, BridgeSyncStatus} from '../../../src/types/api/cluster';
 import {PageModel} from '../../models/PageModel';
 import {backend, databasesPage, nodesPage, storagePage} from '../../utils/constants';
 import {ClusterPage} from '../cluster/ClusterPage';
@@ -576,6 +577,85 @@ test.describe('Bridge mode - Storage group page', () => {
 });
 
 test.describe('Bridge mode - Cluster Overview', () => {
+    test('on: shows only reported database counts in Details, including zero', async ({page}) => {
+        await mockCapabilities(page, true, {'/viewer/cluster': 12});
+        await mockBridgeHealthcheck(page);
+        const piles = [{Name: 'r1', State: BridgePileState.PRIMARY}];
+        let counts: TBridgeInfo = {BridgeDatabases: '8', NonBridgeDatabases: '5'};
+        await page.route('**/viewer/json/cluster?*', (route) =>
+            route.fulfill({
+                json: {Version: 12, Domain: '/local', BridgeInfo: {Piles: piles, ...counts}},
+            }),
+        );
+
+        const clusterPage = new ClusterPage(page);
+        const details = page.getByTestId('cluster-details');
+        const row = details.getByTestId('cluster-database-counts');
+        const bridge = row.getByTestId('bridge-databases-count');
+        const nonBridge = row.getByTestId('non-bridge-databases-count');
+        await clusterPage.goto();
+        await expect(details).toBeVisible();
+        await expect(bridge).toHaveText('Bridge : 8');
+        await expect(nonBridge).toHaveText('Non-bridge : 5');
+
+        counts = {BridgeDatabases: '0'};
+        await page.reload();
+        await expect(bridge).toHaveText('Bridge : 0');
+        await expect(nonBridge).toHaveCount(0);
+
+        counts = {NonBridgeDatabases: '0'};
+        await page.reload();
+        await expect(nonBridge).toHaveText('Non-bridge : 0');
+        await expect(bridge).toHaveCount(0);
+
+        counts = {};
+        await page.reload();
+        await expect(clusterPage.pileCards).toHaveCount(1);
+        await expect(row).toHaveCount(0);
+        await expect(details).toHaveCount(0);
+    });
+
+    test('on: shows pile sync metrics and keeps the description without Sync', async ({page}) => {
+        await mockCapabilities(page, true);
+        await mockBridgeHealthcheck(page);
+        const piles = [
+            {Name: 'r1', State: BridgePileState.PRIMARY},
+            {
+                Name: 'r2',
+                State: BridgePileState.NOT_SYNCHRONIZED,
+                Sync: {BytesRemaining: '5400000000', BytesPerSecond: '8000000', SecondsLeft: '675'},
+            },
+            {
+                Name: 'r3',
+                State: BridgePileState.NOT_SYNCHRONIZED,
+                Sync: {BytesRemaining: '0', BytesPerSecond: '0'},
+            },
+        ];
+        await page.route('**/viewer/json/cluster?*', (route) =>
+            route.fulfill({json: {Version: 12, Domain: '/local', BridgeInfo: {Piles: piles}}}),
+        );
+        const clusterPage = new ClusterPage(page);
+        await clusterPage.goto();
+        const popup = page.getByTestId('bridge-pile-sync-details');
+        const metrics = popup.getByRole('definition');
+        const hoverPile = async (name: string) => {
+            await page.mouse.move(1, 1);
+            await expect(popup).toBeHidden();
+            const card = clusterPage.pileCards.filter({hasText: name});
+            await card.getByRole('button', {name: /^(Primary|Not synchronised)/}).hover();
+        };
+
+        await hoverPile('r2');
+        await expect(popup).toContainText('Pile synchronisation');
+        await expect(metrics).toHaveText(['5.4 GB', '8 MB/s', '~11min remaining']);
+        await hoverPile('r3');
+        await expect(metrics).toHaveText(['0 B', '0 B/s', '—']);
+        await hoverPile('r1');
+        await expect(popup).toHaveText(
+            'Primary pile that currently participates in operation execution.',
+        );
+    });
+
     test('on: uses cluster database counts and ignores legacy per-pile counts', async ({page}) => {
         await mockCapabilities(page, true);
         await mockBridgeVisualScenario(page);
