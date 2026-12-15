@@ -121,14 +121,17 @@ test.describe('Query assistant action', () => {
     });
 
     test('keeps already received rows visible under a streaming failure', async ({page}) => {
+        await page.setViewportSize({width: 1280, height: 640});
         await mockApi(page, 'stream');
         await page.goto(`${queryPage}&queryAssistantFixture`);
         await setupMockStreamingFetch(page, {errorAfterChunks: 2});
         const editor = await runFailedQuery(page);
         await expect(editor.resultTable.getCellValue(2, 2)).resolves.toBe('2');
-        await expect(
-            editor.getResultAreaLocator().getByTestId('query-issues-banner'),
-        ).toBeVisible();
+        const area = editor.getResultAreaLocator();
+        await expect(area.getByTestId('query-issues-banner')).toBeVisible();
+        await area.getByRole('button', {name: 'Show details'}).click();
+        // A row hidden behind the sticky table header still passes toBeVisible().
+        await area.getByText('2', {exact: true}).last().click({trial: true});
     });
 
     for (const [mode, suffix] of [
