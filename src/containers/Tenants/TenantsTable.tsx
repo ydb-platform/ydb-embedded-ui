@@ -308,7 +308,7 @@ const TenantsTableContent = ({
                     </Label>
                 ),
             },
-            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns() : []),
+            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns(tenantLinks) : []),
             {
                 name: DATABASES_COLUMNS_IDS.CPU,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.CPU],

@@ -38,15 +38,21 @@ function SyncDetails({group}: {group: PreparedStorageGroup}) {
 
 export function StorageGroupSyncPopover({group}: {group: PreparedStorageGroup}) {
     if (!hasSyncDetails(group)) {
-        return <BridgeSyncStatusLabel status={group.BridgeSyncStatus} />;
+        return <BridgeSyncStatusLabel status={group.BridgeSyncStatus} width="auto" />;
     }
     return (
         <HoverPopup
             placement={['right-start', 'left-start', 'bottom-start']}
+            offset={{mainAxis: 2, crossAxis: 0}}
             renderPopupContent={() => <SyncDetails group={group} />}
         >
-            <Flex as="span" inline onClick={(event) => event.stopPropagation()}>
-                <BridgeSyncStatusLabel status={group.BridgeSyncStatus} withInfo interactive />
+            <Flex as="span" inline maxWidth="100%" onClick={(event) => event.stopPropagation()}>
+                <BridgeSyncStatusLabel
+                    status={group.BridgeSyncStatus}
+                    width="auto"
+                    withInfo
+                    interactive
+                />
             </Flex>
         </HoverPopup>
     );

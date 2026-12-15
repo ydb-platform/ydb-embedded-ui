@@ -7,7 +7,10 @@ import {
 } from '../../components/nodesColumns/constants';
 import type {NodesColumnId} from '../../components/nodesColumns/constants';
 import type {NodesColumn} from '../../components/nodesColumns/types';
-import {useBridgeModeEnabled} from '../../store/reducers/capabilities/hooks';
+import {
+    useBridgeModeEnabled,
+    useNodesBridgePileGroupingAvailable,
+} from '../../store/reducers/capabilities/hooks';
 import type {NodesGroupByField} from '../../types/api/nodes';
 import {
     useIsUserAllowedToMakeChanges,
@@ -56,6 +59,7 @@ export function Nodes({
     const columns = useGetNodesColumns({columns: externalColumns, database, columnsSettings});
 
     const bridgeModeEnabled = useBridgeModeEnabled();
+    const bridgePileGroupingAvailable = useNodesBridgePileGroupingAvailable();
 
     const columnsWithPile = React.useMemo(() => {
         return bridgeModeEnabled
@@ -88,13 +92,16 @@ export function Nodes({
     }, [columnsWithPile, isUserAllowedToMakeChanges, isViewerUser]);
 
     const effectiveGroupByParams = React.useMemo(() => {
-        if (!bridgeModeEnabled || !groupByParams) {
+        if (!groupByParams) {
             return groupByParams;
+        }
+        if (!bridgePileGroupingAvailable) {
+            return groupByParams.filter((field) => field !== 'PileName');
         }
         return groupByParams.includes('PileName')
             ? groupByParams
             : ([...groupByParams, 'PileName'] as NodesGroupByField[]);
-    }, [bridgeModeEnabled, groupByParams]);
+    }, [bridgePileGroupingAvailable, groupByParams]);
 
     return (
         <PaginatedNodes
