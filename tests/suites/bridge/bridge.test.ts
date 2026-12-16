@@ -293,6 +293,10 @@ test.describe('Bridge mode - Storage groups', () => {
             }
             await expect(storage.getGroupRow(groupId)).toBeVisible();
 
+            await expect(
+                storage.table.getByRole('columnheader', {name: 'Bridge pile', exact: true}),
+            ).toHaveCount(viewerAllowed ? 1 : 0);
+
             const modeHeader = storage.table.getByRole('columnheader', {name: 'Mode', exact: true});
             const modeLabel = modeHeader.getByText('Mode', {exact: true});
             await expect(
