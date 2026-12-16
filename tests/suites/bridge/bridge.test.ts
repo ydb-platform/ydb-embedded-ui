@@ -840,6 +840,30 @@ test.describe('Bridge mode - Cluster Overview', () => {
         await expect(currentPile.getByRole('img', {name: 'You are here'})).toBeVisible();
     });
 
+    test('on: shows the current pile and healthcheck for a viewer without monitoring access', async ({
+        page,
+    }) => {
+        await page.route('**/viewer/json/whoami*', (route) =>
+            route.fulfill({
+                json: {UserSID: 'viewer', IsViewerAllowed: true, IsMonitoringAllowed: false},
+            }),
+        );
+        await mockCapabilities(page, true);
+        await mockClusterWithBridgePiles(page);
+        await mockBridgeHealthcheck(page);
+
+        const clusterPage = new ClusterPage(page);
+        await clusterPage.goto();
+        const currentPile = clusterPage.pileCards.filter({hasText: 'r2'});
+        await expect(currentPile.getByRole('img', {name: 'You are here'})).toBeVisible();
+        await expect(currentPile.getByTestId('bridge-pile-healthcheck')).toHaveAccessibleName(
+            /Good/,
+        );
+        const failingPile = clusterPage.pileCards.filter({hasText: 'all-group-statuses-pile'});
+        await failingPile.getByTestId('bridge-pile-healthcheck').getByRole('button').click();
+        await expect(page.getByTestId('healthcheck-issue-failing-pile-leaf')).toBeVisible();
+    });
+
     test('on: shows unavailable healthcheck as non-interactive unknown', async ({page}) => {
         await mockCapabilities(page, true);
         await mockClusterWithBridgePiles(page);
