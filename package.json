@@ -84,6 +84,8 @@
     "unused": "npx knip --include dependencies,files,exports,types",
     "package": "rm -rf dist && tsc -p tsconfig.package.json && copyfiles -u 1 'src/**/*.{css,scss,svg}' dist",
     "test": "jest",
+    "eval:agents": "node evals/agents/run.mjs",
+    "eval:agents:check": "node --test evals/agents/grader.test.mjs",
     "prepublishOnly": "npm run package",
     "typecheck": "tsc --noEmit",
     "prepare": "husky",

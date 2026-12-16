@@ -39,6 +39,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+      - run: npm run eval:agents:check
       - name: Release report Docker smoke
         timeout-minutes: 15
         run: node .github/workflows/scripts/smoke-release-report.js
