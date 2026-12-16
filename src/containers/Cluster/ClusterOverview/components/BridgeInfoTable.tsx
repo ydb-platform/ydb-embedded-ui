@@ -36,7 +36,6 @@ import {cn} from '../../../../utils/cn';
 import {EMPTY_DATA_PLACEHOLDER} from '../../../../utils/constants';
 import {formatNumber} from '../../../../utils/dataFormatters/dataFormatters';
 import {useAutoRefreshInterval, useTypedSelector} from '../../../../utils/hooks';
-import {useIsUserAllowedToMakeChanges} from '../../../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {parseOptionalNonNegativeNumber} from '../../../../utils/utils';
 import {useClusterHealthcheckQueryParams} from '../../ClusterDrawerHealthcheck';
 import i18n from '../../i18n';
@@ -174,7 +173,6 @@ interface BridgeInfoTableProps {
 interface BridgePileCardProps {
     pile: TBridgePile;
     current: boolean;
-    healthcheckAllowed: boolean;
     healthcheckAvailable: boolean;
     healthcheckSupportsPiles: boolean;
     healthcheckLoading: boolean;
@@ -185,7 +183,6 @@ interface BridgePileCardProps {
 const BridgePileCard = React.memo(function BridgePileCard({
     pile,
     current,
-    healthcheckAllowed,
     healthcheckAvailable,
     healthcheckSupportsPiles,
     healthcheckLoading,
@@ -291,34 +288,32 @@ const BridgePileCard = React.memo(function BridgePileCard({
                 ) : (
                     <DefinitionList.Item name={i18n('field_nodes')}>{nodes}</DefinitionList.Item>
                 )}
-                {healthcheckAllowed && (
-                    <DefinitionList.Item name={i18n('field_healthcheck')}>
-                        {healthcheckLoading ? (
-                            <Skeleton className={b('healthcheck-skeleton')} />
-                        ) : (
-                            <Flex shrink={0}>
-                                <EntityStatus.Label
-                                    view="compact"
-                                    status={pileHealthcheck.status}
-                                    checkIcon="check"
-                                    tooltipTitle={
-                                        pileHealthcheck.status === EFlag.Green
-                                            ? i18n('context_bridge-pile-no-issues')
-                                            : undefined
-                                    }
-                                    size="xxs"
-                                    iconSize={12}
-                                    onClick={
-                                        pileHealthcheck.target ? handleHealthcheckClick : undefined
-                                    }
-                                    aria-label={healthcheckAccessibleName}
-                                    tabIndex={pileHealthcheck.target ? undefined : 0}
-                                    qa="bridge-pile-healthcheck"
-                                />
-                            </Flex>
-                        )}
-                    </DefinitionList.Item>
-                )}
+                <DefinitionList.Item name={i18n('field_healthcheck')}>
+                    {healthcheckLoading ? (
+                        <Skeleton className={b('healthcheck-skeleton')} />
+                    ) : (
+                        <Flex shrink={0}>
+                            <EntityStatus.Label
+                                view="compact"
+                                status={pileHealthcheck.status}
+                                checkIcon="check"
+                                tooltipTitle={
+                                    pileHealthcheck.status === EFlag.Green
+                                        ? i18n('context_bridge-pile-no-issues')
+                                        : undefined
+                                }
+                                size="xxs"
+                                iconSize={12}
+                                onClick={
+                                    pileHealthcheck.target ? handleHealthcheckClick : undefined
+                                }
+                                aria-label={healthcheckAccessibleName}
+                                tabIndex={pileHealthcheck.target ? undefined : 0}
+                                qa="bridge-pile-healthcheck"
+                            />
+                        </Flex>
+                    )}
+                </DefinitionList.Item>
             </DefinitionList>
         </Flex>
     );
@@ -331,7 +326,6 @@ export const BridgeInfoTable = React.memo(function BridgeInfoTable({
     clusterName,
 }: BridgeInfoTableProps) {
     const [autoRefreshInterval] = useAutoRefreshInterval();
-    const isMonitoringAllowed = useIsUserAllowedToMakeChanges();
     const {handleOpenHealthcheckIssue} = useClusterHealthcheckQueryParams();
     const {
         currentData: healthcheckData,
@@ -341,17 +335,14 @@ export const BridgeInfoTable = React.memo(function BridgeInfoTable({
         {database: database ?? '', clusterName},
         {
             pollingInterval: autoRefreshInterval,
-            skip: !database || !isMonitoringAllowed,
+            skip: !database,
         },
     );
     const leavesIssues = useTypedSelector((state) =>
         selectLeavesIssues(state, database ?? '', clusterName),
     );
 
-    const healthcheckAvailable =
-        Boolean(isMonitoringAllowed) &&
-        healthcheckData !== undefined &&
-        healthcheckError === undefined;
+    const healthcheckAvailable = healthcheckData !== undefined && healthcheckError === undefined;
     const healthcheckLoading = healthcheckData === undefined && healthcheckFetching;
     const currentPileName = healthcheckData?.location?.pile?.name;
     const healthcheckSupportsPiles = healthcheckData?.location?.pile !== undefined;
@@ -375,7 +366,6 @@ export const BridgeInfoTable = React.memo(function BridgeInfoTable({
                         key={pile.PileId ?? pile.Name ?? index}
                         pile={pile}
                         current={current}
-                        healthcheckAllowed={Boolean(isMonitoringAllowed)}
                         healthcheckAvailable={healthcheckAvailable}
                         healthcheckSupportsPiles={healthcheckSupportsPiles}
                         healthcheckLoading={healthcheckLoading}
