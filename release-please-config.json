@@ -6,7 +6,7 @@
   "pull-request-title-pattern": "chore(${branch}): release ${version}",
   "packages": {
     ".": {
-      "release-as": "22.3.0-hotfix.1"
+      "release-as": "22.3.0-hotfix.2"
     }
   }
 }
