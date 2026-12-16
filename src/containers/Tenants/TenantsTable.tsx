@@ -17,7 +17,11 @@ import {TableColumnSetup} from '../../components/TableColumnSetup/TableColumnSet
 import {TableWithControlsLayout} from '../../components/TableWithControlsLayout/TableWithControlsLayout';
 import {TenantNameWrapper} from '../../components/TenantNameWrapper/TenantNameWrapper';
 import {getTenantLink} from '../../components/TenantNameWrapper/utils';
-import {useEmMetaAvailable} from '../../store/reducers/capabilities/hooks';
+import {
+    useBridgeModeEnabled,
+    useEmMetaAvailable,
+    useViewerTenantInfoHasBridgeFields,
+} from '../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../store/reducers/cluster/cluster';
 import {
     filterTenantsByDomain,
@@ -48,6 +52,7 @@ import {isNumeric} from '../../utils/utils';
 
 import type {DatabaseStatusClickHandler} from './DatabaseDrawerHealthcheck';
 import {DatabaseDrawerHealthcheck} from './DatabaseDrawerHealthcheck';
+import {getDatabaseBridgeColumns} from './bridgeColumns';
 import {
     DATABASES_COLUMNS_IDS,
     DATABASES_COLUMNS_TITLES,
@@ -146,6 +151,9 @@ const TenantsTableContent = ({
     const [sortParams, setSortParams] = React.useState<SortOrder | SortOrder[] | undefined>();
 
     const isCreateDBAvailable = useEmMetaAvailable() && uiFactory.onCreateDB !== undefined;
+    const bridgeModeEnabled = useBridgeModeEnabled();
+    const tenantInfoHasBridgeFields = useViewerTenantInfoHasBridgeFields();
+    const bridgeColumnsAvailable = bridgeModeEnabled && tenantInfoHasBridgeFields;
 
     const {domain: domainRoot, settings} = useClusterBaseInfo();
 
@@ -300,6 +308,7 @@ const TenantsTableContent = ({
                     </Label>
                 ),
             },
+            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns(tenantLinks) : []),
             {
                 name: DATABASES_COLUMNS_IDS.CPU,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.CPU],
@@ -394,6 +403,7 @@ const TenantsTableContent = ({
 
         return columns;
     }, [
+        bridgeColumnsAvailable,
         clusterName,
         additionalTenantsProps,
         environmentName,

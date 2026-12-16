@@ -2,10 +2,15 @@ import type {Page, Route} from '@playwright/test';
 
 import {BridgePileGroupStatus, BridgePileState} from '../../../src/types/api/cluster';
 import {SelfCheckResult, StatusFlag} from '../../../src/types/api/healthcheck';
+import type {TGroupsStorageGroupInfo} from '../../../src/types/api/storage';
 
 import {bridgeVisualCluster, bridgeVisualHealthcheck} from './fixtures/bridgeVisualScenario';
 
-export const mockCapabilities = (page: Page, enabled: boolean) => {
+export const mockCapabilities = (
+    page: Page,
+    enabled: boolean,
+    capabilities: Record<string, number> = {},
+) => {
     return page.route(`**/viewer/capabilities`, async (route: Route) => {
         await route.fulfill({
             status: 200,
@@ -15,6 +20,7 @@ export const mockCapabilities = (page: Page, enabled: boolean) => {
                 Settings: {Cluster: {BridgeModeEnabled: enabled}},
                 Capabilities: {
                     '/viewer/cluster': 5, // > 4 to enable cluster dashboard
+                    ...capabilities,
                 },
             }),
         });
@@ -23,6 +29,17 @@ export const mockCapabilities = (page: Page, enabled: boolean) => {
 
 export const mockNodesWithPile = (page: Page) => {
     return page.route(`**/viewer/json/nodes?*`, async (route: Route) => {
+        const {searchParams} = new URL(route.request().url());
+        if (searchParams.get('group') === 'PileName') {
+            await route.fulfill({
+                json: {
+                    FoundNodes: 1,
+                    TotalNodes: 1,
+                    NodeGroups: [{GroupName: 'r1', NodeCount: 1}],
+                },
+            });
+            return;
+        }
         await route.fulfill({
             status: 200,
             contentType: 'application/json',
@@ -47,18 +64,16 @@ export const mockNodesWithPile = (page: Page) => {
     });
 };
 
-export const mockStorageGroupsWithPile = (page: Page) => {
-    return page.route(`**/storage/groups?*`, async (route: Route) => {
-        await route.fulfill({
-            status: 200,
-            contentType: 'application/json',
-            body: JSON.stringify({
+export const mockStorageGroup = (page: Page, group: TGroupsStorageGroupInfo) => {
+    return page.route('**/storage/groups?*', (route) =>
+        route.fulfill({
+            json: {
                 FoundGroups: 1,
                 TotalGroups: 1,
-                StorageGroups: [{GroupId: '1', PoolName: 'p', MediaType: 'NVME', PileName: 'r1'}],
-            }),
-        });
-    });
+                StorageGroups: [group],
+            },
+        }),
+    );
 };
 
 export const mockBridgeHealthcheck = (page: Page, currentPileName: string | null = 'r2') => {
@@ -195,7 +210,7 @@ export const mockBridgeVisualLoadingScenario = async (page: Page) => {
     return releaseHealthcheck;
 };
 
-export const mockClusterWithBridgePiles = (page: Page) => {
+export const mockClusterWithBridgePiles = (page: Page, primaryPile: 'r1' | 'r2' = 'r1') => {
     return page.route(`**/viewer/json/cluster?*`, async (route: Route) => {
         await route.fulfill({
             status: 200,
@@ -273,7 +288,10 @@ export const mockClusterWithBridgePiles = (page: Page) => {
                         {
                             PileId: 1,
                             Name: 'r1',
-                            State: BridgePileState.PRIMARY,
+                            State:
+                                primaryPile === 'r1'
+                                    ? BridgePileState.PRIMARY
+                                    : BridgePileState.SYNCHRONIZED,
                             Nodes: 16,
                             GroupStatuses: {
                                 [BridgePileGroupStatus.FULL]: 24,
@@ -283,7 +301,10 @@ export const mockClusterWithBridgePiles = (page: Page) => {
                         {
                             PileId: 2,
                             Name: 'r2',
-                            State: BridgePileState.SYNCHRONIZED,
+                            State:
+                                primaryPile === 'r2'
+                                    ? BridgePileState.PRIMARY
+                                    : BridgePileState.SYNCHRONIZED,
                             Nodes: 12,
                             GroupStatuses: {
                                 [BridgePileGroupStatus.FULL]: 36,

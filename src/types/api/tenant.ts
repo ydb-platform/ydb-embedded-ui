@@ -1,3 +1,4 @@
+import type {BridgeDatabaseCounts, BridgeSyncStatus} from './cluster';
 import type {EFlag} from './enums';
 import type {TMemoryStats, TPoolStats} from './nodes';
 import type {TTabletStateInfo} from './tablet';
@@ -21,11 +22,22 @@ export interface TTenantInfo {
     Errors?: string[];
 }
 
+export interface TBridgeDatabaseSyncInfo {
+    GroupCountsBySyncStatus?: BridgeDatabaseCounts;
+    BytesRemaining?: string;
+    BytesRemainingComplete?: boolean;
+    BytesPerSecond?: string;
+    SecondsLeft?: string;
+}
+
 export interface TTenant {
     Name?: string;
     Id?: string;
     Cluster?: string;
     Type?: ETenantType;
+    BridgeMode?: boolean;
+    BridgeSyncStatus?: BridgeSyncStatus;
+    BridgeSync?: TBridgeDatabaseSyncInfo;
     State?: State;
     StateStats?: THiveDomainStatsStateCount[];
     Metrics?: TMetrics;

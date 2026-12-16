@@ -1,33 +1,49 @@
 import React from 'react';
 
 import {
-    Archive,
     ArrowChevronRight,
     Ban,
-    ChevronRight,
+    Check,
     CirclePause,
+    CrownDiamond,
     LinkSlash,
     MapPin,
 } from '@gravity-ui/icons';
-import {Flex, Icon, Label, Text} from '@gravity-ui/uikit';
+import {
+    Card,
+    DefinitionList,
+    Flex,
+    Icon,
+    Label,
+    Popover,
+    Progress,
+    Text,
+    Tooltip,
+    text,
+} from '@gravity-ui/uikit';
 import type {LabelProps} from '@gravity-ui/uikit';
 
-import {EntityStatus} from '../../../../components/EntityStatus/EntityStatus';
-import {LabelWithHelpMark} from '../../../../components/LabelWithHelpMark/LabelWithHelpMark';
+import {EFlagToStatusName, EntityStatus} from '../../../../components/EntityStatus/EntityStatus';
 import {Skeleton} from '../../../../components/Skeleton/Skeleton';
 import {
     healthcheckApi,
     selectLeavesIssues,
 } from '../../../../store/reducers/healthcheckInfo/healthcheckInfo';
-import type {TBridgePile} from '../../../../types/api/cluster';
+import type {TBridgeInfo, TBridgePile} from '../../../../types/api/cluster';
 import {BridgePileState} from '../../../../types/api/cluster';
+import {EFlag} from '../../../../types/api/enums';
 import {cn} from '../../../../utils/cn';
 import {EMPTY_DATA_PLACEHOLDER} from '../../../../utils/constants';
 import {formatNumber} from '../../../../utils/dataFormatters/dataFormatters';
 import {useAutoRefreshInterval, useTypedSelector} from '../../../../utils/hooks';
+import {useIsUserAllowedToMakeChanges} from '../../../../utils/hooks/useIsUserAllowedToMakeChanges';
+import {parseOptionalNonNegativeNumber} from '../../../../utils/utils';
 import {useClusterHealthcheckQueryParams} from '../../ClusterDrawerHealthcheck';
 import i18n from '../../i18n';
 
+import {BridgeDatabasesSummary} from './BridgeDatabasesSummary';
+import {BridgePileSyncDetails} from './BridgePileSyncDetails';
+import {getBridgeNodesProgress} from './bridgeInfo';
 import type {BridgePileHealthcheckTarget} from './bridgePileHealthcheck';
 import {getBridgePileHealthcheck} from './bridgePileHealthcheck';
 
@@ -47,7 +63,8 @@ function getBridgePileStateInfo(state?: BridgePileState): BridgePileStateInfo {
         case BridgePileState.PRIMARY:
             return {
                 label: i18n('value_bridge-state-primary'),
-                theme: 'normal',
+                theme: 'utility',
+                icon: <Icon data={CrownDiamond} size={12} />,
                 help: i18n('context_bridge-pile-state-primary'),
             };
         case BridgePileState.PROMOTED:
@@ -60,7 +77,8 @@ function getBridgePileStateInfo(state?: BridgePileState): BridgePileStateInfo {
         case BridgePileState.SYNCHRONIZED:
             return {
                 label: i18n('value_bridge-state-synchronised'),
-                theme: 'normal',
+                theme: 'success',
+                icon: <Icon data={Check} size={12} />,
                 help: i18n('context_bridge-pile-state-synchronised'),
             };
         case BridgePileState.NOT_SYNCHRONIZED:
@@ -97,8 +115,58 @@ function getBridgePileStateInfo(state?: BridgePileState): BridgePileStateInfo {
     }
 }
 
+function BridgePileStateLabel({pile}: {pile: TBridgePile}) {
+    const {label, theme, icon, help} = getBridgePileStateInfo(pile.State);
+    if (!label) {
+        return null;
+    }
+
+    if (!help && !pile.Sync) {
+        return (
+            <Label theme={theme} size="xs" icon={icon} className={b('state-label')}>
+                {label}
+            </Label>
+        );
+    }
+
+    const title =
+        pile.State === BridgePileState.PRIMARY && !pile.Sync
+            ? undefined
+            : i18n('title_bridge-pile-sync');
+
+    return (
+        <Popover
+            aria-label={title ?? label}
+            placement={['right-start', 'left-start', 'bottom-start']}
+            className={b('state-help-popover')}
+            hasArrow
+            enableSafePolygon
+            content={<BridgePileSyncDetails title={title} description={help} sync={pile.Sync} />}
+        >
+            <span
+                className={b('state-label')}
+                role="button"
+                tabIndex={0}
+                aria-label={
+                    title
+                        ? i18n('label_bridge-pile-sync-details', {
+                              status: label,
+                              pileName: pile.Name?.trim() || label,
+                          })
+                        : label
+                }
+            >
+                <Label theme={theme} size="xs" icon={icon} type="info">
+                    {label}
+                </Label>
+            </span>
+        </Popover>
+    );
+}
+
 interface BridgeInfoTableProps {
     piles: TBridgePile[];
+    bridgeInfo?: TBridgeInfo;
     database?: string;
     clusterName?: string;
 }
@@ -106,6 +174,7 @@ interface BridgeInfoTableProps {
 interface BridgePileCardProps {
     pile: TBridgePile;
     current: boolean;
+    healthcheckAllowed: boolean;
     healthcheckAvailable: boolean;
     healthcheckSupportsPiles: boolean;
     healthcheckLoading: boolean;
@@ -116,39 +185,13 @@ interface BridgePileCardProps {
 const BridgePileCard = React.memo(function BridgePileCard({
     pile,
     current,
+    healthcheckAllowed,
     healthcheckAvailable,
     healthcheckSupportsPiles,
     healthcheckLoading,
     leavesIssues,
     onHealthcheckClick,
 }: BridgePileCardProps) {
-    const stateStatus = React.useMemo(() => {
-        const {label, theme, icon, help} = getBridgePileStateInfo(pile.State);
-        if (!label) {
-            return null;
-        }
-
-        return (
-            <LabelWithHelpMark
-                theme={theme}
-                size="xs"
-                icon={icon}
-                className={b('state-label')}
-                contentGap={2}
-                help={help}
-                helpMarkProps={{
-                    className: b('state-help'),
-                    popoverProps: {
-                        placement: ['top', 'bottom'],
-                        className: b('state-help-popover'),
-                    },
-                }}
-            >
-                {label}
-            </LabelWithHelpMark>
-        );
-    }, [pile.State]);
-
     const pileHealthcheck = React.useMemo(
         () =>
             getBridgePileHealthcheck(
@@ -162,70 +205,133 @@ const BridgePileCard = React.memo(function BridgePileCard({
 
     const pileName = pile.Name?.trim() || EMPTY_DATA_PLACEHOLDER;
     const nodes = pile.Nodes === undefined ? EMPTY_DATA_PLACEHOLDER : formatNumber(pile.Nodes);
+    const hasRoleCounters = [
+        pile.StorageNodes,
+        pile.AliveStorageNodes,
+        pile.ComputeNodes,
+        pile.AliveComputeNodes,
+    ].some((value) => value !== undefined);
+    const formatCount = (value?: number) => {
+        const count = parseOptionalNonNegativeNumber(value);
+        return count === undefined ? EMPTY_DATA_PLACEHOLDER : formatNumber(count);
+    };
+    const nodeCounters = [
+        {kind: 'storage', total: pile.StorageNodes, alive: pile.AliveStorageNodes},
+        {kind: 'compute', total: pile.ComputeNodes, alive: pile.AliveComputeNodes},
+    ] as const;
     const handleHealthcheckClick = () => {
         if (pileHealthcheck.target) {
             onHealthcheckClick(pileHealthcheck.target);
         }
     };
+    const healthcheckAccessibleName = `${i18n('label_bridge-pile-health-status-prefix', {pileName})} ${EFlagToStatusName[pileHealthcheck.status]}`;
 
     return (
-        <Flex direction="column" gap={2} className={b('pile')}>
-            <Flex justifyContent="space-between" alignItems="flex-start" gap={2} width="100%">
-                <Text variant="subheader-1" ellipsis className={b('pile-name')}>
-                    {pileName}
-                </Text>
-                {current ? (
-                    <Label
-                        theme="clear"
-                        size="xs"
-                        icon={<Icon data={MapPin} size={12} />}
-                        className={b('current-pile')}
-                    >
-                        {i18n('label_you-are-here')}
-                    </Label>
-                ) : null}
-            </Flex>
-            <Flex gap={2} alignItems="center" wrap>
-                {stateStatus}
-                {healthcheckLoading ? (
-                    <Skeleton className={b('healthcheck-skeleton')} />
-                ) : (
-                    <EntityStatus.Label
-                        status={pileHealthcheck.status}
-                        size="xs"
-                        className={b('healthcheck-status')}
-                        onClick={pileHealthcheck.target ? handleHealthcheckClick : undefined}
-                        endContent={
-                            pileHealthcheck.target ? (
-                                <Icon data={ChevronRight} size={12} />
-                            ) : undefined
-                        }
-                        qa="bridge-pile-healthcheck"
-                    >
-                        {pileHealthcheck.target ? (
-                            <span className={b('healthcheck-accessible-prefix')}>
-                                {i18n('label_bridge-pile-health-status-prefix', {pileName})}
+        <Flex as={Card} view="outlined" direction="column" gap={3} className={b('pile')}>
+            <Flex justifyContent="space-between" alignItems="center" gap={2} width="100%">
+                <Flex alignItems="center" gap={1} minWidth={0}>
+                    <Text variant="subheader-1" ellipsis className={b('pile-name')}>
+                        {pileName}
+                    </Text>
+                    {current ? (
+                        <Tooltip content={i18n('context_bridge-pile-current')}>
+                            <span
+                                role="img"
+                                aria-label={i18n('label_you-are-here')}
+                                className={b('current-pile')}
+                                tabIndex={0}
+                            >
+                                <Label
+                                    theme="info"
+                                    size="xs"
+                                    icon={<Icon data={MapPin} size={12} />}
+                                    qa="bridge-current-pile"
+                                />
                             </span>
-                        ) : null}
-                    </EntityStatus.Label>
+                        </Tooltip>
+                    ) : null}
+                </Flex>
+                <BridgePileStateLabel pile={pile} />
+            </Flex>
+            <DefinitionList nameMaxWidth={115} className={text({variant: 'body-1'}, b('details'))}>
+                {hasRoleCounters ? (
+                    nodeCounters.map(({kind, total, alive}) => {
+                        const title = i18n(
+                            kind === 'storage' ? 'field_storage-nodes' : 'field_compute-nodes',
+                        );
+                        const progress = getBridgeNodesProgress(total, alive);
+                        const count = i18n('value_nodes-alive', {
+                            alive: formatCount(alive),
+                            total: formatCount(total),
+                        });
+                        return (
+                            <DefinitionList.Item
+                                key={kind}
+                                name={<Text whiteSpace="nowrap">{title}</Text>}
+                            >
+                                <Flex
+                                    alignItems="center"
+                                    gap={2}
+                                    qa={'bridge-pile-' + kind + '-nodes'}
+                                >
+                                    {progress !== undefined && (
+                                        <span className={b('nodes-progress')} aria-hidden="true">
+                                            <Progress value={progress} size="xs" theme="info" />
+                                        </span>
+                                    )}
+                                    <Tooltip content={count} placement="top">
+                                        <Text ellipsis className={b('nodes-count')} tabIndex={0}>
+                                            {count}
+                                        </Text>
+                                    </Tooltip>
+                                </Flex>
+                            </DefinitionList.Item>
+                        );
+                    })
+                ) : (
+                    <DefinitionList.Item name={i18n('field_nodes')}>{nodes}</DefinitionList.Item>
                 )}
-            </Flex>
-            <Flex gap={1} alignItems="center" className={b('nodes')}>
-                <Icon data={Archive} size={14} />
-                <Text variant="body-1">
-                    {i18n('field_nodes')}: {nodes}
-                </Text>
-            </Flex>
+                {healthcheckAllowed && (
+                    <DefinitionList.Item name={i18n('field_healthcheck')}>
+                        {healthcheckLoading ? (
+                            <Skeleton className={b('healthcheck-skeleton')} />
+                        ) : (
+                            <Flex shrink={0}>
+                                <EntityStatus.Label
+                                    view="compact"
+                                    status={pileHealthcheck.status}
+                                    checkIcon="check"
+                                    tooltipTitle={
+                                        pileHealthcheck.status === EFlag.Green
+                                            ? i18n('context_bridge-pile-no-issues')
+                                            : undefined
+                                    }
+                                    size="xxs"
+                                    iconSize={12}
+                                    onClick={
+                                        pileHealthcheck.target ? handleHealthcheckClick : undefined
+                                    }
+                                    aria-label={healthcheckAccessibleName}
+                                    tabIndex={pileHealthcheck.target ? undefined : 0}
+                                    qa="bridge-pile-healthcheck"
+                                />
+                            </Flex>
+                        )}
+                    </DefinitionList.Item>
+                )}
+            </DefinitionList>
         </Flex>
     );
 });
 
 export const BridgeInfoTable = React.memo(function BridgeInfoTable({
     piles,
+    bridgeInfo,
     database,
     clusterName,
 }: BridgeInfoTableProps) {
     const [autoRefreshInterval] = useAutoRefreshInterval();
+    const isMonitoringAllowed = useIsUserAllowedToMakeChanges();
     const {handleOpenHealthcheckIssue} = useClusterHealthcheckQueryParams();
     const {
         currentData: healthcheckData,
@@ -235,45 +341,49 @@ export const BridgeInfoTable = React.memo(function BridgeInfoTable({
         {database: database ?? '', clusterName},
         {
             pollingInterval: autoRefreshInterval,
-            skip: !database,
+            skip: !database || !isMonitoringAllowed,
         },
     );
     const leavesIssues = useTypedSelector((state) =>
         selectLeavesIssues(state, database ?? '', clusterName),
     );
 
-    const healthcheckAvailable = healthcheckData !== undefined && healthcheckError === undefined;
+    const healthcheckAvailable =
+        Boolean(isMonitoringAllowed) &&
+        healthcheckData !== undefined &&
+        healthcheckError === undefined;
     const healthcheckLoading = healthcheckData === undefined && healthcheckFetching;
     const currentPileName = healthcheckData?.location?.pile?.name;
     const healthcheckSupportsPiles = healthcheckData?.location?.pile !== undefined;
 
     const sortedPiles = React.useMemo(() => {
         return piles
-            .map((pile, index) => ({pile, index}))
-            .sort((left, right) => {
-                const leftPrimary = left.pile.State === BridgePileState.PRIMARY;
-                const rightPrimary = right.pile.State === BridgePileState.PRIMARY;
-                if (leftPrimary !== rightPrimary) {
-                    return leftPrimary ? -1 : 1;
-                }
-                return left.index - right.index;
-            });
-    }, [piles]);
+            .map((pile, index) => ({
+                pile,
+                index,
+                current: Boolean(currentPileName?.trim() && pile.Name === currentPileName),
+            }))
+            .sort((left, right) => (left.pile.Name ?? '').localeCompare(right.pile.Name ?? ''));
+    }, [piles, currentPileName]);
 
     return (
-        <Flex wrap className={b()}>
-            {sortedPiles.map(({pile, index}) => (
-                <BridgePileCard
-                    key={pile.PileId ?? pile.Name ?? index}
-                    pile={pile}
-                    current={Boolean(currentPileName?.trim() && pile.Name === currentPileName)}
-                    healthcheckAvailable={healthcheckAvailable}
-                    healthcheckSupportsPiles={healthcheckSupportsPiles}
-                    healthcheckLoading={healthcheckLoading}
-                    leavesIssues={leavesIssues}
-                    onHealthcheckClick={handleOpenHealthcheckIssue}
-                />
-            ))}
+        <Flex direction="column" gap={3} className={b()}>
+            {bridgeInfo ? <BridgeDatabasesSummary bridgeInfo={bridgeInfo} /> : null}
+            <Flex wrap className={b('piles')}>
+                {sortedPiles.map(({pile, index, current}) => (
+                    <BridgePileCard
+                        key={pile.PileId ?? pile.Name ?? index}
+                        pile={pile}
+                        current={current}
+                        healthcheckAllowed={Boolean(isMonitoringAllowed)}
+                        healthcheckAvailable={healthcheckAvailable}
+                        healthcheckSupportsPiles={healthcheckSupportsPiles}
+                        healthcheckLoading={healthcheckLoading}
+                        leavesIssues={leavesIssues}
+                        onHealthcheckClick={handleOpenHealthcheckIssue}
+                    />
+                ))}
+            </Flex>
         </Flex>
     );
 });

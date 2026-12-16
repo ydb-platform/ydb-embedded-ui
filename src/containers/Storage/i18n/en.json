@@ -9,6 +9,7 @@
 
   "no-nodes": "No such nodes",
   "no-groups": "No such groups",
+  "alert_group-not-applied": "Grouping was not applied.",
 
   "no-data": "N/D"
 }

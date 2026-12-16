@@ -21,6 +21,8 @@ export const STORAGE_GROUPS_COLUMNS_IDS = {
     GroupId: 'GroupId',
     PoolName: 'PoolName',
     PileName: 'PileName',
+    BridgeMode: 'BridgeMode',
+    BridgeSyncStatus: 'BridgeSyncStatus',
     MediaType: 'MediaType',
     Erasure: 'Erasure',
     Used: 'Used',
@@ -92,7 +94,13 @@ export const STORAGE_GROUPS_COLUMNS_TITLES = {
         return i18n('type');
     },
     get PileName() {
-        return i18n('pile-name');
+        return i18n('field_bridge-pile');
+    },
+    get BridgeMode() {
+        return i18n('field_bridge-mode');
+    },
+    get BridgeSyncStatus() {
+        return i18n('field_bridge-sync-status');
     },
     get Erasure() {
         return i18n('erasure');
@@ -185,7 +193,10 @@ const STORAGE_GROUPS_COLUMNS_GROUP_BY_TITLES = {
         return i18n('pool-name');
     },
     get PileName() {
-        return i18n('pile-name');
+        return i18n('field_bridge-pile');
+    },
+    get BridgeSyncStatus() {
+        return i18n('field_bridge-sync-status');
     },
     get Kind() {
         return i18n('type');
@@ -213,6 +224,7 @@ const STORAGE_GROUPS_COLUMNS_GROUP_BY_TITLES = {
 const STORAGE_GROUPS_GROUP_BY_PARAMS = [
     'PoolName',
     'PileName',
+    'BridgeSyncStatus',
     'MediaType',
     'Encryption',
     'Erasure',
@@ -233,14 +245,21 @@ export const STORAGE_GROUPS_GROUP_BY_OPTIONS: SelectOption[] = STORAGE_GROUPS_GR
     },
 );
 
+export const BRIDGE_STORAGE_GROUP_BY_FIELDS = ['PileName', 'BridgeSyncStatus'] as const;
+
 export function getStorageGroupsGroupByOptions(
     blobMetricsEnabled: boolean,
     bridgeModeEnabled: boolean,
+    bridgeSyncGroupingAvailable = true,
 ) {
     const skippedValues = new Set<string>();
 
     if (!bridgeModeEnabled) {
-        skippedValues.add('PileName');
+        BRIDGE_STORAGE_GROUP_BY_FIELDS.forEach((field) => skippedValues.add(field));
+    }
+
+    if (!bridgeSyncGroupingAvailable) {
+        skippedValues.add('BridgeSyncStatus');
     }
 
     if (blobMetricsEnabled) {
@@ -268,6 +287,18 @@ export const GROUPS_COLUMNS_TO_DATA_FIELDS: Record<StorageGroupsColumnId, Groups
     GroupId: ['GroupId'],
     PoolName: ['PoolName'],
     PileName: ['PileName'],
+    BridgeMode: ['BridgeMode'],
+    BridgeSyncStatus: [
+        'BridgeSyncStatus',
+        'BridgeMode',
+        'BridgeGroups',
+        'BridgeSyncLastError',
+        'BridgeSyncLastErrorTimestamp',
+        'BridgeSyncLastProgressTimestamp',
+        'BridgeSyncCopyBytesPerSecond',
+        'BridgeSyncRemainingBytes',
+        'BridgeSyncSecondsLeft',
+    ],
     // We display MediaType and Encryption in one Type column
     MediaType: ['MediaType', 'Encryption'],
     Erasure: ['Erasure'],
@@ -299,7 +330,9 @@ const STORAGE_GROUPS_COLUMNS_TO_SORT_FIELDS: Record<
 > = {
     GroupId: 'GroupId',
     PoolName: 'PoolName',
-    PileName: undefined,
+    PileName: 'PileName',
+    BridgeMode: 'BridgeMode',
+    BridgeSyncStatus: 'BridgeSyncStatus',
     MediaType: 'MediaType',
     Erasure: 'Erasure',
     Used: 'Used',
@@ -323,10 +356,19 @@ const STORAGE_GROUPS_COLUMNS_TO_SORT_FIELDS: Record<
     CapacityAlert: 'CapacityAlert',
 };
 
-export function getStorageGroupsColumnSortField(columnId?: string) {
+export function getStorageGroupsColumnSortField(
+    columnId?: string,
+    bridgeModeSortingAvailable = false,
+) {
+    if (columnId === STORAGE_GROUPS_COLUMNS_IDS.BridgeMode && !bridgeModeSortingAvailable) {
+        return undefined;
+    }
     return STORAGE_GROUPS_COLUMNS_TO_SORT_FIELDS[columnId as StorageGroupsColumnId];
 }
 
-export function isSortableStorageGroupsColumn(columnId: string) {
-    return Boolean(getStorageGroupsColumnSortField(columnId));
+export function isSortableStorageGroupsColumn(
+    columnId: string,
+    bridgeModeSortingAvailable?: boolean,
+) {
+    return Boolean(getStorageGroupsColumnSortField(columnId, bridgeModeSortingAvailable));
 }
