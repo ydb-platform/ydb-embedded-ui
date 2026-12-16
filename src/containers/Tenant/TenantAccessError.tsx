@@ -30,8 +30,8 @@ export function TenantAccessError({
         getErrorProps ? selectDatabaseCapabilities(state, context.database).data : undefined,
     );
     const defaultProps = error ? uiFactory.clusterOrDatabaseAccessError : undefined;
-    const customProps = getErrorProps?.({...context, capabilities, error});
-    const actions = customProps?.actions
+    const customProps = getErrorProps?.({...context, capabilities, error}) ?? {};
+    const actions = customProps.actions
         ? [...(defaultProps?.actions ?? []), ...customProps.actions]
         : defaultProps?.actions;
 
@@ -40,12 +40,12 @@ export function TenantAccessError({
             error={error}
             showAccessDenied={showAccessDenied}
             {...defaultProps}
-            title={customProps?.title ?? defaultProps?.title}
-            description={customProps?.description ?? defaultProps?.description}
+            title={customProps.title ?? defaultProps?.title}
+            description={customProps.description ?? defaultProps?.description}
             actions={actions}
             size="l"
             illustrationSize="m"
-            errorPageTitle={errorPageTitle}
+            errorPageTitle={customProps.pageTitle ?? errorPageTitle}
         >
             {children}
         </PageError>
