@@ -2,6 +2,7 @@ import {expect, test} from '@playwright/test';
 
 import type {TBridgeInfo} from '../../../src/types/api/cluster';
 import {BridgePileState, BridgeSyncStatus} from '../../../src/types/api/cluster';
+import type {StorageGroupsResponse} from '../../../src/types/api/storage';
 import {PageModel} from '../../models/PageModel';
 import {backend, databasesPage, nodesPage, storagePage} from '../../utils/constants';
 import {ClusterPage} from '../cluster/ClusterPage';
@@ -325,6 +326,30 @@ test.describe('Bridge mode - Storage groups', () => {
             }
         });
     }
+
+    test('distinguishes unapplied sync status grouping from empty results', async ({page}) => {
+        await mockCapabilities(page, true, {'/storage/groups': 17});
+        let response: StorageGroupsResponse = {NeedGroup: true, FoundGroups: 0};
+        await page.route('**/storage/groups?*', (route) => route.fulfill({json: response}));
+
+        await new StoragePage(page).goto({
+            type: 'groups',
+            storageGroupsGroupBy: 'BridgeSyncStatus',
+        });
+        const warning = page.getByText('Grouping was not applied.', {exact: true});
+        const empty = page.getByText('No such groups', {exact: true});
+        await expect(warning).toBeVisible();
+
+        response = {FoundGroups: 1, StorageGroups: [{GroupId: '123'}]};
+        await page.reload();
+        await expect(warning).toBeVisible();
+        await expect(empty).toHaveCount(0);
+
+        response = {FoundGroups: 0, StorageGroups: []};
+        await page.reload();
+        await expect(empty).toBeVisible();
+        await expect(warning).toHaveCount(0);
+    });
 
     test('on: preserves unrecognised sync status group names', async ({page}) => {
         await page.route('**/viewer/capabilities', (route) =>

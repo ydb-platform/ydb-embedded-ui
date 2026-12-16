@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {Flex} from '@gravity-ui/uikit';
+import {Alert, Flex} from '@gravity-ui/uikit';
 
 import {BridgeSyncStatusLabel} from '../../../components/BridgeSyncStatusLabel';
 import {ResponseError} from '../../../components/Errors/ResponseError/ResponseError';
@@ -179,6 +179,12 @@ export function GroupedStorageGroupsComponent({
                     />
                 );
             });
+        }
+
+        if (currentData?.needGroup || currentData?.groups?.length) {
+            return (
+                <Alert theme="warning" view="filled" message={i18n('alert_group-not-applied')} />
+            );
         }
 
         return i18n('no-groups');

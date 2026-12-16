@@ -278,5 +278,6 @@ export function prepareGroupsResponse(data: StorageGroupsResponse): PreparedStor
         total: Number(TotalGroups) || preparedGroups.length,
         found: Number(FoundGroups),
         tableGroups,
+        needGroup: data.NeedGroup === true,
     };
 }
