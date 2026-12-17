@@ -1,5 +1,5 @@
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../../store/reducers/tenant/constants';
-import {EPathType} from '../../../../types/api/schema';
+import {EPathSubType, EPathType} from '../../../../types/api/schema';
 import type {Page} from '../DiagnosticsPages';
 import {getPagesByType} from '../DiagnosticsPages';
 
@@ -12,6 +12,24 @@ const BASE_OPTIONS = {
 };
 
 describe('DiagnosticsPages', () => {
+    test('only exposes topic monitoring for topics with a host renderer', () => {
+        const id = TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring;
+        const topic = EPathType.EPathTypePersQueueGroup;
+        const options = {...BASE_OPTIONS, hasMonitoring: false, hasTopicMonitoring: true};
+
+        expect(getPagesByType(topic, undefined, BASE_OPTIONS)).not.toContainEqual(
+            expect.objectContaining({id}),
+        );
+        expect(getPagesByType(topic, undefined, options)).toContainEqual({id, title: 'Monitoring'});
+        for (const pages of [
+            getPagesByType(EPathType.EPathTypeCdcStream, undefined, options),
+            getPagesByType(topic, EPathSubType.EPathSubTypeStreamImpl, options),
+            getPagesByType(undefined, undefined, {...options, isDatabase: true}),
+        ]) {
+            expect(pages.map((page) => page.id)).not.toContain(id);
+        }
+    });
+
     test.each(['all', 'database'] as const)(
         'includes Replications in the routable %s pages only when supplied by the host',
         (databasePagesDisplay) => {

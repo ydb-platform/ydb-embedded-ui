@@ -105,6 +105,137 @@ for (const navigationV2 of [false, true]) {
     });
 }
 
+for (const navigationV2 of [false, true]) {
+    test(`topic monitoring passes the selected consumer to the host in navigation V${navigationV2 ? 2 : 1}`, async ({
+        page,
+    }) => {
+        await mockApi(page, {navigationV2});
+        const path = '/db/events/orders';
+        await page.route(/\/nodelist\?/, (route) => route.fulfill({json: []}));
+        await page.route(/\/describe_consumer\?/, (route) =>
+            route.fulfill({json: {partitions: []}}),
+        );
+        await page.route(/\/describe\?/, async (route) => {
+            if (new URL(route.request().url()).searchParams.get('path') !== path) {
+                await route.fallback();
+                return;
+            }
+            await route.fulfill({
+                json: {
+                    Path: path,
+                    PathDescription: {Self: {Name: 'orders', PathType: 'EPathTypePersQueueGroup'}},
+                },
+            });
+        });
+        let topicRequests = 0;
+        await page.route(/\/describe_topic\?/, (route) => {
+            topicRequests++;
+            return route.fulfill({
+                json: {
+                    consumers: [
+                        {name: 'reader', streaming_consumer_type: {}},
+                        {name: 'queue', shared_consumer_type: {}},
+                        {name: 'legacy'},
+                    ],
+                },
+            });
+        });
+        const url = `/database?database=/db&clusterName=scope-a&databasePage=diagnostics&schema=${path}`;
+        const tab = page.locator('a[data-tab="topicMonitoring"]');
+        const dashboard = page.getByTestId('topic-monitoring');
+        const dashboardProps = () =>
+            dashboard.evaluate((node) => JSON.parse(node.textContent || '{}'));
+        const select = page.getByRole('combobox', {name: 'Consumer:'});
+        const topic = {
+            clusterName: 'scope-a',
+            database: '/db',
+            databaseFullPath: '/db',
+            topic: 'events/orders',
+        };
+        const description = page.waitForResponse((response) => {
+            const request = new URL(response.url());
+            return (
+                request.pathname.endsWith('/describe') && request.searchParams.get('path') === path
+            );
+        });
+        await page.goto(url + '&diagnosticsTab=topicMonitoring');
+        await description;
+        await expect(page.locator('a[data-tab="partitions"]')).toBeVisible();
+        await expect(tab).toHaveCount(0);
+        await expect(dashboard).toHaveCount(0);
+
+        await page.goto(
+            url + '&topicMonitoringFixture&diagnosticsTab=partitions&selectedConsumer=reader',
+        );
+        await expect(select).toContainText('reader');
+        const requestsAfterPartitions = topicRequests;
+        await page.locator('a[data-tab="consumers"]').click();
+        await expect(page.getByRole('link', {name: 'reader', exact: true})).toBeVisible();
+        await tab.click();
+        await expect(page).toHaveURL(
+            (current) => current.searchParams.get('databasePage') === 'diagnostics',
+        );
+        const readerDashboard = {...topic, consumer: {name: 'reader', type: 'streaming'}};
+        await expect.poll(dashboardProps).toEqual(readerDashboard);
+        expect(topicRequests).toBe(requestsAfterPartitions);
+
+        const refresh = page.getByRole('button', {name: 'Refresh', exact: true});
+        const failure = {error: 'Failed to describe topic'};
+        const errorMessage = page.getByText(failure.error, {exact: true});
+        for (const status of [500, 401, 403]) {
+            await page.route(
+                /\/describe_topic\?/,
+                (route) => route.fulfill({status, json: failure}),
+                {times: 1},
+            );
+            await refresh.click();
+            await expect(errorMessage).toBeVisible();
+            await expect(select).toContainText('reader');
+            await expect.poll(dashboardProps).toEqual(readerDashboard);
+            await refresh.click();
+            await expect(errorMessage).toHaveCount(0);
+            await expect.poll(dashboardProps).toEqual(readerDashboard);
+        }
+
+        for (const [name, type] of [
+            ['queue', 'shared'],
+            ['legacy', 'unknown'],
+        ]) {
+            await select.click();
+            await page.getByRole('option', {name, exact: true}).click();
+            await expect.poll(dashboardProps).toEqual({...topic, consumer: {name, type}});
+            await expect(page).toHaveURL(
+                (current) => current.searchParams.get('selectedConsumer') === name,
+            );
+        }
+        await select.click();
+        await page.getByRole('option', {name: 'No consumer'}).click();
+        await expect.poll(dashboardProps).toEqual(topic);
+        await expect(page).toHaveURL((current) => !current.searchParams.has('selectedConsumer'));
+
+        // A shared link can specify a removed consumer on the current topic.
+        const staleLink =
+            url + '&topicMonitoringFixture&diagnosticsTab=topicMonitoring&selectedConsumer=removed';
+        await page.evaluate((target) => window.controlPlaneTest.navigate(target), staleLink);
+        await expect(page).toHaveURL((current) => !current.searchParams.has('selectedConsumer'));
+        await expect.poll(dashboardProps).toEqual(topic);
+        await expect(select).toContainText('No consumer');
+
+        // The cluster list opens a new document via window.location.assign.
+        await page.route(/\/describe_topic\?/, (route) => route.fulfill({json: {}}));
+        const next =
+            url.replace('scope-a', 'scope-b') +
+            '&topicMonitoringFixture&diagnosticsTab=topicMonitoring&selectedConsumer=reader';
+        await page.goto(next);
+        await expect.poll(dashboardProps).toEqual({...topic, clusterName: 'scope-b'});
+        await expect(select).toBeDisabled();
+        await expect(page).toHaveURL((current) => !current.searchParams.has('selectedConsumer'));
+        await page.locator('a[data-tab="partitions"]').click();
+        await expect(dashboard).toHaveCount(0);
+        await expect(select).toBeDisabled();
+    });
+}
+
 type OperationCall = {path: string; body: Record<string, unknown>};
 
 async function mockOperations(page: Page, options: MockOptions = {}) {

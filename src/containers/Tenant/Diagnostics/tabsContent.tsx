@@ -26,6 +26,7 @@ import {TenantOverview} from './TenantOverview/TenantOverview';
 import {TopQueries} from './TopQueries/TopQueries';
 import {TopShards} from './TopShards/TopShards';
 import {TopicData} from './TopicData/TopicData';
+import {TopicMonitoring} from './TopicMonitoring/TopicMonitoring';
 import i18n from './i18n';
 import {b} from './shared';
 
@@ -189,6 +190,9 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
             database={database}
             scrollContainerRef={scrollContainerRef}
         />
+    ),
+    [TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring]: ({path, databaseFullPath, database}) => (
+        <TopicMonitoring path={path} databaseFullPath={databaseFullPath} database={database} />
     ),
     [TENANT_DIAGNOSTICS_TABS_IDS.configs]: ({database, scrollContainerRef}) => (
         <Configs database={database} scrollContainerRef={scrollContainerRef} />

@@ -126,6 +126,9 @@ configureUIFactory({
     renderMonitoring: ({database, databaseFullPath}) => (
         <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
     ),
+    renderTopicMonitoring: databasesFixture.has('topicMonitoringFixture')
+        ? (props) => <div data-qa="topic-monitoring">{JSON.stringify(props)}</div>
+        : undefined,
     renderQueryAssistantAction: databasesFixture.has('queryAssistantFixture')
         ? (props) => <QueryAssistantExtension {...props} />
         : undefined,

@@ -65,6 +65,7 @@ export type {
     RenderHealthcheckAssistantAction,
     RenderQueryAssistantAction,
     ResolveUser,
+    TopicMonitoringProps,
     HealthcheckDrawerExtensionProps,
 } from './uiFactory/types';
 export type {
