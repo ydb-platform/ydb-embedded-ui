@@ -5,6 +5,8 @@ export {
     ErrorBoundaryFallback,
 } from './components/ErrorBoundary/ErrorBoundary';
 export {AsideNavigation} from './containers/AsideNavigation/AsideNavigation';
+export {TopicConsumerSelect} from './containers/Tenant/Diagnostics/TopicConsumerSelect/TopicConsumerSelect';
+export {useTopicConsumers} from './containers/Tenant/Diagnostics/TopicConsumerSelect/useTopicConsumers';
 export {useOpenExternalQueryInEditor} from './containers/Tenant/Query/hooks/useOpenExternalQueryInEditor';
 export {getQueryTextTabTitle} from './containers/Tenant/Query/utils/queryTabTitles';
 export {useDisableDrawerEscapeKeyDown, useDrawerContext} from './components/Drawer';

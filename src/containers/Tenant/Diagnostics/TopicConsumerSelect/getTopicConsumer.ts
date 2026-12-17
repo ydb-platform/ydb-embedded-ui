@@ -1,10 +1,9 @@
 import type {Consumer} from '../../../../types/api/consumer';
-import type {TopicMonitoringProps} from '../../../../uiFactory/types';
 
-export function getMonitoringConsumer(
+export function getTopicConsumer(
     consumers: Consumer[] | undefined,
     name: string | undefined,
-): TopicMonitoringProps['consumer'] {
+): {name: string; type: 'streaming' | 'shared' | 'unknown'} | undefined {
     if (!name) {
         return undefined;
     }

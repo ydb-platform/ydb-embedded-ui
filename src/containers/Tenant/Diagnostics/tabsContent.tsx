@@ -1,5 +1,8 @@
+import {ResponseError} from '../../../components/Errors/ResponseError';
+import {resolveDatabasePath} from '../../../store/reducers/tenant/availability';
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
+import {backend, environment} from '../../../store/runtimeParams';
 import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
@@ -11,6 +14,7 @@ import {PaginatedStorage} from '../../Storage/PaginatedStorage';
 import {Tablets} from '../../Tablets/Tablets';
 import {ControlPlaneInfo} from '../DatabaseAvailability/ControlPlaneInfo';
 import {useDatabaseRuntimeState} from '../DatabaseAvailability/useDatabaseAvailability';
+import {transformPath} from '../ObjectSummary/transformPath';
 import {SchemaViewer} from '../Schema/SchemaViewer/SchemaViewer';
 
 import {AccessPage} from './AccessRights/AccessPage';
@@ -26,12 +30,12 @@ import {TenantOverview} from './TenantOverview/TenantOverview';
 import {TopQueries} from './TopQueries/TopQueries';
 import {TopShards} from './TopShards/TopShards';
 import {TopicData} from './TopicData/TopicData';
-import {TopicMonitoring} from './TopicMonitoring/TopicMonitoring';
 import i18n from './i18n';
 import {b} from './shared';
 
 interface DiagnosticsTabContentOptions {
     activeTabId: TenantDiagnosticsTab;
+    clusterName?: string;
     type?: EPathType;
     subType?: EPathSubType;
     database: string;
@@ -57,6 +61,14 @@ function DatabaseOverview(props: React.ComponentProps<typeof TenantOverview>) {
 function DatabaseOperations(props: React.ComponentProps<typeof Operations>) {
     const {coldStart} = useDatabaseRuntimeState();
     return <Operations {...props} controlPlaneOnly={coldStart} />;
+}
+
+function wrapMonitoringContent(content: React.ReactNode) {
+    return content === null || content === undefined ? (
+        content
+    ) : (
+        <div className={b('monitoring-content')}>{content}</div>
+    );
 }
 
 const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRenderer> = {
@@ -191,9 +203,31 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
             scrollContainerRef={scrollContainerRef}
         />
     ),
-    [TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring]: ({path, databaseFullPath, database}) => (
-        <TopicMonitoring path={path} databaseFullPath={databaseFullPath} database={database} />
-    ),
+    [TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring]: ({
+        path,
+        databaseFullPath,
+        database,
+        clusterName,
+    }) => {
+        const resolvedDatabasePath = resolveDatabasePath(database, databaseFullPath);
+        if (!resolvedDatabasePath) {
+            return wrapMonitoringContent(
+                <ResponseError error={i18n('alert_database-information-not-available')} />,
+            );
+        }
+
+        return wrapMonitoringContent(
+            uiFactory.renderMonitoring?.topic?.({
+                environment,
+                clusterName,
+                backend,
+                database,
+                databaseFullPath: resolvedDatabasePath,
+                path,
+                topic: transformPath(path, resolvedDatabasePath),
+            }),
+        );
+    },
     [TENANT_DIAGNOSTICS_TABS_IDS.configs]: ({database, scrollContainerRef}) => (
         <Configs database={database} scrollContainerRef={scrollContainerRef} />
     ),
@@ -210,15 +244,8 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
     [TENANT_DIAGNOSTICS_TABS_IDS.computationGraph]: ({database, path}) => (
         <StreamingQueryGraph database={database} path={path} />
     ),
-    [TENANT_DIAGNOSTICS_TABS_IDS.monitoring]: ({database, databaseFullPath}) => {
-        const content = uiFactory.renderMonitoring?.({database, databaseFullPath});
-
-        return content === null || content === undefined ? (
-            content
-        ) : (
-            <div className={b('monitoring-content')}>{content}</div>
-        );
-    },
+    [TENANT_DIAGNOSTICS_TABS_IDS.monitoring]: ({database, databaseFullPath}) =>
+        wrapMonitoringContent(uiFactory.renderMonitoring?.database?.({database, databaseFullPath})),
 };
 
 export function renderDiagnosticsTabContent({

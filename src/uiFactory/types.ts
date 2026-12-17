@@ -139,7 +139,6 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     };
     renderEvents?: RenderEvents;
     renderMonitoring?: RenderMonitoring;
-    renderTopicMonitoring?: (props: TopicMonitoringProps) => React.ReactNode;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
     renderQueryAssistantAction?: RenderQueryAssistantAction;
@@ -378,10 +377,10 @@ export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }) => React.ReactNode;
 
-export type RenderMonitoring = (props: {
-    database: string;
-    databaseFullPath?: string;
-}) => React.ReactNode;
+export interface RenderMonitoring {
+    database?: (props: {database: string; databaseFullPath?: string}) => React.ReactNode;
+    topic?: (props: TopicMonitoringProps) => React.ReactNode;
+}
 
 export interface TopicMonitoringProps {
     environment?: string;
@@ -389,10 +388,10 @@ export interface TopicMonitoringProps {
     backend?: string;
     database: string;
     databaseFullPath: string;
+    /** Full schema path used by the topic API. */
+    path: string;
     /** Topic path relative to the database, without a leading slash. */
     topic: string;
-    /** Absent for topic writes. Older servers may omit the selected consumer's type. */
-    consumer?: {name: string; type: 'streaming' | 'shared' | 'unknown'};
 }
 
 export type RenderNodeTooltipActions = (props: {data?: PreparedStorageNode}) => React.ReactNode;

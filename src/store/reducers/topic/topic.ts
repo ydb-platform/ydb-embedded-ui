@@ -2,18 +2,30 @@
 import {createSelector} from '@reduxjs/toolkit';
 
 import type {IProtobufTimeObject} from '../../../types/api/common';
-import type {TopicDataRequest} from '../../../types/api/topic';
+import type {DescribeTopicResult, TopicDataRequest} from '../../../types/api/topic';
 import {convertBytesObjectToSpeed} from '../../../utils/bytesParsers';
 import {reachObjectCreationGoal} from '../../../utils/objectCreationMetrics';
 import {isQueryErrorResponse, parseQueryAPIResponse} from '../../../utils/query';
 import {parseLag, parseTimestampToIdleTime} from '../../../utils/timeParsers';
-import type {RootState} from '../../defaultStore';
 import {api} from '../api';
 
 import type {TopicFormValues} from './utils';
 import {AutoPartitioningStrategy, buildAlterTopicQuery, buildCreateTopicQuery} from './utils';
 
 export const TOPIC_MESSAGE_SIZE_LIMIT = 100;
+
+export interface TopicParams {
+    path: string;
+    database: string;
+    databaseFullPath: string;
+}
+
+interface GetTopicQueryArgs extends TopicParams {
+    useMetaProxy?: boolean;
+    environment?: string;
+    clusterName?: string;
+    backend?: string;
+}
 
 interface TopicDataQueryRequest extends TopicDataRequest {
     clusterName?: string;
@@ -30,12 +42,7 @@ export const topicApi = api.injectEndpoints({
                 database,
                 databaseFullPath,
                 useMetaProxy,
-            }: {
-                path: string;
-                database: string;
-                databaseFullPath: string;
-                useMetaProxy?: boolean;
-            }) => {
+            }: GetTopicQueryArgs) => {
                 try {
                     const data = await window.api.viewer.getTopic({
                         path: {path, databaseFullPath, useMetaProxy},
@@ -140,39 +147,8 @@ export const topicApi = api.injectEndpoints({
     overrideExisting: 'throw',
 });
 
-const createGetTopicSelector = createSelector(
-    (path: string) => path,
-    (_path: string, database: string) => database,
-    (_path: string, _database: string, databaseFullPath: string) => databaseFullPath,
-    (_path: string, _database: string, _databaseFullPath: string, useMetaProxy?: boolean) =>
-        useMetaProxy,
-    (path, database, databaseFullPath, useMetaProxy) =>
-        topicApi.endpoints.getTopic.select({path, database, databaseFullPath, useMetaProxy}),
-);
-
-const selectTopicStats = createSelector(
-    (state: RootState) => state,
-    (
-        _state: RootState,
-        path: string,
-        database: string,
-        databaseFullPath: string,
-        useMetaProxy?: boolean,
-    ) => createGetTopicSelector(path, database, databaseFullPath, useMetaProxy),
-    (state, selectGetTopic) => selectGetTopic(state).data?.topic_stats,
-);
-
-const selectConsumers = createSelector(
-    (state: RootState) => state,
-    (
-        _state: RootState,
-        path: string,
-        database: string,
-        databaseFullPath: string,
-        useMetaProxy?: boolean,
-    ) => createGetTopicSelector(path, database, databaseFullPath, useMetaProxy),
-    (state, selectGetTopic) => selectGetTopic(state).data?.consumers,
-);
+const selectTopicStats = (topic: DescribeTopicResult | undefined) => topic?.topic_stats;
+const selectConsumers = (topic: DescribeTopicResult | undefined) => topic?.consumers;
 
 export const selectConsumersNames = createSelector(selectConsumers, (consumers) => {
     return consumers
@@ -237,61 +213,43 @@ function parseDurationToSeconds(duration?: string | IProtobufTimeObject): number
     return undefined;
 }
 
-export const selectTopicFormValues = createSelector(
-    (state: RootState) => state,
-    (
-        _state: RootState,
-        path: string,
-        database: string,
-        databaseFullPath: string,
-        useMetaProxy?: boolean,
-    ) => createGetTopicSelector(path, database, databaseFullPath, useMetaProxy),
-    (state, selectGetTopic) => {
-        const topicData = selectGetTopic(state).data;
-        if (!topicData) {
-            return undefined;
-        }
+export function prepareTopicFormValues(topicData: DescribeTopicResult): TopicFormValues {
+    const minActivePartitions = parseInt(
+        topicData.partitioning_settings?.min_active_partitions ?? '1',
+        10,
+    );
+    const maxActivePartitions = parseInt(
+        topicData.partitioning_settings?.max_active_partitions ?? '0',
+        10,
+    );
+    const parsedWriteQuotaBytes = parseInt(
+        topicData.partition_write_speed_bytes_per_second ?? '',
+        10,
+    );
 
-        const minActivePartitions = parseInt(
-            topicData.partitioning_settings?.min_active_partitions ?? '1',
-            10,
-        );
-        const maxActivePartitions = parseInt(
-            topicData.partitioning_settings?.max_active_partitions ?? '0',
-            10,
-        );
-        const parsedWriteQuotaBytes = parseInt(
-            topicData.partition_write_speed_bytes_per_second ?? '',
-            10,
-        );
+    const writeQuotaBytes = Number.isFinite(parsedWriteQuotaBytes)
+        ? parsedWriteQuotaBytes
+        : DEFAULT_WRITE_QUOTA_BYTES;
+    const autoPartitioningSettings = topicData.partitioning_settings?.auto_partitioning_settings;
+    const autoPartitioningStrategy = String(
+        autoPartitioningSettings?.strategy ?? AutoPartitioningStrategy.Unspecified,
+    );
+    const autoPartitioningEnabled =
+        autoPartitioningStrategy !== AutoPartitioningStrategy.Disabled &&
+        autoPartitioningStrategy !== AutoPartitioningStrategy.Unspecified;
+    const partitionWriteSpeed = autoPartitioningSettings?.partition_write_speed;
 
-        const writeQuotaBytes = Number.isFinite(parsedWriteQuotaBytes)
-            ? parsedWriteQuotaBytes
-            : DEFAULT_WRITE_QUOTA_BYTES;
-        const autoPartitioningSettings =
-            topicData.partitioning_settings?.auto_partitioning_settings;
-        const autoPartitioningStrategy = String(
-            autoPartitioningSettings?.strategy ?? AutoPartitioningStrategy.Unspecified,
-        );
-        const autoPartitioningEnabled =
-            autoPartitioningStrategy !== AutoPartitioningStrategy.Disabled &&
-            autoPartitioningStrategy !== AutoPartitioningStrategy.Unspecified;
-        const partitionWriteSpeed = autoPartitioningSettings?.partition_write_speed;
-
-        return {
-            name: topicData.self?.name,
-            shards: minActivePartitions,
-            writeQuotaBytes,
-            autoPartitioning: {
-                enabled: autoPartitioningEnabled,
-                mode: autoPartitioningStrategy,
-                minPartitions: minActivePartitions,
-                maxPartitions: maxActivePartitions > 0 ? maxActivePartitions : undefined,
-                stabilizationWindow: parseDurationToSeconds(
-                    partitionWriteSpeed?.stabilization_window,
-                ),
-                upUtilization: partitionWriteSpeed?.up_utilization_percent,
-            },
-        } as TopicFormValues;
-    },
-);
+    return {
+        name: topicData.self?.name,
+        shards: minActivePartitions,
+        writeQuotaBytes,
+        autoPartitioning: {
+            enabled: autoPartitioningEnabled,
+            mode: autoPartitioningStrategy,
+            minPartitions: minActivePartitions,
+            maxPartitions: maxActivePartitions > 0 ? maxActivePartitions : undefined,
+            stabilizationWindow: parseDurationToSeconds(partitionWriteSpeed?.stabilization_window),
+            upUtilization: partitionWriteSpeed?.up_utilization_percent,
+        },
+    };
+}

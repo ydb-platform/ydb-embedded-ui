@@ -2,8 +2,9 @@ import {SparklesFill} from '@gravity-ui/icons';
 import {Alert, Button, Icon, Link, Text} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
-import type {QueryAssistantActionProps} from '../../src/lib';
-import {MultiClusterApp} from '../../src/lib';
+import {ResponseError} from '../../src/components/Errors/ResponseError';
+import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
+import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
 import {tenantApi} from '../../src/store/reducers/tenant/tenant';
@@ -42,6 +43,34 @@ function ExternalExtension({
     return (
         <div data-qa={`cp-extension-${kind}`} data-full-path={fullPath}>
             {data?.ControlPlane?.id}:{data?.ControlPlane?.name}
+        </div>
+    );
+}
+
+function renderTopicMonitoring(props: TopicMonitoringProps) {
+    if (databasesFixture.get('topicMonitoringFixture') === 'context') {
+        return <div data-qa="topic-monitoring">{JSON.stringify(props)}</div>;
+    }
+    return <TopicMonitoringExtension {...props} />;
+}
+
+function TopicMonitoringExtension(props: TopicMonitoringProps) {
+    const {consumerNames, selectedConsumer, onConsumerChange, hasData, error} =
+        useTopicConsumers(props);
+
+    return (
+        <div>
+            <TopicConsumerSelect
+                consumers={consumerNames}
+                value={selectedConsumer?.name}
+                onChange={onConsumerChange}
+            />
+            {error ? <ResponseError error={error} /> : null}
+            {hasData && (
+                <div data-qa="topic-monitoring">
+                    {JSON.stringify({...props, consumer: selectedConsumer})}
+                </div>
+            )}
         </div>
     );
 }
@@ -123,12 +152,12 @@ configureUIFactory({
     hideNewFeaturesNotifications: {navigationV2: true},
     clusterOrDatabaseAccessError: {title: 'Request access to the database'},
     renderBackups: ({database}) => <ExternalExtension database={database} kind="backups" />,
-    renderMonitoring: ({database, databaseFullPath}) => (
-        <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
-    ),
-    renderTopicMonitoring: databasesFixture.has('topicMonitoringFixture')
-        ? (props) => <div data-qa="topic-monitoring">{JSON.stringify(props)}</div>
-        : undefined,
+    renderMonitoring: {
+        database: ({database, databaseFullPath}) => (
+            <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
+        ),
+        topic: databasesFixture.has('topicMonitoringFixture') ? renderTopicMonitoring : undefined,
+    },
     renderQueryAssistantAction: databasesFixture.has('queryAssistantFixture')
         ? (props) => <QueryAssistantExtension {...props} />
         : undefined,
