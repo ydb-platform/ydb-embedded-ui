@@ -61,7 +61,7 @@ function QueryAssistantExtension(props: QueryAssistantActionProps) {
             <Button.Icon>
                 <Icon data={SparklesFill} size={16} color="utility" />
             </Button.Icon>
-            Analise the problem
+            Analyze the problem
         </Button>
     );
     if (props.placement !== 'result-issues') {

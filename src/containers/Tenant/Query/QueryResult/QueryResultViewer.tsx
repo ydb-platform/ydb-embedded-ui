@@ -293,6 +293,14 @@ export function QueryResultViewer({
         );
     };
 
+    const renderQueryError = () => (
+        <QueryResultError
+            error={error}
+            sourcePosition={result.sourcePosition}
+            renderAssistantAction={renderAssistantAction}
+        />
+    );
+
     const renderResultSection = () => {
         if (activeSection === RESULT_OPTIONS_IDS.result) {
             if (error && isCancelled && !resultSets?.length) {
@@ -306,15 +314,7 @@ export function QueryResultViewer({
                     selectedResultSet={selectedResultSet}
                     tableSettings={tableSettings}
                     setSelectedResultSet={setSelectedResultSet}
-                    errorView={
-                        error ? (
-                            <QueryResultError
-                                error={error}
-                                sourcePosition={result.sourcePosition}
-                                renderAssistantAction={renderAssistantAction}
-                            />
-                        ) : null
-                    }
+                    errorView={error ? renderQueryError() : null}
                 />
             );
         }
@@ -323,7 +323,7 @@ export function QueryResultViewer({
             if ((isExecutionResult && hasResultSection) || isCancelled) {
                 return renderCommonErrorView(isCancelled);
             }
-            return <QueryResultError error={error} sourcePosition={result.sourcePosition} />;
+            return renderQueryError();
         }
 
         const planNotEnabled =

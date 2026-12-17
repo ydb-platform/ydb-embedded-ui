@@ -176,9 +176,12 @@ test('uses the issues placement for a root error without nested issues', () => {
     );
 });
 
-test('does not ask the host for an action for a failed explain run', () => {
+test('offers the host action inside the HTTP error for a failed Explain', () => {
     renderResult('explain', 'query-plan', error);
 
-    expect(screen.getByText('Unexpected token')).toBeVisible();
-    expect(renderAssistantAction).not.toHaveBeenCalled();
+    const button = screen.getByRole('button', {name: 'Analyze the problem (host)'});
+    expect(button.closest('.ydb-response-error')).toHaveTextContent('Unexpected token');
+    expect(renderAssistantAction).toHaveBeenCalledWith(
+        expect.objectContaining({placement: 'result-response', error}),
+    );
 });

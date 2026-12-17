@@ -7,7 +7,7 @@ import {setupMockStreamingFetch} from '../utils/mockStreamingFetch';
 
 const queryPage = '/database?database=/db&clusterName=scope-a&databasePage=query';
 const description = 'An error occurred, please see the Result tab for details';
-const actionName = 'Analise the problem';
+const actionName = 'Analyze the problem';
 
 async function mockApi(page: Page, failure: 'issues' | 'http' | 'stream' = 'issues') {
     await page.route('**/*', async (route) => {
@@ -104,6 +104,31 @@ test.describe('Query assistant action', () => {
         await expect(resultArea.getByText(description)).toBeVisible();
         await resultArea.getByRole('button', {name: actionName}).click();
         await expect.poll(() => analyzed?.placement).toBe('placeholder');
+    });
+
+    test('analyzes the SQL sent to Explain even after the editor changes', async ({page}) => {
+        await mockApi(page);
+        let analyzed: QueryAssistantActionProps | undefined;
+        await page.exposeFunction('onAnalyzeQuery', (props: QueryAssistantActionProps) => {
+            analyzed = props;
+        });
+        await page.goto(`${queryPage}&queryAssistantFixture`);
+
+        const editor = new QueryEditor(page);
+        await editor.setQuery('SELECT * FROM orders;');
+        await editor.clickExplainButton();
+        const area = editor.getResultAreaLocator();
+        await expect(area.getByText('Cannot find table', {exact: true})).toBeVisible();
+        await editor.setQuery('SELECT 1;');
+        const banner = area.getByTestId('query-issues-banner');
+        await banner.getByRole('button', {name: actionName}).click();
+        await expect
+            .poll(() => analyzed)
+            .toMatchObject({
+                placement: 'result-issues',
+                queryText: 'PRAGMA OrderedColumns;\n\nSELECT * FROM orders;',
+                error: {data: {issues: [{message: 'Table /db/orders does not exist'}]}},
+            });
     });
 
     test('offers analysis inside the existing HTTP error with its request details', async ({
