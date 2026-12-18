@@ -6,6 +6,7 @@ import {isNil} from 'lodash';
 import {cn} from '../../utils/cn';
 import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
 import type {DiskDetailItem} from '../../utils/disks/diskInfo/getDiskLocationItems';
+import {useDatabaseFromQuery} from '../../utils/hooks/useDatabaseFromQuery';
 import {DatacenterLabel} from '../Datacenter/DatacenterLabel';
 import {DiskTypeLabel} from '../DiskStatus/DiskStatus';
 import {YDBDefinitionList} from '../YDBDefinitionList/YDBDefinitionList';
@@ -15,6 +16,7 @@ import i18n from './i18n';
 import './DiskPopup.scss';
 
 const b = cn('ydb-disk-popup');
+const NODE_LOCATION_FIELDS = new Set(['datacenter', 'rack', 'fqdn']);
 
 export function DiskPopup({
     children,
@@ -111,10 +113,13 @@ export function DiskPopupLocation({
     items: DiskDetailItem[];
     datacenterColorKey?: string;
 }) {
-    if (!items.length) {
+    const database = useDatabaseFromQuery();
+    const visibleItems = database ? items.filter(({id}) => !NODE_LOCATION_FIELDS.has(id)) : items;
+
+    if (!visibleItems.length) {
         return null;
     }
-    const locationItems = items.map((item) => {
+    const locationItems = visibleItems.map((item) => {
         if (item.id === 'datacenter') {
             const name = item.copyText === undefined ? undefined : String(item.copyText);
             return {

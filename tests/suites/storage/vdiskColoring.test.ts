@@ -994,7 +994,9 @@ test.describe('Datacenter storage screenshots', () => {
                 );
             }, theme);
             await page.setViewportSize({width: 1400, height: 700});
-            await gotoStoragePage(page, VDisksGroupBy.Datacenter);
+            await page.goto(
+                `/${storagePage}?type=groups&storageExpertMode=1&vdisksGroupBy=${VDisksGroupBy.Datacenter}`,
+            );
 
             const row = getStorageGroupRow(page, 0);
             for (const items of [

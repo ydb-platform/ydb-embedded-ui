@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 
 import {setupDatacenterDiskMocks} from './datacenterMocks';
-import {NODE_ID, PDISK_ID, VDISK_PAGE_PATH, setupPDiskInfoMock} from './vdiskPageMocks';
+import {CLUSTER_VDISK_PAGE_PATH, NODE_ID, PDISK_ID, setupPDiskInfoMock} from './vdiskPageMocks';
 
 for (const theme of ['light', 'dark']) {
     test(`colors the donor tooltip from sysinfo without nodelist metadata in ${theme} theme`, async ({
@@ -25,7 +25,7 @@ for (const theme of ['light', 'dark']) {
     test(`uses datacenter labels in both disk tooltips in ${theme} theme`, async ({page}) => {
         await page.setViewportSize({width: 1500, height: 1000});
         const {nodeListRequests} = await setupDatacenterDiskMocks(page, theme);
-        await page.goto(VDISK_PAGE_PATH);
+        await page.goto(CLUSTER_VDISK_PAGE_PATH);
 
         for (const [kind, title] of [
             ['vdisk', 'VDisk'],
