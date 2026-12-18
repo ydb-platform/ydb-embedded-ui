@@ -6,7 +6,6 @@ import {isNil} from 'lodash';
 import {cn} from '../../utils/cn';
 import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
 import type {DiskDetailItem} from '../../utils/disks/diskInfo/getDiskLocationItems';
-import {useDatabaseFromQuery} from '../../utils/hooks/useDatabaseFromQuery';
 import {DatacenterLabel} from '../Datacenter/DatacenterLabel';
 import {DiskTypeLabel} from '../DiskStatus/DiskStatus';
 import {YDBDefinitionList} from '../YDBDefinitionList/YDBDefinitionList';
@@ -109,12 +108,15 @@ export function DiskPopupText({
 export function DiskPopupLocation({
     items,
     datacenterColorKey,
+    hideNodeLocation = false,
 }: {
     items: DiskDetailItem[];
     datacenterColorKey?: string;
+    hideNodeLocation?: boolean;
 }) {
-    const database = useDatabaseFromQuery();
-    const visibleItems = database ? items.filter(({id}) => !NODE_LOCATION_FIELDS.has(id)) : items;
+    const visibleItems = hideNodeLocation
+        ? items.filter(({id}) => !NODE_LOCATION_FIELDS.has(id))
+        : items;
 
     if (!visibleItems.length) {
         return null;
