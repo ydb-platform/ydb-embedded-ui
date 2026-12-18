@@ -1,0 +1,836 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e5]:
+  - generic [ref=e8]:
+    - img [ref=e13] [cursor=pointer]:
+      - img [ref=e14]
+    - generic [ref=e18]:
+      - button "Information" [ref=e19] [cursor=pointer]:
+        - img [ref=e22]:
+          - img [ref=e23]
+        - generic "Information":
+          - generic: Information
+      - button "Settings" [ref=e25] [cursor=pointer]:
+        - img [ref=e28]:
+          - img [ref=e29]
+        - generic "Settings":
+          - generic: Settings
+      - button "Account" [ref=e31] [cursor=pointer]:
+        - img [ref=e34]:
+          - img [ref=e35]
+        - generic "Account":
+          - generic: Account
+    - button "Expand" [ref=e37] [cursor=pointer]:
+      - img [ref=e38]:
+        - img [ref=e39]
+  - generic [ref=e42]:
+    - banner [ref=e43]:
+      - list [ref=e44]:
+        - listitem [ref=e45]:
+          - link "Cluster" [disabled] [ref=e46]:
+            - generic [ref=e48]: Cluster
+      - link "Developer UI" [ref=e50] [cursor=pointer]:
+        - /url: http://localhost:8765/internal
+        - img [ref=e53]:
+          - img [ref=e54]
+        - generic [ref=e56]: Developer UI
+    - main [ref=e57]:
+      - generic [ref=e59]:
+        - generic [ref=e61]:
+          - text: LOCAL
+          - generic [ref=e62] [cursor=pointer]:
+            - img [ref=e64]:
+              - img [ref=e65]
+            - button "Good" [ref=e67]:
+              - generic [ref=e70]: Good
+        - generic [ref=e71]:
+          - button "Refresh" [ref=e72] [cursor=pointer]:
+            - img [ref=e75]
+          - group [ref=e78] [cursor=pointer]:
+            - combobox [ref=e79]:
+              - generic [ref=e80]: None
+            - img [ref=e81]:
+              - img [ref=e82]
+        - generic [ref=e85]:
+          - button "Overview" [expanded] [ref=e86] [cursor=pointer]:
+            - img [ref=e88]:
+              - img [ref=e89]
+            - generic [ref=e92]:
+              - img [ref=e93]:
+                - img [ref=e94]
+              - generic [ref=e96]: Overview
+          - region "Overview" [ref=e97]:
+            - generic [ref=e98]:
+              - generic [ref=e99]:
+                - generic [ref=e100]:
+                  - generic [ref=e101]:
+                    - img [ref=e102]
+                    - generic [ref=e106]: 0.6%
+                  - generic [ref=e107]:
+                    - generic [ref=e109]: 0 of 4 cores
+                    - generic [ref=e110]:
+                      - generic [ref=e111]: CPU load
+                      - button [ref=e112] [cursor=pointer]:
+                        - img [ref=e113]:
+                          - img [ref=e114]
+                - generic [ref=e116]:
+                  - generic [ref=e117]:
+                    - img [ref=e118]
+                    - generic [ref=e122]: 0.4%
+                  - generic [ref=e123]:
+                    - generic [ref=e125]: 268 MB of 68.7 GB
+                    - generic [ref=e126]:
+                      - generic [ref=e127]: Storage HDD
+                      - button [ref=e128] [cursor=pointer]:
+                        - img [ref=e129]:
+                          - img [ref=e130]
+                - generic [ref=e132]:
+                  - generic [ref=e133]:
+                    - img [ref=e134]
+                    - generic [ref=e138]: 2%
+                  - generic [ref=e139]:
+                    - generic [ref=e141]: 0.4 of 16.8 GB
+                    - generic [ref=e142]:
+                      - generic [ref=e143]: Memory used
+                      - button [ref=e144] [cursor=pointer]:
+                        - img [ref=e145]:
+                          - img [ref=e146]
+              - generic [ref=e150]:
+                - generic [ref=e151]: Allocated Storage Groups 2
+                - generic [ref=e154]:
+                  - generic [ref=e155]:
+                    - generic [ref=e156]:
+                      - generic [ref=e157]: HDD
+                      - generic [ref=e159]:
+                        - generic [ref=e160]: Available
+                        - generic [ref=e161]:
+                          - generic [ref=e162]: ":"
+                          - generic [ref=e164]:
+                            - text: 13 groups
+                            - button "About available HDD storage groups" [ref=e165] [cursor=pointer]:
+                              - img [ref=e166]:
+                                - img [ref=e167]
+                    - 'group "HDD storage group allocation: 13%" [ref=e169]':
+                      - 'progressbar "HDD storage group allocation: 13%" [ref=e171]':
+                        - img "none 2 groups" [ref=e172]
+                  - generic [ref=e174]:
+                    - generic [ref=e176]:
+                      - generic [ref=e178]: none
+                      - generic [ref=e179]: 2 groups
+                    - generic [ref=e180]: 2 groups
+        - tablist [ref=e182]:
+          - tab "Databases" [ref=e183] [cursor=pointer]:
+            - link "Databases" [ref=e186]:
+              - /url: /cluster/databases
+          - tab "Nodes" [ref=e187] [cursor=pointer]:
+            - link "Nodes" [ref=e190]:
+              - /url: /cluster/nodes
+          - tab "Storage" [selected] [ref=e191] [cursor=pointer]:
+            - link "Storage" [ref=e194]:
+              - /url: /cluster/storage
+          - tab "Network" [ref=e195] [cursor=pointer]:
+            - link "Network" [ref=e198]:
+              - /url: /cluster/network
+          - tab "Tablets" [ref=e199] [cursor=pointer]:
+            - link "Tablets" [ref=e202]:
+              - /url: /cluster/tablets
+          - tab "Versions" [ref=e203] [cursor=pointer]:
+            - link "Versions" [ref=e206]:
+              - /url: /cluster/versions
+          - tab "Configs" [ref=e207] [cursor=pointer]:
+            - link "Configs" [ref=e210]:
+              - /url: /cluster/configs
+        - generic [ref=e211]:
+          - generic [ref=e212]:
+            - generic [ref=e213]:
+              - generic [ref=e216]:
+                - textbox "Group ID, Pool name" [active] [ref=e219]
+                - radiogroup [ref=e220]:
+                  - generic [ref=e221]:
+                    - radio "Groups" [checked] [ref=e222]
+                    - generic [ref=e223]: Groups
+                  - generic [ref=e224] [cursor=pointer]:
+                    - radio "Nodes" [ref=e225]
+                    - generic [ref=e226]: Nodes
+                - generic [ref=e227]: "Group by:"
+                - group [ref=e229] [cursor=pointer]:
+                  - combobox [ref=e230]:
+                    - generic [ref=e231]: "-"
+                  - img [ref=e232]:
+                    - img [ref=e233]
+                - generic [ref=e237]: "Groups: 120"
+                - button "Expert mode" [ref=e238] [cursor=pointer]:
+                  - img [ref=e241]:
+                    - img [ref=e242]
+                  - generic [ref=e244]: Expert mode
+              - button "5/19" [ref=e247] [cursor=pointer]:
+                - img [ref=e250]:
+                  - img [ref=e251]
+                - generic [ref=e254]: 5/19
+            - table [ref=e257]:
+              - rowgroup [ref=e258]:
+                - row "Group ID Pool Name Erasure Used VDisks" [ref=e259]:
+                  - columnheader "Group ID" [ref=e260]:
+                    - generic [ref=e261] [cursor=pointer]:
+                      - generic [ref=e263]: Group ID
+                      - img [ref=e265]
+                  - columnheader "Pool Name" [ref=e267]:
+                    - generic [ref=e268] [cursor=pointer]:
+                      - generic [ref=e270]: Pool Name
+                      - img [ref=e272]
+                  - columnheader "Erasure" [ref=e274]:
+                    - generic [ref=e275] [cursor=pointer]:
+                      - generic [ref=e277]: Erasure
+                      - img [ref=e279]
+                  - columnheader "Used" [ref=e281]:
+                    - generic [ref=e282] [cursor=pointer]:
+                      - generic [ref=e284]: Used
+                      - img [ref=e286]
+                  - columnheader "VDisks" [ref=e288]:
+                    - generic [ref=e291]: VDisks
+              - rowgroup [ref=e292]:
+                - row "9000 Copy keyboard-test none N/A" [ref=e293]:
+                  - cell "9000 Copy" [ref=e294]:
+                    - generic [ref=e296]:
+                      - generic "9000" [ref=e297]:
+                        - link "9000" [ref=e298] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000
+                      - button "Copy" [ref=e299] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e300]:
+                    - generic [ref=e302] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e303]
+                  - cell "N/A" [ref=e304]
+                  - cell [ref=e305]
+                - row "9001 Copy keyboard-test none N/A" [ref=e306]:
+                  - cell "9001 Copy" [ref=e307]:
+                    - generic [ref=e309]:
+                      - generic "9001" [ref=e310]:
+                        - link "9001" [ref=e311] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9001
+                      - button "Copy" [ref=e312] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e313]:
+                    - generic [ref=e315] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e316]
+                  - cell "N/A" [ref=e317]
+                  - cell [ref=e318]
+                - row "9002 Copy keyboard-test none N/A" [ref=e319]:
+                  - cell "9002 Copy" [ref=e320]:
+                    - generic [ref=e322]:
+                      - generic "9002" [ref=e323]:
+                        - link "9002" [ref=e324] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9002
+                      - button "Copy" [ref=e325] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e326]:
+                    - generic [ref=e328] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e329]
+                  - cell "N/A" [ref=e330]
+                  - cell [ref=e331]
+                - row "9003 Copy keyboard-test none N/A" [ref=e332]:
+                  - cell "9003 Copy" [ref=e333]:
+                    - generic [ref=e335]:
+                      - generic "9003" [ref=e336]:
+                        - link "9003" [ref=e337] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9003
+                      - button "Copy" [ref=e338] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e339]:
+                    - generic [ref=e341] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e342]
+                  - cell "N/A" [ref=e343]
+                  - cell [ref=e344]
+                - row "9004 Copy keyboard-test none N/A" [ref=e345]:
+                  - cell "9004 Copy" [ref=e346]:
+                    - generic [ref=e348]:
+                      - generic "9004" [ref=e349]:
+                        - link "9004" [ref=e350] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9004
+                      - button "Copy" [ref=e351] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e352]:
+                    - generic [ref=e354] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e355]
+                  - cell "N/A" [ref=e356]
+                  - cell [ref=e357]
+                - row "9005 Copy keyboard-test none N/A" [ref=e358]:
+                  - cell "9005 Copy" [ref=e359]:
+                    - generic [ref=e361]:
+                      - generic "9005" [ref=e362]:
+                        - link "9005" [ref=e363] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9005
+                      - button "Copy" [ref=e364] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e365]:
+                    - generic [ref=e367] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e368]
+                  - cell "N/A" [ref=e369]
+                  - cell [ref=e370]
+                - row "9006 Copy keyboard-test none N/A" [ref=e371]:
+                  - cell "9006 Copy" [ref=e372]:
+                    - generic [ref=e374]:
+                      - generic "9006" [ref=e375]:
+                        - link "9006" [ref=e376] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9006
+                      - button "Copy" [ref=e377] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e378]:
+                    - generic [ref=e380] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e381]
+                  - cell "N/A" [ref=e382]
+                  - cell [ref=e383]
+                - row "9007 Copy keyboard-test none N/A" [ref=e384]:
+                  - cell "9007 Copy" [ref=e385]:
+                    - generic [ref=e387]:
+                      - generic "9007" [ref=e388]:
+                        - link "9007" [ref=e389] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9007
+                      - button "Copy" [ref=e390] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e391]:
+                    - generic [ref=e393] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e394]
+                  - cell "N/A" [ref=e395]
+                  - cell [ref=e396]
+                - row "9008 Copy keyboard-test none N/A" [ref=e397]:
+                  - cell "9008 Copy" [ref=e398]:
+                    - generic [ref=e400]:
+                      - generic "9008" [ref=e401]:
+                        - link "9008" [ref=e402] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9008
+                      - button "Copy" [ref=e403] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e404]:
+                    - generic [ref=e406] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e407]
+                  - cell "N/A" [ref=e408]
+                  - cell [ref=e409]
+                - row "9009 Copy keyboard-test none N/A" [ref=e410]:
+                  - cell "9009 Copy" [ref=e411]:
+                    - generic [ref=e413]:
+                      - generic "9009" [ref=e414]:
+                        - link "9009" [ref=e415] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9009
+                      - button "Copy" [ref=e416] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e417]:
+                    - generic [ref=e419] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e420]
+                  - cell "N/A" [ref=e421]
+                  - cell [ref=e422]
+                - row "9010 Copy keyboard-test none N/A" [ref=e423]:
+                  - cell "9010 Copy" [ref=e424]:
+                    - generic [ref=e426]:
+                      - generic "9010" [ref=e427]:
+                        - link "9010" [ref=e428] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9010
+                      - button "Copy" [ref=e429] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e430]:
+                    - generic [ref=e432] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e433]
+                  - cell "N/A" [ref=e434]
+                  - cell [ref=e435]
+                - row "9011 Copy keyboard-test none N/A" [ref=e436]:
+                  - cell "9011 Copy" [ref=e437]:
+                    - generic [ref=e439]:
+                      - generic "9011" [ref=e440]:
+                        - link "9011" [ref=e441] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9011
+                      - button "Copy" [ref=e442] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e443]:
+                    - generic [ref=e445] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e446]
+                  - cell "N/A" [ref=e447]
+                  - cell [ref=e448]
+                - row "9012 Copy keyboard-test none N/A" [ref=e449]:
+                  - cell "9012 Copy" [ref=e450]:
+                    - generic [ref=e452]:
+                      - generic "9012" [ref=e453]:
+                        - link "9012" [ref=e454] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9012
+                      - button "Copy" [ref=e455] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e456]:
+                    - generic [ref=e458] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e459]
+                  - cell "N/A" [ref=e460]
+                  - cell [ref=e461]
+                - row "9013 Copy keyboard-test none N/A" [ref=e462]:
+                  - cell "9013 Copy" [ref=e463]:
+                    - generic [ref=e465]:
+                      - generic "9013" [ref=e466]:
+                        - link "9013" [ref=e467] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9013
+                      - button "Copy" [ref=e468] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e469]:
+                    - generic [ref=e471] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e472]
+                  - cell "N/A" [ref=e473]
+                  - cell [ref=e474]
+                - row "9014 Copy keyboard-test none N/A" [ref=e475]:
+                  - cell "9014 Copy" [ref=e476]:
+                    - generic [ref=e478]:
+                      - generic "9014" [ref=e479]:
+                        - link "9014" [ref=e480] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9014
+                      - button "Copy" [ref=e481] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e482]:
+                    - generic [ref=e484] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e485]
+                  - cell "N/A" [ref=e486]
+                  - cell [ref=e487]
+                - row "9015 Copy keyboard-test none N/A" [ref=e488]:
+                  - cell "9015 Copy" [ref=e489]:
+                    - generic [ref=e491]:
+                      - generic "9015" [ref=e492]:
+                        - link "9015" [ref=e493] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9015
+                      - button "Copy" [ref=e494] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e495]:
+                    - generic [ref=e497] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e498]
+                  - cell "N/A" [ref=e499]
+                  - cell [ref=e500]
+                - row "9016 Copy keyboard-test none N/A" [ref=e501]:
+                  - cell "9016 Copy" [ref=e502]:
+                    - generic [ref=e504]:
+                      - generic "9016" [ref=e505]:
+                        - link "9016" [ref=e506] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9016
+                      - button "Copy" [ref=e507] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e508]:
+                    - generic [ref=e510] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e511]
+                  - cell "N/A" [ref=e512]
+                  - cell [ref=e513]
+                - row "9017 Copy keyboard-test none N/A" [ref=e514]:
+                  - cell "9017 Copy" [ref=e515]:
+                    - generic [ref=e517]:
+                      - generic "9017" [ref=e518]:
+                        - link "9017" [ref=e519] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9017
+                      - button "Copy" [ref=e520] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e521]:
+                    - generic [ref=e523] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e524]
+                  - cell "N/A" [ref=e525]
+                  - cell [ref=e526]
+                - row "9018 Copy keyboard-test none N/A" [ref=e527]:
+                  - cell "9018 Copy" [ref=e528]:
+                    - generic [ref=e530]:
+                      - generic "9018" [ref=e531]:
+                        - link "9018" [ref=e532] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9018
+                      - button "Copy" [ref=e533] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e534]:
+                    - generic [ref=e536] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e537]
+                  - cell "N/A" [ref=e538]
+                  - cell [ref=e539]
+                - row "9019 Copy keyboard-test none N/A" [ref=e540]:
+                  - cell "9019 Copy" [ref=e541]:
+                    - generic [ref=e543]:
+                      - generic "9019" [ref=e544]:
+                        - link "9019" [ref=e545] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9019
+                      - button "Copy" [ref=e546] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e547]:
+                    - generic [ref=e549] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e550]
+                  - cell "N/A" [ref=e551]
+                  - cell [ref=e552]
+                - row "9020 Copy keyboard-test none N/A" [ref=e553]:
+                  - cell "9020 Copy" [ref=e554]:
+                    - generic [ref=e556]:
+                      - generic "9020" [ref=e557]:
+                        - link "9020" [ref=e558] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9020
+                      - button "Copy" [ref=e559] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e560]:
+                    - generic [ref=e562] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e563]
+                  - cell "N/A" [ref=e564]
+                  - cell [ref=e565]
+                - row "9021 Copy keyboard-test none N/A" [ref=e566]:
+                  - cell "9021 Copy" [ref=e567]:
+                    - generic [ref=e569]:
+                      - generic "9021" [ref=e570]:
+                        - link "9021" [ref=e571] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9021
+                      - button "Copy" [ref=e572] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e573]:
+                    - generic [ref=e575] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e576]
+                  - cell "N/A" [ref=e577]
+                  - cell [ref=e578]
+                - row "9022 Copy keyboard-test none N/A" [ref=e579]:
+                  - cell "9022 Copy" [ref=e580]:
+                    - generic [ref=e582]:
+                      - generic "9022" [ref=e583]:
+                        - link "9022" [ref=e584] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9022
+                      - button "Copy" [ref=e585] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e586]:
+                    - generic [ref=e588] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e589]
+                  - cell "N/A" [ref=e590]
+                  - cell [ref=e591]
+                - row "9023 Copy keyboard-test none N/A" [ref=e592]:
+                  - cell "9023 Copy" [ref=e593]:
+                    - generic [ref=e595]:
+                      - generic "9023" [ref=e596]:
+                        - link "9023" [ref=e597] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9023
+                      - button "Copy" [ref=e598] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e599]:
+                    - generic [ref=e601] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e602]
+                  - cell "N/A" [ref=e603]
+                  - cell [ref=e604]
+                - row "9024 Copy keyboard-test none N/A" [ref=e605]:
+                  - cell "9024 Copy" [ref=e606]:
+                    - generic [ref=e608]:
+                      - generic "9024" [ref=e609]:
+                        - link "9024" [ref=e610] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9024
+                      - button "Copy" [ref=e611] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e612]:
+                    - generic [ref=e614] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e615]
+                  - cell "N/A" [ref=e616]
+                  - cell [ref=e617]
+                - row "9025 Copy keyboard-test none N/A" [ref=e618]:
+                  - cell "9025 Copy" [ref=e619]:
+                    - generic [ref=e621]:
+                      - generic "9025" [ref=e622]:
+                        - link "9025" [ref=e623] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9025
+                      - button "Copy" [ref=e624] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e625]:
+                    - generic [ref=e627] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e628]
+                  - cell "N/A" [ref=e629]
+                  - cell [ref=e630]
+                - row "9026 Copy keyboard-test none N/A" [ref=e631]:
+                  - cell "9026 Copy" [ref=e632]:
+                    - generic [ref=e634]:
+                      - generic "9026" [ref=e635]:
+                        - link "9026" [ref=e636] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9026
+                      - button "Copy" [ref=e637] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e638]:
+                    - generic [ref=e640] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e641]
+                  - cell "N/A" [ref=e642]
+                  - cell [ref=e643]
+                - row "9027 Copy keyboard-test none N/A" [ref=e644]:
+                  - cell "9027 Copy" [ref=e645]:
+                    - generic [ref=e647]:
+                      - generic "9027" [ref=e648]:
+                        - link "9027" [ref=e649] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9027
+                      - button "Copy" [ref=e650] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e651]:
+                    - generic [ref=e653] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e654]
+                  - cell "N/A" [ref=e655]
+                  - cell [ref=e656]
+                - row "9028 Copy keyboard-test none N/A" [ref=e657]:
+                  - cell "9028 Copy" [ref=e658]:
+                    - generic [ref=e660]:
+                      - generic "9028" [ref=e661]:
+                        - link "9028" [ref=e662] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9028
+                      - button "Copy" [ref=e663] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e664]:
+                    - generic [ref=e666] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e667]
+                  - cell "N/A" [ref=e668]
+                  - cell [ref=e669]
+                - row "9029 Copy keyboard-test none N/A" [ref=e670]:
+                  - cell "9029 Copy" [ref=e671]:
+                    - generic [ref=e673]:
+                      - generic "9029" [ref=e674]:
+                        - link "9029" [ref=e675] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9029
+                      - button "Copy" [ref=e676] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e677]:
+                    - generic [ref=e679] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e680]
+                  - cell "N/A" [ref=e681]
+                  - cell [ref=e682]
+                - row "9030 Copy keyboard-test none N/A" [ref=e683]:
+                  - cell "9030 Copy" [ref=e684]:
+                    - generic [ref=e686]:
+                      - generic "9030" [ref=e687]:
+                        - link "9030" [ref=e688] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9030
+                      - button "Copy" [ref=e689] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e690]:
+                    - generic [ref=e692] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e693]
+                  - cell "N/A" [ref=e694]
+                  - cell [ref=e695]
+                - row "9031 Copy keyboard-test none N/A" [ref=e696]:
+                  - cell "9031 Copy" [ref=e697]:
+                    - generic [ref=e699]:
+                      - generic "9031" [ref=e700]:
+                        - link "9031" [ref=e701] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9031
+                      - button "Copy" [ref=e702] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e703]:
+                    - generic [ref=e705] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e706]
+                  - cell "N/A" [ref=e707]
+                  - cell [ref=e708]
+                - row "9032 Copy keyboard-test none N/A" [ref=e709]:
+                  - cell "9032 Copy" [ref=e710]:
+                    - generic [ref=e712]:
+                      - generic "9032" [ref=e713]:
+                        - link "9032" [ref=e714] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9032
+                      - button "Copy" [ref=e715] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e716]:
+                    - generic [ref=e718] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e719]
+                  - cell "N/A" [ref=e720]
+                  - cell [ref=e721]
+                - row "9033 Copy keyboard-test none N/A" [ref=e722]:
+                  - cell "9033 Copy" [ref=e723]:
+                    - generic [ref=e725]:
+                      - generic "9033" [ref=e726]:
+                        - link "9033" [ref=e727] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9033
+                      - button "Copy" [ref=e728] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e729]:
+                    - generic [ref=e731] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e732]
+                  - cell "N/A" [ref=e733]
+                  - cell [ref=e734]
+                - row "9034 Copy keyboard-test none N/A" [ref=e735]:
+                  - cell "9034 Copy" [ref=e736]:
+                    - generic [ref=e738]:
+                      - generic "9034" [ref=e739]:
+                        - link "9034" [ref=e740] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9034
+                      - button "Copy" [ref=e741] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e742]:
+                    - generic [ref=e744] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e745]
+                  - cell "N/A" [ref=e746]
+                  - cell [ref=e747]
+                - row "9035 Copy keyboard-test none N/A" [ref=e748]:
+                  - cell "9035 Copy" [ref=e749]:
+                    - generic [ref=e751]:
+                      - generic "9035" [ref=e752]:
+                        - link "9035" [ref=e753] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9035
+                      - button "Copy" [ref=e754] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e755]:
+                    - generic [ref=e757] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e758]
+                  - cell "N/A" [ref=e759]
+                  - cell [ref=e760]
+                - row "9036 Copy keyboard-test none N/A" [ref=e761]:
+                  - cell "9036 Copy" [ref=e762]:
+                    - generic [ref=e764]:
+                      - generic "9036" [ref=e765]:
+                        - link "9036" [ref=e766] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9036
+                      - button "Copy" [ref=e767] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e768]:
+                    - generic [ref=e770] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e771]
+                  - cell "N/A" [ref=e772]
+                  - cell [ref=e773]
+                - row "9037 Copy keyboard-test none N/A" [ref=e774]:
+                  - cell "9037 Copy" [ref=e775]:
+                    - generic [ref=e777]:
+                      - generic "9037" [ref=e778]:
+                        - link "9037" [ref=e779] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9037
+                      - button "Copy" [ref=e780] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e781]:
+                    - generic [ref=e783] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e784]
+                  - cell "N/A" [ref=e785]
+                  - cell [ref=e786]
+                - row "9038 Copy keyboard-test none N/A" [ref=e787]:
+                  - cell "9038 Copy" [ref=e788]:
+                    - generic [ref=e790]:
+                      - generic "9038" [ref=e791]:
+                        - link "9038" [ref=e792] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9038
+                      - button "Copy" [ref=e793] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e794]:
+                    - generic [ref=e796] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e797]
+                  - cell "N/A" [ref=e798]
+                  - cell [ref=e799]
+                - row "9039 Copy keyboard-test none N/A" [ref=e800]:
+                  - cell "9039 Copy" [ref=e801]:
+                    - generic [ref=e803]:
+                      - generic "9039" [ref=e804]:
+                        - link "9039" [ref=e805] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9039
+                      - button "Copy" [ref=e806] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "keyboard-test" [ref=e807]:
+                    - generic [ref=e809] [cursor=pointer]: keyboard-test
+                  - cell "none" [ref=e810]
+                  - cell "N/A" [ref=e811]
+                  - cell [ref=e812]
+                - row [ref=e813]:
+                  - cell [ref=e814]
+          - status [ref=e815]
+```
