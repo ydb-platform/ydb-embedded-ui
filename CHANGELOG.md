@@ -1,5 +1,17 @@
 # Changelog
 
+## [23.5.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.4.0...v23.5.0) (2026-12-18)
+
+
+### Features
+
+* **query:** offer error analysis for failed explain requests ([#4753](https://github.com/ydb-platform/ydb-embedded-ui/issues/4753)) ([677e8fa](https://github.com/ydb-platform/ydb-embedded-ui/commit/677e8fa4a555f18389b0d17fcf3ba86c3d8202a3))
+
+
+### Bug Fixes
+
+* show data warnings in a toast on storage and nodes pages ([#4728](https://github.com/ydb-platform/ydb-embedded-ui/issues/4728)) ([0185fa8](https://github.com/ydb-platform/ydb-embedded-ui/commit/0185fa88266f5569a68a91197cc676ef4d9c8f24))
+
 ## [23.4.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.3.1...v23.4.0) (2026-12-15)
 
 
