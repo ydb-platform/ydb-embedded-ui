@@ -7,7 +7,10 @@ import {ResizeableDataTable} from '../../../../components/ResizeableDataTable/Re
 import {TableColumnSetup} from '../../../../components/TableColumnSetup/TableColumnSetup';
 import {TableWithControlsLayout} from '../../../../components/TableWithControlsLayout/TableWithControlsLayout';
 import {nodesListApi, selectNodesMap} from '../../../../store/reducers/nodesList';
-import {partitionsApi} from '../../../../store/reducers/partitions/partitions';
+import {
+    getPartitionsQueryArgs,
+    partitionsApi,
+} from '../../../../store/reducers/partitions/partitions';
 import type {TopicParams} from '../../../../store/reducers/topic/topic';
 import {cn} from '../../../../utils/cn';
 import {DEFAULT_TABLE_SETTINGS} from '../../../../utils/constants';
@@ -53,7 +56,9 @@ export const Partitions = (topic: TopicParams) => {
     const fallbackName = topicError && !selectedConsumer ? requestedConsumerName : undefined;
     const consumerName = selectedConsumer?.name ?? fallbackName;
     const {columnsToShow, columnsToSelect, setColumns} = useGetPartitionsColumns(consumerName);
-    const params = topicLoading ? skipToken : {...topic, consumerName, useMetaProxy};
+    const params = topicLoading
+        ? skipToken
+        : getPartitionsQueryArgs({...topic, consumerName, useMetaProxy});
     const {
         currentData: partitionsData,
         isFetching: partitionsIsFetching,

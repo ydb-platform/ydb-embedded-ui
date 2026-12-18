@@ -3,7 +3,10 @@ import React from 'react';
 import {isNil} from 'lodash';
 
 import {useClusterWithProxy} from '../../../../store/reducers/cluster/cluster';
-import {partitionsApi} from '../../../../store/reducers/partitions/partitions';
+import {
+    getPartitionsQueryArgs,
+    partitionsApi,
+} from '../../../../store/reducers/partitions/partitions';
 import {useAutoRefreshInterval} from '../../../../utils/hooks';
 import {safeParseNumber} from '../../../../utils/utils';
 
@@ -44,7 +47,7 @@ export function useTopicPartitions({
         isLoading: partitionsLoading,
         error: partitionsError,
     } = partitionsApi.useGetPartitionsQuery(
-        {path, database, databaseFullPath, useMetaProxy},
+        getPartitionsQueryArgs({path, database, databaseFullPath, useMetaProxy}),
         {pollingInterval: autoRefreshInterval},
     );
 

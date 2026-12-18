@@ -135,13 +135,16 @@ async function mockTopic(page: Page, navigationV2 = true) {
     const error = page.getByText('Failed to describe topic', {exact: true});
     await page.route(/\/nodelist\?/, (route) => route.fulfill({json: []}));
     await page.route(/\/describe\?/, (route) => {
-        if (new URL(route.request().url()).searchParams.get('path') !== path) {
+        const schemaPath = new URL(route.request().url()).searchParams.get('path');
+        if (!schemaPath?.startsWith('/db/events/')) {
             return route.fallback();
         }
         return route.fulfill({
             json: {
-                Path: path,
-                PathDescription: {Self: {Name: 'orders', PathType: 'EPathTypePersQueueGroup'}},
+                Path: schemaPath,
+                PathDescription: {
+                    Self: {Name: schemaPath.split('/').pop(), PathType: 'EPathTypePersQueueGroup'},
+                },
             },
         });
     });
@@ -243,20 +246,36 @@ test('Partitions shows consumer offsets when the topic description fails', async
     await expect(offset).toHaveCount(0);
 });
 
-test('Partitions ignores a removed consumer from a shared link', async ({page}) => {
-    const {open, url, consumerRequests} = await mockTopic(page);
-    await open(url + '&diagnosticsTab=partitions&selectedConsumer=removed');
+test('Partitions ignores a removed consumer and loads partitions for the new cluster', async ({
+    page,
+}) => {
+    const {open, url, describeTopic, consumerRequests} = await mockTopic(page);
+    await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '0'));
+    await page.route(/\/scope-b\/.*\/describe_topic\?/, (route) =>
+        route.fulfill({
+            json: {...describeTopic.data, consumers: [], partitions: [{partition_id: '43'}]},
+        }),
+    );
+    const first = url + '&diagnosticsTab=partitions';
+    await open(first);
     await expect(page.getByRole('cell', {name: '42', exact: true})).toBeVisible();
+
+    await page.evaluate(
+        (target) => window.controlPlaneTest.navigate(target),
+        first.replace('scope-a', 'scope-b') + '&selectedConsumer=reader',
+    );
     await expect(page).toHaveURL((current) => !current.searchParams.has('selectedConsumer'));
+    await expect(page.getByRole('cell', {name: '43', exact: true})).toBeVisible();
+    await expect(page.getByRole('cell', {name: '42', exact: true})).toHaveCount(0);
     expect(consumerRequests).toEqual([]);
 });
 
-test('topic monitoring reads consumers for the current cluster, environment and backend without a reload', async ({
+test('topic monitoring reads consumers for the current topic and cluster without a reload', async ({
     page,
 }) => {
     const {open, monitoringUrl, select, dashboardProps} = await mockTopic(page);
     await page.route(/\/describe_topic\?/, (route) => {
-        const {pathname} = new URL(route.request().url());
+        const {pathname, searchParams} = new URL(route.request().url());
         const shared = pathname.includes('/scope-b/') && pathname.startsWith('/env-a/');
         const name = pathname.startsWith('/other-backend/') ? 'local' : 'reader';
         const consumers = shared
@@ -265,6 +284,9 @@ test('topic monitoring reads consumers for the current cluster, environment and 
                   {name: 'only-b', streaming_consumer_type: {}},
               ]
             : [{name, streaming_consumer_type: {}}];
+        if (searchParams.get('path')?.endsWith('/invoices')) {
+            consumers.push({name: 'bills', streaming_consumer_type: {}});
+        }
         return route.fulfill({json: {consumers}});
     });
     const first = '/env-a' + monitoringUrl + '&selectedConsumer=reader';
@@ -301,6 +323,20 @@ test('topic monitoring reads consumers for the current cluster, environment and 
         backend: '/other-backend',
         consumer: {name: 'local', type: 'streaming'},
     });
+
+    await navigate(
+        nextEnvironment
+            .replace('/orders', '/invoices')
+            .replace('selectedConsumer=reader', 'selectedConsumer=bills') +
+            '&backend=/other-backend',
+    );
+    await expect.poll(dashboardProps).toMatchObject({
+        topic: 'events/invoices',
+        consumer: {name: 'bills', type: 'streaming'},
+    });
+    await expect(page).toHaveURL(
+        (current) => current.searchParams.get('selectedConsumer') === 'bills',
+    );
 });
 
 test('topic monitoring uses the linked database path on Meta failure', async ({page}) => {
