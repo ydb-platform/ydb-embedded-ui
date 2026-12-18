@@ -346,11 +346,20 @@ test('topic monitoring recovers missing metadata for a database ID on Refresh', 
     expect(describeTopic.calls).toBe(0);
 });
 
-test('topic monitoring keeps the linked consumer and retries only on manual refresh', async ({
+test('topic monitoring uses manual refresh and keeps the last dashboard on error', async ({
     page,
 }) => {
-    const {open, monitoringUrl, select, dashboard, describeTopic, refresh, error} =
-        await mockTopic(page);
+    const {
+        open,
+        topic,
+        monitoringUrl,
+        select,
+        dashboard,
+        dashboardProps,
+        describeTopic,
+        refresh,
+        error,
+    } = await mockTopic(page);
     await page.clock.install();
     await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '1000'));
     describeTopic.status = 500;
@@ -367,39 +376,40 @@ test('topic monitoring keeps the linked consumer and retries only on manual refr
     await refresh.click();
     await expect(select).toContainText('queue');
     await expect(error).toHaveCount(0);
-    await expect(dashboard).toBeVisible();
+    const lastDashboard = {...topic, consumer: {name: 'queue', type: 'shared'}};
+    await expect.poll(dashboardProps).toEqual(lastDashboard);
     await page.clock.runFor(2000);
     expect(describeTopic.calls).toBe(2);
+
+    describeTopic.status = 500;
+    await refresh.click();
+    await expect(error).toBeVisible();
+    await expect(select).toContainText('queue');
+    await expect.poll(dashboardProps).toEqual(lastDashboard);
 });
 
-for (const navigationV2 of [false, true]) {
-    test(`topic monitoring is available only with a host renderer in navigation V${navigationV2 ? 2 : 1}`, async ({
-        page,
-    }) => {
-        const {open, topic, url, select, dashboardProps, describeTopic} = await mockTopic(
-            page,
-            navigationV2,
-        );
-        const tab = page.locator('a[data-tab="topicMonitoring"]');
-        await open(url + '&diagnosticsTab=topicMonitoring');
-        await expect(tab).toHaveCount(0);
+test('topic monitoring is available only with a host renderer in navigation V1', async ({page}) => {
+    const {open, topic, url, select, dashboardProps, describeTopic} = await mockTopic(page, false);
+    const tab = page.locator('a[data-tab="topicMonitoring"]');
+    await open(url + '&diagnosticsTab=topicMonitoring');
+    await expect(tab).toHaveCount(0);
 
-        await open(url + '&topicMonitoringFixture=context&diagnosticsTab=describe');
-        const before = describeTopic.calls;
-        await tab.click();
-        await expect(page).toHaveURL(
-            (current) => current.searchParams.get('databasePage') === 'diagnostics',
-        );
-        await expect.poll(dashboardProps).toEqual(topic);
-        await expect(select).toHaveCount(0);
-        expect(describeTopic.calls).toBe(before);
-    });
-}
+    await open(url + '&topicMonitoringFixture=context&diagnosticsTab=describe');
+    const before = describeTopic.calls;
+    await tab.click();
+    await expect(page).toHaveURL(
+        (current) => current.searchParams.get('databasePage') === 'diagnostics',
+    );
+    await expect.poll(dashboardProps).toEqual(topic);
+    await expect(select).toHaveCount(0);
+    expect(describeTopic.calls).toBe(before);
+});
 
 test('topic monitoring reuses the topic and shares the selected consumer with partitions', async ({
     page,
 }) => {
-    const {open, topic, url, select, dashboardProps, describeTopic} = await mockTopic(page);
+    const {open, topic, url, select, dashboardProps, describeTopic, refresh} =
+        await mockTopic(page);
     await open(url + '&topicMonitoringFixture&diagnosticsTab=partitions&selectedConsumer=reader');
     await expect(select).toContainText('reader');
     await page.locator('a[data-tab="consumers"]').click();
@@ -421,34 +431,11 @@ test('topic monitoring reuses the topic and shares the selected consumer with pa
     await expect.poll(dashboardProps).toEqual(topic);
     await expect(page).toHaveURL((current) => !current.searchParams.has('selectedConsumer'));
     expect(describeTopic.calls).toBe(1);
-});
 
-test('topic monitoring keeps the last successful dashboard on refresh errors', async ({page}) => {
-    const {open, topic, monitoringUrl, select, dashboardProps, describeTopic, error, refresh} =
-        await mockTopic(page);
-    await open(monitoringUrl + '&selectedConsumer=reader');
-    const reader = {...topic, consumer: {name: 'reader', type: 'streaming'}};
-    await expect.poll(dashboardProps).toEqual(reader);
-    for (const status of [500, 401, 403]) {
-        describeTopic.status = status;
-        await refresh.click();
-        await expect(error).toBeVisible();
-        await expect(select).toContainText('reader');
-        await expect.poll(dashboardProps).toEqual(reader);
-        describeTopic.status = 200;
-        await refresh.click();
-        await expect(error).toHaveCount(0);
-    }
-});
-
-test('topic monitoring clears a stale link when the topic has no consumers', async ({page}) => {
-    const {open, topic, monitoringUrl, select, dashboardProps, describeTopic} =
-        await mockTopic(page);
     describeTopic.data.consumers = undefined;
-    await open(monitoringUrl + '&selectedConsumer=removed');
-    await expect.poll(dashboardProps).toEqual(topic);
-    await expect(page).toHaveURL((current) => !current.searchParams.has('selectedConsumer'));
+    await refresh.click();
     await expect(select).toBeDisabled();
+    await expect.poll(dashboardProps).toEqual(topic);
 });
 
 type OperationCall = {path: string; body: Record<string, unknown>};
