@@ -12,6 +12,7 @@ import {createPDiskDeveloperUILink, useHasDeveloperUi} from '../../utils/develop
 import type {DiskDetailItem} from '../../utils/disks/diskInfo/getDiskLocationItems';
 import {getDiskLocationItems} from '../../utils/disks/diskInfo/getDiskLocationItems';
 import type {PreparedPDisk} from '../../utils/disks/types';
+import {useDatabaseFromQuery} from '../../utils/hooks/useDatabaseFromQuery';
 import {useNodeMetadata} from '../../utils/hooks/useNodeMetadata';
 import {getPDiskCapacityItems} from '../DiskCapacityInfo/DiskCapacityInfo';
 import {
@@ -86,8 +87,21 @@ interface PDiskPopupProps {
     nodeData?: NodeMetadata;
 }
 
-export function PDiskPopupContent({data, nodeData: parentNodeData}: PDiskPopupProps) {
-    const nodeData = useNodeMetadata(data.NodeId, parentNodeData);
+interface PDiskPopupContentProps extends PDiskPopupProps {
+    hideNodeLocation?: boolean;
+}
+
+export function PDiskPopupContent({
+    data,
+    nodeData: parentNodeData,
+    hideNodeLocation,
+}: PDiskPopupContentProps) {
+    const hasDatabase = Boolean(useDatabaseFromQuery());
+    const shouldHideNodeLocation =
+        hideNodeLocation ?? (hasDatabase && parentNodeData === undefined);
+    const nodeData = useNodeMetadata(data.NodeId, parentNodeData, {
+        includeLocationFromNodesList: !hasDatabase,
+    });
     const hasDeveloperUi = useHasDeveloperUi();
     const capacityMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
     const storageItems = getStorageItems(data, capacityMetricsEnabled);
@@ -109,7 +123,11 @@ export function PDiskPopupContent({data, nodeData: parentNodeData}: PDiskPopupPr
                     label ? <DiskStatusLabel key={id} {...label} size="xs" /> : null,
                 )}
             />
-            <DiskPopupLocation items={locationItems} datacenterColorKey={nodeData.DCKey} />
+            <DiskPopupLocation
+                items={locationItems}
+                datacenterColorKey={nodeData.DCKey}
+                hideNodeLocation={shouldHideNodeLocation}
+            />
             <YDBDefinitionList items={getPDiskRuntimeItems(data)} nameMaxWidth={150} />
             {storageItems.length > 0 && (
                 <React.Fragment>

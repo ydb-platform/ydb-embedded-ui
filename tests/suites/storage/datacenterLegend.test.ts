@@ -3,7 +3,7 @@ import {expect, test} from '@playwright/test';
 import {storagePage} from '../../utils/constants';
 
 import {createMockStorageGroupsResponse} from './mockStorageGroups';
-import {DATABASE, setupVDiskColoringMocks} from './vdiskColoringMocks';
+import {setupVDiskColoringMocks} from './vdiskColoringMocks';
 
 for (const theme of ['light', 'dark']) {
     test(`shows the actual hidden datacenters for both legends in ${theme} theme`, async ({
@@ -40,7 +40,6 @@ for (const theme of ['light', 'dark']) {
         }, theme);
         await page.setViewportSize({width: 1400, height: 900});
         const url = new URL(storagePage, 'http://localhost');
-        url.searchParams.set('database', DATABASE);
         url.searchParams.set('type', 'groups');
         url.searchParams.set('storageExpertMode', '1');
         url.searchParams.set('vdisksGroupBy', 'DC');

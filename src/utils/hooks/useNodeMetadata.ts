@@ -7,14 +7,17 @@ import {useNodesMap} from './useNodesMap';
 export function useNodeMetadata(
     nodeId: number | undefined,
     parentNodeData?: NodeMetadata,
+    {includeLocationFromNodesList = true}: {includeLocationFromNodesList?: boolean} = {},
 ): NodeMetadata {
     const nodesMap = useNodesMap();
     const storedNodeData = isNil(nodeId) ? undefined : nodesMap?.get(nodeId);
+    const storedLocation = (includeLocationFromNodesList ? storedNodeData : undefined) ?? {};
+    const parent = parentNodeData ?? {};
     return {
-        Host: parentNodeData?.Host || storedNodeData?.Host,
-        DC: parentNodeData?.DC || storedNodeData?.DC,
-        DCKey: parentNodeData?.DCKey || storedNodeData?.DCKey,
-        Rack: parentNodeData?.Rack || storedNodeData?.Rack,
-        PileName: parentNodeData?.PileName || storedNodeData?.PileName,
+        Host: parent.Host || storedLocation.Host,
+        DC: parent.DC || storedLocation.DC,
+        DCKey: parent.DCKey || storedLocation.DCKey,
+        Rack: parent.Rack || storedLocation.Rack,
+        PileName: parent.PileName || storedNodeData?.PileName,
     };
 }

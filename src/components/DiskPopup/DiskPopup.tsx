@@ -15,6 +15,7 @@ import i18n from './i18n';
 import './DiskPopup.scss';
 
 const b = cn('ydb-disk-popup');
+const NODE_LOCATION_FIELDS = new Set(['datacenter', 'rack', 'fqdn']);
 
 export function DiskPopup({
     children,
@@ -107,14 +108,20 @@ export function DiskPopupText({
 export function DiskPopupLocation({
     items,
     datacenterColorKey,
+    hideNodeLocation = false,
 }: {
     items: DiskDetailItem[];
     datacenterColorKey?: string;
+    hideNodeLocation?: boolean;
 }) {
-    if (!items.length) {
+    const visibleItems = hideNodeLocation
+        ? items.filter(({id}) => !NODE_LOCATION_FIELDS.has(id))
+        : items;
+
+    if (!visibleItems.length) {
         return null;
     }
-    const locationItems = items.map((item) => {
+    const locationItems = visibleItems.map((item) => {
         if (item.id === 'datacenter') {
             const name = item.copyText === undefined ? undefined : String(item.copyText);
             return {

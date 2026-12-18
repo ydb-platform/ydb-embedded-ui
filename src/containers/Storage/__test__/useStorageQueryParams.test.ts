@@ -115,6 +115,7 @@ describe('PDisk expert mode query params', () => {
         const setQueryParams = jest.fn();
         const setSavedPDisksGroupBy = jest.fn();
 
+        useQueryParam.mockReturnValue([undefined]);
         useQueryParams.mockReturnValue([{pdisksGroupBy: 'Space'}, setQueryParams]);
         useSetting.mockImplementation((key: string) => {
             if (key === 'storagePDisksGroupBy') {

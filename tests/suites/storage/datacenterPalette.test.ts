@@ -3,7 +3,7 @@ import {expect, test} from '@playwright/test';
 import {storagePage} from '../../utils/constants';
 
 import {ALL_GREEN_VDISK_INDEX, createMockStorageGroupsResponse} from './mockStorageGroups';
-import {DATABASE, setupVDiskColoringMocks} from './vdiskColoringMocks';
+import {setupVDiskColoringMocks} from './vdiskColoringMocks';
 
 const names = Array.from({length: 36}, (_, index) => `DC-${String(index + 1).padStart(2, '0')}`);
 
@@ -85,7 +85,6 @@ for (const theme of ['light', 'dark']) {
         await page.setViewportSize({width: 1400, height: 1100});
         const url = new URL(storagePage, 'http://localhost');
         for (const [key, value] of Object.entries({
-            database: DATABASE,
             type: 'groups',
             storageExpertMode: '1',
             vdisksGroupBy: 'DC',
