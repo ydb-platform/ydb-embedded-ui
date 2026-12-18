@@ -8,14 +8,6 @@
 
     @include mixins.flex-container();
 
-    &__consumer-select {
-        width: 220px;
-    }
-
-    &__select-option_empty {
-        color: var(--g-color-text-hint);
-    }
-
     &__search {
         @include mixins.search();
         &_partition {

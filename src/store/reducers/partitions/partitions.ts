@@ -1,7 +1,9 @@
 import {createSlice} from '@reduxjs/toolkit';
 import type {PayloadAction} from '@reduxjs/toolkit';
 
+import {backend, clusterName, environment} from '../../runtimeParams';
 import {api} from '../api';
+import type {TopicParams} from '../topic/topic';
 
 import type {CommitOffsetParams} from './types';
 import {prepareConsumerPartitions, prepareTopicPartitions} from './utils';
@@ -23,6 +25,15 @@ const slice = createSlice({
 export const {setSelectedConsumer} = slice.actions;
 export default slice.reducer;
 
+interface GetPartitionsParams extends TopicParams {
+    consumerName?: string;
+    useMetaProxy?: boolean;
+}
+
+export function getPartitionsQueryArgs(params: GetPartitionsParams) {
+    return {...params, environment, clusterName, backend};
+}
+
 export const partitionsApi = api.injectEndpoints({
     endpoints: (build) => ({
         getPartitions: build.query({
@@ -33,13 +44,7 @@ export const partitionsApi = api.injectEndpoints({
                     consumerName,
                     databaseFullPath,
                     useMetaProxy,
-                }: {
-                    path: string;
-                    database: string;
-                    consumerName?: string;
-                    databaseFullPath: string;
-                    useMetaProxy?: boolean;
-                },
+                }: ReturnType<typeof getPartitionsQueryArgs>,
                 {signal},
             ) => {
                 try {

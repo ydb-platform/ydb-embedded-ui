@@ -22,15 +22,14 @@ import {Controller, useForm} from 'react-hook-form';
 
 import {ResponseError} from '../../../components/Errors/ResponseError';
 import {Loader} from '../../../components/Loader';
-import {useClusterWithProxy} from '../../../store/reducers/cluster/cluster';
-import {selectTopicFormValues, topicApi} from '../../../store/reducers/topic/topic';
+import {prepareTopicFormValues, topicApi} from '../../../store/reducers/topic/topic';
+import {useTopic} from '../../../store/reducers/topic/useTopic';
 import type {TopicFormValues} from '../../../store/reducers/topic/utils';
 import {AutoPartitioningStrategy} from '../../../store/reducers/topic/utils';
 import {cn} from '../../../utils/cn';
 import {BRAND_BUTTON_CLASS} from '../../../utils/constants';
 import createToast from '../../../utils/createToast';
 import {prepareCommonErrorMessage} from '../../../utils/errors';
-import {useTypedSelector} from '../../../utils/hooks';
 
 import i18n from './i18n';
 import {
@@ -795,34 +794,26 @@ function TopicFormDialog({
     onSuccess,
 }: TopicFormDialogProps) {
     const nameInputRef = React.useRef<HTMLInputElement>(null);
-    const useMetaProxy = useClusterWithProxy();
-    const topicQuery = topicApi.useGetTopicQuery(
-        {path: topicPath ?? '', database, databaseFullPath, useMetaProxy},
+    const {currentData: topicData, error} = useTopic(
+        {path: topicPath ?? '', database, databaseFullPath},
         {skip: mode !== 'update' || !topicPath, refetchOnMountOrArgChange: true},
     );
-    const topicFormValues = useTypedSelector((state) => {
-        if (mode !== 'update' || !topicPath) {
-            return undefined;
-        }
-
-        return selectTopicFormValues(state, topicPath, database, databaseFullPath, useMetaProxy);
-    });
 
     const initialValues = React.useMemo(() => {
         if (mode === 'create') {
             return getCreateTopicInitialValues({databaseFullPath, parentPath});
         }
 
-        if (!topicPath || !topicFormValues) {
+        if (!topicPath || !topicData) {
             return undefined;
         }
 
         return getUpdateTopicInitialValues({
             databaseFullPath,
-            formData: topicFormValues,
+            formData: prepareTopicFormValues(topicData),
             topicPath,
         });
-    }, [databaseFullPath, mode, parentPath, topicFormValues, topicPath]);
+    }, [databaseFullPath, mode, parentPath, topicData, topicPath]);
 
     const renderContent = () => {
         if (mode === 'update' && !topicPath) {
@@ -833,13 +824,10 @@ function TopicFormDialog({
             );
         }
 
-        if (mode === 'update' && topicQuery.error) {
+        if (mode === 'update' && error) {
             return (
                 <Dialog.Body className={b('body')}>
-                    <ResponseError
-                        error={topicQuery.error}
-                        defaultMessage={i18n('error_load-topic')}
-                    />
+                    <ResponseError error={error} defaultMessage={i18n('error_load-topic')} />
                 </Dialog.Body>
             );
         }
