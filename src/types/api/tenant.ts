@@ -21,6 +21,8 @@ export interface TTenants {
 export interface TTenantInfo {
     TenantInfo?: TTenant[];
     Errors?: string[];
+    /** Transitional databases from an opted-in Meta database list. */
+    transitioningDatabases?: MetaTenants['transitioning_databases'];
     /** Partial errors from meta; database data may still be available. */
     errors?: MetaTenants['errors'];
 }

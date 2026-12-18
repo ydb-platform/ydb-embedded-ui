@@ -105,6 +105,9 @@ export function getTotalsRow(rows: readonly DatabaseRow[]): DatabaseRow {
         let count = 0;
         let applicable = 0;
         for (const row of rows) {
+            if (row.isControlPlaneOnly) {
+                continue;
+            }
             const value = getValue(row);
             if (value === null) {
                 continue;

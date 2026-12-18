@@ -86,7 +86,11 @@ export class MetaAPI extends BaseMetaAPI {
     }
 
     getTenants(
-        {clusterName, database}: {clusterName?: string; database?: string},
+        {
+            clusterName,
+            database,
+            includeTransitions,
+        }: {clusterName?: string; database?: string; includeTransitions?: boolean},
         {signal}: AxiosOptions = {},
     ) {
         return this.get<MetaTenants>(
@@ -95,6 +99,7 @@ export class MetaAPI extends BaseMetaAPI {
             {
                 cluster_name: clusterName,
                 database_name: database,
+                ...(includeTransitions ? {include_transitions: 1} : {}),
             },
             {requestConfig: {signal}},
         ).then(parseMetaTenants);
@@ -106,11 +111,13 @@ export class MetaAPI extends BaseMetaAPI {
             databaseId,
             clusterName,
             environmentName,
+            includeTransitions,
         }: {
             clusterName?: string;
             database?: string;
             databaseId?: string;
             environmentName?: string;
+            includeTransitions?: boolean;
         },
         {signal}: AxiosOptions = {},
     ) {
@@ -121,6 +128,7 @@ export class MetaAPI extends BaseMetaAPI {
                 environment_name: environmentName,
                 database,
                 database_id: databaseId,
+                ...(includeTransitions ? {include_transitions: 1} : {}),
             },
             {requestConfig: {signal}},
         ).then(parseMetaTenants);
