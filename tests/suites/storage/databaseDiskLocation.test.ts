@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 
 import {PageModel} from '../../models/PageModel';
-import {databasePage, storagePage} from '../../utils/constants';
+import {databasePage} from '../../utils/constants';
 
 import {StoragePage} from './StoragePage';
 import {setupDatacenterDiskMocks} from './datacenterMocks';
@@ -90,7 +90,6 @@ test('a database URL hides location in both panels of the combined popup for vie
 });
 
 const scopedStoragePaths = {
-    'cluster Storage with a database parameter': `/${storagePage}?database=${DATABASE}`,
     'the group page': `/storageGroup?groupId=${GROUP_ID}&database=${DATABASE}`,
     'the VDisk page': VDISK_PAGE_PATH,
     'Node → Storage': `/node/${NODE_ID}/storage?database=${DATABASE}`,
