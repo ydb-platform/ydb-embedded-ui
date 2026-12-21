@@ -32,6 +32,7 @@ export const TENANT_DIAGNOSTICS_TABS_IDS = {
     consumers: 'consumers',
     partitions: 'partitions',
     topicData: 'topicData',
+    topicMonitoring: 'topicMonitoring',
     configs: 'configs',
     operations: 'operations',
     access: 'access',

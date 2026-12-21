@@ -23,6 +23,7 @@
   "title_configs": "Configs",
   "title_operations": "Operations",
   "title_monitoring": "Monitoring",
+  "alert_database-information-not-available": "Database information is not available",
   "field_storage-usage-data-size": "Data size",
   "field_storage-usage-disk-usage": "Disk usage",
   "field_storage-usage-overhead": "Overhead",

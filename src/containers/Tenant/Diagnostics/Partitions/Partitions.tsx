@@ -6,13 +6,16 @@ import {ResponseError} from '../../../../components/Errors/ResponseError';
 import {ResizeableDataTable} from '../../../../components/ResizeableDataTable/ResizeableDataTable';
 import {TableColumnSetup} from '../../../../components/TableColumnSetup/TableColumnSetup';
 import {TableWithControlsLayout} from '../../../../components/TableWithControlsLayout/TableWithControlsLayout';
-import {useClusterWithProxy} from '../../../../store/reducers/cluster/cluster';
 import {nodesListApi, selectNodesMap} from '../../../../store/reducers/nodesList';
-import {partitionsApi, setSelectedConsumer} from '../../../../store/reducers/partitions/partitions';
-import {selectConsumersNames, topicApi} from '../../../../store/reducers/topic/topic';
+import {
+    getPartitionsQueryArgs,
+    partitionsApi,
+} from '../../../../store/reducers/partitions/partitions';
+import type {TopicParams} from '../../../../store/reducers/topic/topic';
 import {cn} from '../../../../utils/cn';
 import {DEFAULT_TABLE_SETTINGS} from '../../../../utils/constants';
-import {useAutoRefreshInterval, useTypedDispatch, useTypedSelector} from '../../../../utils/hooks';
+import {useAutoRefreshInterval, useTypedSelector} from '../../../../utils/hooks';
+import {useTopicConsumers} from '../TopicConsumerSelect/useTopicConsumers';
 
 import {PartitionsControls} from './PartitionsControls/PartitionsControls';
 import {PARTITIONS_COLUMNS_WIDTH_LS_KEY} from './columns';
@@ -25,31 +28,22 @@ import './Partitions.scss';
 
 export const b = cn('ydb-diagnostics-partitions');
 
-interface PartitionsProps {
-    path: string;
-    database: string;
-    databaseFullPath: string;
-}
-
-export const Partitions = ({path, database, databaseFullPath}: PartitionsProps) => {
-    const dispatch = useTypedDispatch();
-    const useMetaProxy = useClusterWithProxy();
-
+export const Partitions = (topic: TopicParams) => {
+    const {database} = topic;
     const [partitionsToRender, setPartitionsToRender] = React.useState<
         PreparedPartitionDataWithHosts[]
     >([]);
 
-    const consumers = useTypedSelector((state) =>
-        selectConsumersNames(state, path, database, databaseFullPath, useMetaProxy),
-    );
     const [autoRefreshInterval] = useAutoRefreshInterval();
-    const {selectedConsumer} = useTypedSelector((state) => state.partitions);
     const {
-        currentData: topicData,
-        isFetching: topicIsFetching,
+        useMetaProxy,
+        consumerNames: consumers,
+        requestedConsumerName,
+        selectedConsumer,
+        onConsumerChange,
+        isLoading: topicLoading,
         error: topicError,
-    } = topicApi.useGetTopicQuery({path, database, databaseFullPath, useMetaProxy});
-    const topicLoading = topicIsFetching && topicData === undefined;
+    } = useTopicConsumers(topic);
     const {
         currentData: nodesData,
         isFetching: nodesIsFetching,
@@ -58,38 +52,23 @@ export const Partitions = ({path, database, databaseFullPath}: PartitionsProps) 
     const nodesLoading = nodesIsFetching && nodesData === undefined;
     const nodeHostsMap = useTypedSelector((state) => selectNodesMap(state, database));
 
-    const {columnsToShow, columnsToSelect, setColumns} = useGetPartitionsColumns(selectedConsumer);
-
+    // describe_consumer can succeed even when describe_topic fails.
+    const fallbackName = topicError && !selectedConsumer ? requestedConsumerName : undefined;
+    const consumerName = selectedConsumer?.name ?? fallbackName;
+    const {columnsToShow, columnsToSelect, setColumns} = useGetPartitionsColumns(consumerName);
     const params = topicLoading
         ? skipToken
-        : {path, database, consumerName: selectedConsumer, databaseFullPath, useMetaProxy};
+        : getPartitionsQueryArgs({...topic, consumerName, useMetaProxy});
     const {
         currentData: partitionsData,
         isFetching: partitionsIsFetching,
         error: partitionsError,
     } = partitionsApi.useGetPartitionsQuery(params, {pollingInterval: autoRefreshInterval});
     const partitionsLoading = partitionsIsFetching && partitionsData === undefined;
-    const rawPartitions = partitionsData;
 
     const partitionsWithHosts = React.useMemo(() => {
-        return addHostToPartitions(rawPartitions, nodeHostsMap);
-    }, [rawPartitions, nodeHostsMap]);
-
-    // Wrong consumer could be passed in search query
-    // Reset consumer if it doesn't exist for current topic
-    React.useEffect(() => {
-        const isTopicWithoutConsumers = !topicLoading && !consumers;
-        const wrongSelectedConsumer =
-            selectedConsumer && consumers && !consumers.includes(selectedConsumer);
-
-        if (isTopicWithoutConsumers || wrongSelectedConsumer) {
-            dispatch(setSelectedConsumer(undefined));
-        }
-    }, [dispatch, topicLoading, selectedConsumer, consumers]);
-
-    const handleSelectedConsumerChange = (value?: string) => {
-        dispatch(setSelectedConsumer(value));
-    };
+        return addHostToPartitions(partitionsData, nodeHostsMap);
+    }, [partitionsData, nodeHostsMap]);
 
     const loading = topicLoading || nodesLoading || partitionsLoading;
 
@@ -98,9 +77,9 @@ export const Partitions = ({path, database, databaseFullPath}: PartitionsProps) 
     const renderControls = () => {
         return (
             <PartitionsControls
-                consumers={consumers}
-                selectedConsumer={selectedConsumer}
-                onSelectedConsumerChange={handleSelectedConsumerChange}
+                consumers={fallbackName ? [fallbackName] : consumers}
+                selectedConsumer={consumerName}
+                onSelectedConsumerChange={onConsumerChange}
                 selectDisabled={Boolean(error) || loading}
                 partitions={partitionsWithHosts}
                 onSearchChange={setPartitionsToRender}

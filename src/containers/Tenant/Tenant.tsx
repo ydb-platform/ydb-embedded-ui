@@ -9,6 +9,7 @@ import {useClusterWithProxy} from '../../store/reducers/cluster/cluster';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
 import {useGetOverviewQuery} from '../../store/reducers/overview/overview';
 import {useCachedSchemaObject} from '../../store/reducers/schema/schema';
+import {resolveDatabasePath} from '../../store/reducers/tenant/availability';
 import {TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
@@ -101,7 +102,7 @@ export function Tenant({additionalTenantProps}: TenantProps) {
         dispatch(setHeaderBreadcrumbs('tenant', {databaseName, database}));
     }, [databaseName, database, dispatch]);
 
-    const databaseAccessPath = databaseFullPath || (database.startsWith('/') ? database : '');
+    const databaseAccessPath = resolveDatabasePath(database, databaseFullPath);
 
     const isV2Enabled = useNavigationV2Enabled();
     const {tenantPage} = useTenantPage();
