@@ -293,12 +293,13 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await checkSelection();
         await expect(embeddedSvg).toHaveAttribute('data-network-blocked', 'true');
         const source = await frame.getAttribute('src');
-        const displayed = await frame.evaluate((element: HTMLIFrameElement) => {
-            const markup = decodeURIComponent(element.src.slice(element.src.indexOf(',') + 1));
-            const parsed = new DOMParser().parseFromString(markup, 'image/svg+xml');
-            parsed.getElementById('ydb-plan-viewer-controls')?.remove();
-            return new XMLSerializer().serializeToString(parsed);
-        });
+        const expectedDownload = await embeddedSvg
+            .locator('style#ydb-query-plan-palette')
+            .evaluate((palette, fixture) => {
+                const expected = new DOMParser().parseFromString(fixture, 'image/svg+xml');
+                expected.documentElement.prepend(expected.importNode(palette, true));
+                return new XMLSerializer().serializeToString(expected);
+            }, documentSvg);
         const background = await themeColor('--g-color-base-background');
         await expect(embeddedSvg).toHaveCSS('background-color', background);
         const popupPromise = page.context().waitForEvent('page');
@@ -375,7 +376,7 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await download.click();
         const file = await downloadPromise;
         expect(file.suggestedFilename()).toBe('query-plan.svg');
-        expect(await readDownload(file)).toBe(displayed);
+        expect(await readDownload(file)).toBe(expectedDownload);
         await expect(fullscreen).toBeVisible();
         await stage.click();
         await expect(embeddedSvg).toHaveClass('folded');
