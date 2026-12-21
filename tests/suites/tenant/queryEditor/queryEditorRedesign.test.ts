@@ -181,12 +181,15 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
             externalRequests++;
             return route.abort();
         });
-        const documentSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="100">
+        const documentSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1600">
             <text x="10" y="50" fill="var(--stage-text, #111)"><title>Stage details</title>Current plan</text>
             <rect width="100" height="24" fill="gray" onmouseover="this.setAttribute('fill', 'orange')"/>
             <script>
                 document.documentElement.setAttribute("data-controls-ready", "true");
-                window.addEventListener("click", (event) => event.target.setAttribute("fill", "blue"));
+                window.addEventListener("click", (event) => {
+                    event.target.setAttribute("fill", "blue");
+                    document.documentElement.classList.toggle("folded");
+                });
             </script>
             <image href="https://example.invalid/blocked" width="1" height="1" onerror="document.documentElement.setAttribute('data-network-blocked', 'true')"/>
         </svg>`;
@@ -215,8 +218,8 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         expect((await urls.jsonValue()).created).toHaveLength(4);
         const frame = viewer.contentFrame().locator('iframe');
         const embeddedSvg = frame.contentFrame().locator('svg');
+        const stage = embeddedSvg.locator('rect');
         const checkMouseEvents = async () => {
-            const stage = embeddedSvg.locator('rect');
             await stage.hover();
             await expect(stage).toHaveAttribute('fill', 'orange');
             await stage.click();
@@ -225,7 +228,12 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await checkMouseEvents();
         await expect(embeddedSvg).toHaveAttribute('data-network-blocked', 'true');
         const source = await frame.getAttribute('src');
-        const displayed = decodeURIComponent(source?.split(',').slice(1).join(',') || '');
+        const displayed = await frame.evaluate((element: HTMLIFrameElement) => {
+            const markup = decodeURIComponent(element.src.slice(element.src.indexOf(',') + 1));
+            const parsed = new DOMParser().parseFromString(markup, 'image/svg+xml');
+            parsed.getElementById('ydb-plan-viewer-controls')?.remove();
+            return new XMLSerializer().serializeToString(parsed);
+        });
         const background = colord(
             await viewer.evaluate((element) =>
                 getComputedStyle(element).getPropertyValue('--g-color-base-background').trim(),
@@ -283,9 +291,17 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         expect(externalRequests).toBe(0);
         expect((await urls.jsonValue()).created).toHaveLength(4);
         await page.setViewportSize({width: 1000, height: 720});
-        await page.getByRole('button', {name: 'Fullscreen', exact: true}).click();
+        const enterFullscreen = page.getByRole('button', {name: 'Fullscreen', exact: true});
+        const scrollPosition = () => embeddedSvg.evaluate(() => [window.scrollX, window.scrollY]);
+        await embeddedSvg.evaluate(() => window.scrollTo(120, 130));
+        await expect.poll(scrollPosition).toEqual([120, 130]);
+        await enterFullscreen.click();
         const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
         await expect(fullscreen).toBeVisible();
+        await expect(embeddedSvg).toHaveClass('folded');
+        await expect(stage).toHaveAttribute('fill', 'blue');
+        await expect.poll(scrollPosition).toEqual([120, 130]);
+        await embeddedSvg.evaluate(() => window.scrollTo(0, 0));
         await checkMouseEvents();
         const close = fullscreen.locator('.ydb-fullscreen__close-button');
         const download = page.getByRole('button', {name: 'Download .SVG', exact: true});
@@ -301,8 +317,20 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         expect(file.suggestedFilename()).toBe('query-plan.svg');
         expect(await readDownload(file)).toBe(displayed);
         await expect(fullscreen).toBeVisible();
-        await close.press('Escape');
+        await stage.click();
+        await expect(embeddedSvg).toHaveClass('folded');
+        await embeddedSvg.evaluate(() => window.scrollTo(100, 110));
+        await page.keyboard.press('Escape');
         await expect(fullscreen).toHaveCount(0);
+        await expect(embeddedSvg).toHaveClass('folded');
+        await expect.poll(scrollPosition).toEqual([100, 110]);
+        // A shorter plan fits in fullscreen, then regains its scroll position on exit.
+        await embeddedSvg.evaluate((root) => root.setAttribute('height', '550'));
+        await enterFullscreen.click();
+        await expect.poll(scrollPosition).toEqual([100, 0]);
+        await close.click();
+        await expect(fullscreen).toHaveCount(0);
+        await expect.poll(scrollPosition).toEqual([100, 110]);
         const {created} = await urls.jsonValue();
         await selectView(page, 'Query Plan');
         await expect

@@ -20,9 +20,16 @@ interface FullscreenProps {
     children: React.ReactNode;
     className?: string;
     rightInset?: number;
+    keepInPlace?: boolean;
 }
 
-export function Fullscreen({children, className, rightInset = 0}: FullscreenProps) {
+export function Fullscreen({
+    children,
+    className,
+    rightInset = 0,
+    keepInPlace = false,
+}: FullscreenProps) {
+    const inPlace = keepInPlace && typeof HTMLElement.prototype.showPopover === 'function';
     const isFullscreen = useTypedSelector((state) => state.fullscreen);
     const dispatch = useTypedDispatch();
     const fullscreenRootRef = useFullscreenContext();
@@ -67,14 +74,44 @@ export function Fullscreen({children, className, rightInset = 0}: FullscreenProp
 
     const ref = React.useRef<HTMLDivElement>(null);
     React.useLayoutEffect(() => {
-        if (container) {
-            if (isFullscreen) {
-                fullscreenRootRef.current?.appendChild(container);
-            } else {
-                ref.current?.appendChild(container);
-            }
+        const parent = isFullscreen && !inPlace ? fullscreenRootRef.current : ref.current;
+        if (container && parent && container.parentNode !== parent) {
+            parent.appendChild(container);
         }
-    }, [container, fullscreenRootRef, isFullscreen]);
+    }, [container, fullscreenRootRef, isFullscreen, inPlace]);
+
+    const panelRef = React.useRef<HTMLDivElement>(null);
+    React.useLayoutEffect(() => {
+        const panel = panelRef.current;
+        if (!isFullscreen || !inPlace || !panel) {
+            return undefined;
+        }
+        const parent = fullscreenRootRef.current?.offsetParent;
+        if (!parent) {
+            return undefined;
+        }
+        // Moving an iframe to the portal reloads it. Use the top layer within the same bounds.
+        const updateBounds = () => {
+            const {top, left, width, height} = parent.getBoundingClientRect();
+            panel.style.inset = `${top}px auto auto ${left}px`;
+            panel.style.width = `${width - normalizedRightInset}px`;
+            panel.style.height = `${height}px`;
+        };
+        panel.popover = 'manual';
+        panel.showPopover();
+        updateBounds();
+        const observer = new ResizeObserver(updateBounds);
+        observer.observe(parent);
+        window.addEventListener('scroll', updateBounds, true);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('scroll', updateBounds, true);
+            panel.removeAttribute('popover');
+            panel.style.inset = '';
+            panel.style.width = '';
+            panel.style.height = '';
+        };
+    }, [container, fullscreenRootRef, isFullscreen, inPlace, normalizedRightInset]);
 
     // Trigger resize event when fullscreen state changes to force virtualization recalculation
     useResizeObserverTrigger([isFullscreen]);
@@ -86,7 +123,11 @@ export function Fullscreen({children, className, rightInset = 0}: FullscreenProp
     return (
         <div ref={ref} style={{display: 'contents'}}>
             <Portal container={container}>
-                <div className={b({fullscreen: isFullscreen}, className)} style={fullscreenStyle}>
+                <div
+                    ref={panelRef}
+                    className={b({fullscreen: isFullscreen}, className)}
+                    style={fullscreenStyle}
+                >
                     <Button
                         onClick={onDisableFullScreen}
                         view="raised"

@@ -3,6 +3,11 @@ import {render, screen} from '@testing-library/react';
 
 import {ExecutionPlan} from '../components/ExecutionPlan/ExecutionPlan';
 
+jest.mock('../../../../../utils/hooks', () => ({
+    useTypedDispatch: () => jest.fn(),
+    useTypedSelector: () => false,
+}));
+
 jest.mock('../../../../../store/reducers/planToSvg', () => ({
     planToSvgApi: {
         usePlanToSvgQueryQuery: () => ({

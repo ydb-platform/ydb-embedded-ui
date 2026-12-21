@@ -28,7 +28,7 @@ export function getSvgPalette(container: Element): Palette {
     };
 }
 
-export function themeSvg(svg: string, palette: Palette): string {
+export function themeSvg(svg: string, palette: Palette) {
     const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const root = document.documentElement;
     if (
@@ -45,7 +45,7 @@ export function themeSvg(svg: string, palette: Palette): string {
             : [];
     });
     if (!declarations.length) {
-        return svg;
+        return {document, svg};
     }
     if (palette.background) {
         declarations.push(`background-color: ${palette.background};`);
@@ -54,5 +54,5 @@ export function themeSvg(svg: string, palette: Palette): string {
     style.setAttribute('id', 'ydb-query-plan-palette');
     style.textContent = `:root {${declarations.join('')}}`;
     root.insertBefore(style, root.firstChild);
-    return new XMLSerializer().serializeToString(document);
+    return {document, svg: new XMLSerializer().serializeToString(document)};
 }
