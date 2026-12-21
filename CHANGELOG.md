@@ -1,5 +1,16 @@
 # Changelog
 
+## [24.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.5.0...v24.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* add optional monitoring tab for topics ([#4750](https://github.com/ydb-platform/ydb-embedded-ui/issues/4750))
+
+### Features
+
+* add optional monitoring tab for topics ([#4750](https://github.com/ydb-platform/ydb-embedded-ui/issues/4750)) ([d8a74ef](https://github.com/ydb-platform/ydb-embedded-ui/commit/d8a74ef2ecf4051ff339dcc819c316ad5bd12e8f))
+
 ## [23.5.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.4.0...v23.5.0) (2026-12-18)
 
 
