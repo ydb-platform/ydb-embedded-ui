@@ -4,6 +4,7 @@ import {ArrowDownToLine, ArrowUpRightFromSquare} from '@gravity-ui/icons';
 import {ActionTooltip, Alert, Button, Flex, Icon, Loader, useThemeValue} from '@gravity-ui/uikit';
 import {skipToken} from '@reduxjs/toolkit/query';
 
+import {useMultiTabQueryEditorEnabled} from '../../../../../../store/reducers/capabilities/hooks';
 import {disableFullscreen} from '../../../../../../store/reducers/fullscreen';
 import {planToSvgApi} from '../../../../../../store/reducers/planToSvg';
 import type {QueryPlan, ScriptPlan} from '../../../../../../types/api/query';
@@ -30,6 +31,7 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
     const theme = useThemeValue();
     const containerRef = React.useRef<HTMLDivElement>(null);
     const viewerRef = React.useRef<HTMLIFrameElement>(null);
+    const tabHotkeysEnabled = useMultiTabQueryEditorEnabled();
     const isFullscreen = useTypedSelector((state) => state.fullscreen);
     const dispatch = useTypedDispatch();
 
@@ -82,7 +84,7 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
                 getSvgPalette(containerRef.current),
             );
             const viewer = getSvgViewerDocument(
-                prepareViewerSvg(planDocument),
+                prepareViewerSvg(planDocument, tabHotkeysEnabled),
                 i18n('title_execution-plan'),
             );
             for (const blob of [
@@ -98,7 +100,7 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
             setImage({source: args, svg, theme});
             return undefined;
         }
-    }, [args, svg, theme, attempt]);
+    }, [args, svg, theme, attempt, tabHotkeysEnabled]);
 
     const currentImage =
         image?.source === args && image.svg === svg && image.theme === theme ? image : undefined;

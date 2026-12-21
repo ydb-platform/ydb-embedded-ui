@@ -8,6 +8,10 @@ jest.mock('../../../../../utils/hooks', () => ({
     useTypedSelector: () => false,
 }));
 
+jest.mock('../../../../../store/reducers/capabilities/hooks', () => ({
+    useMultiTabQueryEditorEnabled: () => true,
+}));
+
 jest.mock('../../../../../store/reducers/planToSvg', () => ({
     planToSvgApi: {
         usePlanToSvgQueryQuery: () => ({

@@ -1,14 +1,29 @@
+import {isMacOS} from '../../../../../../utils/platform';
+
 export const PLAN_ESCAPE = 'ydb:execution-plan:escape';
 
 // Keep UI-specific handlers out of the downloaded plan and inactive in a standalone tab.
-export function prepareViewerSvg(plan: Document) {
+export function prepareViewerSvg(plan: Document, tabHotkeysEnabled: boolean) {
     const script = plan.createElementNS('http://www.w3.org/2000/svg', 'script');
     script.setAttribute('id', 'ydb-plan-viewer-controls');
     script.textContent = `
         if (window.parent !== window.parent.parent) {
             window.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && event.isTrusted) {
+                if (!event.isTrusted) return;
+                if (event.key === 'Escape') {
                     window.parent.parent.postMessage('${PLAN_ESCAPE}', ${JSON.stringify(window.location.origin)});
+                    return;
+                }
+
+                // Give the host the next key of a tab shortcut without forwarding keystrokes.
+                if (
+                    ${tabHotkeysEnabled} &&
+                    event.${isMacOS() ? 'metaKey' : 'ctrlKey'} &&
+                    (event.altKey || event.shiftKey) &&
+                    ['Meta', 'Control', 'Alt', 'Shift'].includes(event.key) &&
+                    window.getSelection()?.isCollapsed
+                ) {
+                    window.parent.parent.focus();
                 }
             });
 

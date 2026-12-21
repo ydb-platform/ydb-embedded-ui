@@ -5,9 +5,10 @@ import type {Download, Page, Route} from '@playwright/test';
 import {colord} from 'colord';
 
 import {backend, database} from '../../../utils/constants';
+import {pressTabHotkey} from '../../../utils/queryHotkeys';
 import {toggleEditorSetting} from '../../../utils/toggleExperiment';
 import {Sidebar} from '../../sidebar/Sidebar';
-import {TenantPage} from '../TenantPage';
+import {QueryEditorMode, TenantPage} from '../TenantPage';
 
 import {ButtonNames} from './models/QueryEditor';
 import type {QueryEditor} from './models/QueryEditor';
@@ -166,6 +167,40 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await selectView(page, 'AST');
         await selectView(page, 'Query Plan');
         expect((await widths()).slice(1)).toEqual([89, 89, 89, 89, 85]);
+    });
+
+    test('SVG stage clicks preserve keyboard scrolling and editor tab shortcuts', async ({
+        page,
+    }) => {
+        const tenant = new TenantPage(page);
+        await tenant.gotoQueryEditor({schema: database, database, mode: QueryEditorMode.MultiTab});
+        await page.route(queryUrl, (route) => route.fulfill({json: makeResponse()}));
+        await page.route('**/plan2svg?*', (route) =>
+            route.fulfill({
+                contentType: 'image/svg+xml',
+                body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="1600"><rect class="stage" width="100" height="40"/></svg>',
+            }),
+        );
+        await analyze(tenant.queryEditor);
+        await selectView(page, 'Execution Plan');
+        const stage = page
+            .getByTitle('Execution Plan', {exact: true})
+            .contentFrame()
+            .frameLocator('iframe')
+            .locator('rect.stage');
+
+        await stage.click();
+        await page.keyboard.press('PageDown');
+        await expect.poll(() => stage.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        await pressTabHotkey(page, 'saveQueryAs');
+        await expect(tenant.saveQueryDialog.isVisible()).resolves.toBe(true);
+        await tenant.saveQueryDialog.clickCancel();
+
+        await stage.click();
+        await pressTabHotkey(page, 'newTab');
+        const {editorTabs} = tenant.queryEditor;
+        await expect.poll(() => editorTabs.getTabCount()).toBe(2);
+        await expect(editorTabs.getActiveTabTitle()).resolves.toBe('New Query 1');
     });
 
     test('fullscreen SVG restores clamped offsets until the user scrolls each axis', async ({
