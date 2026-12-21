@@ -404,7 +404,12 @@ export function QueryResultViewer({
             {isLoading || isCancelled ? null : <QuerySettingsBanner />}
             {isCancelled && data.resultSets?.length ? <QueryStoppedBanner /> : null}
             <LoaderWrapper loading={isLoading && (!data.resultSets || activeSection !== 'result')}>
-                <Fullscreen className={b('result')}>{renderResultSection()}</Fullscreen>
+                <Fullscreen
+                    className={b('result')}
+                    keepInPlace={activeSection === RESULT_OPTIONS_IDS.executionPlan}
+                >
+                    {renderResultSection()}
+                </Fullscreen>
             </LoaderWrapper>
         </React.Fragment>
     );

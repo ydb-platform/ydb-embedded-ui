@@ -32,6 +32,14 @@ async function openResultActions(page: Page) {
     return controls;
 }
 
+function executionPlanSvg(page: Page) {
+    return page
+        .getByTitle('Execution Plan', {exact: true})
+        .contentFrame()
+        .frameLocator('iframe')
+        .locator('svg:root');
+}
+
 async function downloadExecutionPlan(page: Page) {
     const statuses: number[] = [];
     page.on('response', (response) => {
@@ -43,19 +51,7 @@ async function downloadExecutionPlan(page: Page) {
         }
     });
     await openResultActions(page);
-    const image = page.getByRole('img', {name: 'Execution Plan', exact: true});
-    await expect(image).toBeVisible();
-    await expect
-        .poll(() =>
-            image.evaluate(
-                (element) =>
-                    element instanceof HTMLImageElement &&
-                    element.complete &&
-                    element.naturalWidth > 0 &&
-                    element.naturalHeight > 0,
-            ),
-        )
-        .toBe(true);
+    await expect(executionPlanSvg(page)).toBeVisible();
     expect(statuses).toEqual([200]);
 
     const downloadPromise = page.waitForEvent('download');
@@ -84,7 +80,7 @@ test.describe('Plan to SVG functionality @query-editor-redesign', () => {
 
         const downloadButton = page.getByRole('button', {name: 'Download .SVG', exact: true});
         await expect(downloadButton).toBeVisible();
-        await expect(page.getByRole('img', {name: 'Execution Plan'})).toBeVisible();
+        await expect(executionPlanSvg(page)).toBeVisible();
     });
 
     test('downloads a Profile execution plan as SVG', async ({page}) => {

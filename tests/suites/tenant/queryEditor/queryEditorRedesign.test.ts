@@ -5,9 +5,10 @@ import type {Download, Page, Route} from '@playwright/test';
 import {colord} from 'colord';
 
 import {backend, database} from '../../../utils/constants';
+import {pressTabHotkey} from '../../../utils/queryHotkeys';
 import {toggleEditorSetting} from '../../../utils/toggleExperiment';
 import {Sidebar} from '../../sidebar/Sidebar';
-import {TenantPage} from '../TenantPage';
+import {QueryEditorMode, TenantPage} from '../TenantPage';
 
 import {ButtonNames} from './models/QueryEditor';
 import type {QueryEditor} from './models/QueryEditor';
@@ -55,10 +56,14 @@ async function selectView(page: Page, name: string) {
 }
 async function trackSvgUrls(page: Page) {
     return page.evaluateHandle(() => {
-        const urls = {created: [] as string[], revoked: [] as string[]};
+        const urls = {created: [] as string[], revoked: [] as string[], failNextViewer: false};
         const create = URL.createObjectURL.bind(URL);
         const revoke = URL.revokeObjectURL.bind(URL);
         URL.createObjectURL = (blob) => {
+            if (urls.failNextViewer && blob instanceof Blob && blob.type === 'text/html') {
+                urls.failNextViewer = false;
+                throw new Error('Failed to create viewer URL');
+            }
             const url = create(blob);
             if (blob instanceof Blob && ['image/svg+xml', 'text/html'].includes(blob.type)) {
                 urls.created.push(url);
@@ -164,6 +169,82 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         expect((await widths()).slice(1)).toEqual([89, 89, 89, 89, 85]);
     });
 
+    test('SVG stage clicks preserve keyboard scrolling and editor tab shortcuts', async ({
+        page,
+    }) => {
+        const tenant = new TenantPage(page);
+        await tenant.gotoQueryEditor({schema: database, database, mode: QueryEditorMode.MultiTab});
+        await page.route(queryUrl, (route) => route.fulfill({json: makeResponse()}));
+        await page.route('**/plan2svg?*', (route) =>
+            route.fulfill({
+                contentType: 'image/svg+xml',
+                body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="1600"><rect class="stage" width="100" height="40"/></svg>',
+            }),
+        );
+        await analyze(tenant.queryEditor);
+        await selectView(page, 'Execution Plan');
+        const stage = page
+            .getByTitle('Execution Plan', {exact: true})
+            .contentFrame()
+            .frameLocator('iframe')
+            .locator('rect.stage');
+
+        await stage.click();
+        await page.keyboard.press('PageDown');
+        await expect.poll(() => stage.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        await pressTabHotkey(page, 'saveQueryAs');
+        await expect(tenant.saveQueryDialog.isVisible()).resolves.toBe(true);
+        await tenant.saveQueryDialog.clickCancel();
+
+        await stage.click();
+        await pressTabHotkey(page, 'newTab');
+        const {editorTabs} = tenant.queryEditor;
+        await expect.poll(() => editorTabs.getTabCount()).toBe(2);
+        await expect(editorTabs.getActiveTabTitle()).resolves.toBe('New Query 1');
+    });
+
+    test('fullscreen SVG restores clamped offsets until the user scrolls each axis', async ({
+        page,
+    }) => {
+        await page.setViewportSize({width: 1000, height: 720});
+        const editor = await openEditor(page);
+        await page.route(queryUrl, (route) => route.fulfill({json: makeResponse()}));
+        await page.route('**/plan2svg?*', (route) =>
+            route.fulfill({
+                contentType: 'image/svg+xml',
+                body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"/>',
+            }),
+        );
+        await analyze(editor);
+        await selectView(page, 'Execution Plan');
+        const root = page
+            .getByTitle('Execution Plan', {exact: true})
+            .contentFrame()
+            .frameLocator('iframe')
+            .locator('svg');
+        const readPosition = () => root.evaluate(() => [window.scrollX, window.scrollY]);
+        const enter = page.getByRole('button', {name: 'Fullscreen', exact: true});
+        const close = page.locator('.ydb-fullscreen__close-button');
+        await root.evaluate(() => window.scrollTo(560, 500));
+        await expect.poll(readPosition).toEqual([560, 500]);
+        await enter.click();
+        await expect
+            .poll(async () => {
+                const [x, y] = await readPosition();
+                return x > 0 && x < 560 && y > 0 && y < 500;
+            })
+            .toBe(true);
+        await close.click();
+        await expect.poll(readPosition).toEqual([560, 500]);
+
+        await enter.click();
+        await expect(close).toBeVisible();
+        await root.evaluate(() => window.scrollTo(100, window.scrollY));
+        await expect.poll(async () => (await readPosition())[0]).toBe(100);
+        await close.click();
+        await expect.poll(readPosition).toEqual([100, 500]);
+    });
+
     test('SVG viewing and download preserve theme, isolation and fullscreen controls', async ({
         page,
     }) => {
@@ -172,9 +253,26 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         const urls = await trackSvgUrls(page);
         const actions: string[] = [];
         let conversions = 0;
-        const documentSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="100">
+        let externalRequests = 0;
+        await page.context().route('https://example.invalid/**', (route) => {
+            externalRequests++;
+            return route.abort();
+        });
+        const documentSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1600">
             <text x="10" y="50" fill="var(--stage-text, #111)"><title>Stage details</title>Current plan</text>
-            <script>document.documentElement.setAttribute("data-controls-ready", "true")</script>
+            <style>
+                g.selected rect.stage, rect.stage.selected { fill: #33FFFF; }
+                path.conn.selected { fill: #33FFFF; stroke: #33FFFF; }
+            </style>
+            <g><rect class="stage" width="100" height="24" fill="gray" onmouseover="this.setAttribute('fill', 'orange')"/></g>
+            <path class="conn selected" d="M110 10h10v10z"/>
+            <script>
+                document.documentElement.setAttribute("data-controls-ready", "true");
+                window.addEventListener("click", (event) => {
+                    event.target.parentElement.classList.toggle("selected");
+                    document.documentElement.classList.toggle("folded");
+                });
+            </script>
             <image href="https://example.invalid/blocked" width="1" height="1" onerror="document.documentElement.setAttribute('data-network-blocked', 'true')"/>
         </svg>`;
         await page.route(queryUrl, (route) => {
@@ -188,31 +286,57 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await editor.explain('SELECT 1;', 'query');
         await expect(editor.waitForStatus('Completed')).resolves.toBe(true);
         await selectView(page, 'Execution Plan');
-        const image = page.getByRole('img', {name: 'Execution Plan'});
+        const viewer = page.getByTitle('Execution Plan', {exact: true});
         const open = page.getByRole('link', {name: 'Open in new tab', exact: true});
-        await expect(image).toBeVisible();
-        const lightSource = await image.getAttribute('src');
+        await expect(viewer).toBeVisible();
+        const frame = viewer.contentFrame().locator('iframe');
+        const embeddedSvg = frame.contentFrame().locator('svg');
+        const stage = embeddedSvg.locator('rect.stage');
+        const connection = embeddedSvg.locator('path.conn');
+        const themeColor = async (token: string) =>
+            colord(
+                await viewer.evaluate(
+                    (el, name) => getComputedStyle(el).getPropertyValue(name).trim(),
+                    token,
+                ),
+            ).toRgbString();
+        const checkSelection = async () => {
+            const selection = await themeColor('--g-color-base-selection');
+            await stage.hover();
+            await expect(stage).toHaveAttribute('fill', 'orange');
+            await stage.click();
+            await expect(stage).toHaveCSS('fill', selection);
+            await expect(connection).toHaveCSS('fill', selection);
+            await expect(connection).toHaveCSS('stroke', await themeColor('--g-color-line-brand'));
+        };
+        await checkSelection();
+        const lightSource = await viewer.getAttribute('src');
         expect((await urls.jsonValue()).created).toHaveLength(2);
         const sidebar = new Sidebar(page);
+        const enterFullscreen = page.getByRole('button', {name: 'Fullscreen', exact: true});
+        const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+        await enterFullscreen.click();
+        await expect(fullscreen).toBeVisible();
         await sidebar.clickSettings();
         await page.getByRole('radio', {name: 'Dark', exact: true}).check();
         await sidebar.closeDrawer();
-        await expect(image).not.toHaveAttribute('src', lightSource || '');
+        await expect(fullscreen).toBeVisible();
+        await fullscreen.locator('.ydb-fullscreen__close-button').click();
+        await expect(viewer).not.toHaveAttribute('src', lightSource || '');
         await expect.poll(async () => (await urls.jsonValue()).revoked).toContain(lightSource);
         expect((await urls.jsonValue()).created).toHaveLength(4);
-        const displayed = await image.evaluate((element: HTMLImageElement) =>
-            fetch(element.src).then((r) => r.text()),
-        );
-        const background = colord(
-            await image.evaluate((element) =>
-                getComputedStyle(element).getPropertyValue('--g-color-base-background').trim(),
-            ),
-        );
-        let externalRequests = 0;
-        await page.context().route('https://example.invalid/**', (route) => {
-            externalRequests++;
-            return route.abort();
-        });
+        await checkSelection();
+        await expect(embeddedSvg).toHaveAttribute('data-network-blocked', 'true');
+        const source = await frame.getAttribute('src');
+        const expectedDownload = await embeddedSvg
+            .locator('style#ydb-query-plan-palette')
+            .evaluate((palette, fixture) => {
+                const expected = new DOMParser().parseFromString(fixture, 'image/svg+xml');
+                expected.documentElement.prepend(expected.importNode(palette, true));
+                return new XMLSerializer().serializeToString(expected);
+            }, documentSvg);
+        const background = await themeColor('--g-color-base-background');
+        await expect(embeddedSvg).toHaveCSS('background-color', background);
         const popupPromise = page.context().waitForEvent('page');
         await open.click();
         const popup = await popupPromise;
@@ -222,7 +346,7 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
             await expect(nativeSvg.locator('title')).toHaveText('Stage details');
             await expect(nativeSvg).toHaveAttribute('data-controls-ready', 'true');
             await expect(nativeSvg).toHaveAttribute('data-network-blocked', 'true');
-            await expect(nativeSvg).toHaveCSS('background-color', background.toRgbString());
+            await expect(nativeSvg).toHaveCSS('background-color', background);
             expect(await popup.evaluate(() => window.opener === null)).toBe(true);
             expect(
                 await nativeSvg.evaluate(() => {
@@ -234,10 +358,7 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
                 }),
             ).toBe('isolated');
             expect(externalRequests).toBe(0);
-            const frameSource = await popup.locator('iframe').getAttribute('src');
-            expect(decodeURIComponent(frameSource?.split(',').slice(1).join(',') || '')).toBe(
-                displayed,
-            );
+            expect(await popup.locator('iframe').getAttribute('src')).toBe(source);
         } finally {
             await popup.close();
             await page.bringToFront();
@@ -266,25 +387,18 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         }
         expect(externalRequests).toBe(0);
         expect((await urls.jsonValue()).created).toHaveLength(4);
-        const pixel = await image.evaluate(async (element: HTMLImageElement) => {
-            await element.decode();
-            const canvas = document.createElement('canvas');
-            canvas.width = 500;
-            canvas.height = 100;
-            const context = canvas.getContext('2d');
-            if (!context) {
-                throw new Error('Missing canvas context');
-            }
-            context.fillStyle = '#fff';
-            context.fillRect(0, 0, 500, 100);
-            context.drawImage(element, 0, 0);
-            return Array.from(context.getImageData(499, 99, 1, 1).data);
-        });
-        const {r, g, b} = background.toRgb();
-        expect(pixel).toEqual([r, g, b, 255]);
         await page.setViewportSize({width: 1000, height: 720});
-        await page.getByRole('button', {name: 'Fullscreen', exact: true}).click();
-        const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+        const scrollPosition = () => embeddedSvg.evaluate(() => [window.scrollX, window.scrollY]);
+        await embeddedSvg.evaluate(() => window.scrollTo(120, 130));
+        await expect.poll(scrollPosition).toEqual([120, 130]);
+        await enterFullscreen.click();
+        await expect(fullscreen).toBeVisible();
+        await expect(embeddedSvg).toHaveClass('folded');
+        await expect(stage).toHaveCSS('fill', await themeColor('--g-color-base-selection'));
+        await expect.poll(scrollPosition).toEqual([120, 130]);
+        await embeddedSvg.evaluate(() => window.scrollTo(0, 0));
+        await stage.click();
+        await expect(stage).toHaveCSS('fill', 'rgb(255, 165, 0)');
         const close = fullscreen.locator('.ydb-fullscreen__close-button');
         const download = page.getByRole('button', {name: 'Download .SVG', exact: true});
         const downloadBounds = await download.boundingBox();
@@ -297,17 +411,29 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await download.click();
         const file = await downloadPromise;
         expect(file.suggestedFilename()).toBe('query-plan.svg');
-        expect(await readDownload(file)).toBe(displayed);
+        expect(await readDownload(file)).toBe(expectedDownload);
         await expect(fullscreen).toBeVisible();
-        await close.press('Escape');
+        await stage.click();
+        await expect(embeddedSvg).toHaveClass('folded');
+        await embeddedSvg.evaluate(() => window.scrollTo(100, 110));
+        await page.keyboard.press('Escape');
         await expect(fullscreen).toHaveCount(0);
-        const darkSource = await image.getAttribute('src');
+        await expect(embeddedSvg).toHaveClass('folded');
+        await expect.poll(scrollPosition).toEqual([100, 110]);
+        // A shorter plan fits in fullscreen, then regains its scroll position on exit.
+        await embeddedSvg.evaluate((root) => root.setAttribute('height', '550'));
+        await enterFullscreen.click();
+        await expect.poll(scrollPosition).toEqual([100, 0]);
+        await close.click();
+        await expect(fullscreen).toHaveCount(0);
+        await expect.poll(scrollPosition).toEqual([100, 110]);
+        const {created} = await urls.jsonValue();
         await selectView(page, 'Query Plan');
         await expect
             .poll(async () => (await urls.jsonValue()).revoked)
-            .toEqual(expect.arrayContaining([darkSource, darkViewer]));
+            .toEqual(expect.arrayContaining(created));
         await selectView(page, 'Execution Plan');
-        await expect(image).toBeVisible();
+        await expect(viewer).toBeVisible();
         expect(actions).toEqual(['explain-query']);
         expect(conversions).toBe(1);
     });
@@ -521,9 +647,9 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await editor.waitForEditorReady();
         await analyze(editor);
         await selectView(page, 'Execution Plan');
-        const image = page.getByRole('img', {name: 'Execution Plan'});
-        await expect(image).toBeVisible();
-        const currentSource = await image.getAttribute('src');
+        const viewer = page.getByTitle('Execution Plan', {exact: true});
+        await expect(viewer).toBeVisible();
+        const currentSource = await viewer.getAttribute('src');
         if (!held || !currentSource) {
             throw new Error('Expected the delayed conversion and the current SVG');
         }
@@ -531,20 +657,23 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
             contentType: 'image/svg+xml',
             body: svg.replace('Current plan', 'OLD PLAN'),
         });
-        await expect(image).toHaveAttribute('src', currentSource);
+        await expect(viewer).toHaveAttribute('src', currentSource);
+        const text = viewer.contentFrame().frameLocator('iframe').locator('text');
+        await expect(text).toHaveText('Current plan');
         await selectView(page, 'Query Plan');
+        await urls.evaluate((state) => {
+            Object.assign(state, {failNextViewer: true});
+        });
         await selectView(page, 'Execution Plan');
-        await expect(image).toBeVisible();
-        expect(conversionDatabases).toEqual([database, database, database, '/other']);
-        const failedSource = await image.getAttribute('src');
-        await image.dispatchEvent('error');
         await expect(
             page.getByText('The execution plan could not be displayed', {exact: true}),
         ).toBeVisible();
+        const {created, revoked} = await urls.jsonValue();
+        expect(revoked).toEqual(expect.arrayContaining(created));
+        expect(conversionDatabases).toEqual([database, database, database, '/other']);
         await page.getByRole('button', {name: 'Retry', exact: true}).click();
-        await expect(image).toBeVisible();
-        await expect(image).not.toHaveAttribute('src', failedSource || '');
-        await expect.poll(async () => (await urls.jsonValue()).revoked).toContain(failedSource);
+        await expect(text).toHaveText('Current plan');
+        await expect(viewer).not.toHaveAttribute('src', currentSource);
         expect(conversion).toBe(5);
     });
 

@@ -101,6 +101,12 @@
     }
 }
 
+.kv-split:has(.ydb-fullscreen_fixed),
+.query-editor__pane-wrapper:has(.ydb-fullscreen_fixed) {
+    // Let the fixed plan cover the editor without lifting it above the settings drawer.
+    z-index: auto;
+}
+
 .g-root_theme_dark .query-editor_multiTab,
 .g-root_theme_dark-hc .query-editor_multiTab,
 .g-root_theme_light .query-editor_multiTab,
