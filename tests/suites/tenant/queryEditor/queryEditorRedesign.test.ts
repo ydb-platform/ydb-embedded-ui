@@ -183,11 +183,16 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         });
         const documentSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1600">
             <text x="10" y="50" fill="var(--stage-text, #111)"><title>Stage details</title>Current plan</text>
-            <rect width="100" height="24" fill="gray" onmouseover="this.setAttribute('fill', 'orange')"/>
+            <style>
+                g.selected rect.stage, rect.stage.selected { fill: #33FFFF; }
+                path.conn.selected { fill: #33FFFF; stroke: #33FFFF; }
+            </style>
+            <g><rect class="stage" width="100" height="24" fill="gray" onmouseover="this.setAttribute('fill', 'orange')"/></g>
+            <path class="conn selected" d="M110 10h10v10z"/>
             <script>
                 document.documentElement.setAttribute("data-controls-ready", "true");
                 window.addEventListener("click", (event) => {
-                    event.target.setAttribute("fill", "blue");
+                    event.target.parentElement.classList.toggle("selected");
                     document.documentElement.classList.toggle("folded");
                 });
             </script>
@@ -207,6 +212,27 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         const viewer = page.getByTitle('Execution Plan', {exact: true});
         const open = page.getByRole('link', {name: 'Open in new tab', exact: true});
         await expect(viewer).toBeVisible();
+        const frame = viewer.contentFrame().locator('iframe');
+        const embeddedSvg = frame.contentFrame().locator('svg');
+        const stage = embeddedSvg.locator('rect.stage');
+        const connection = embeddedSvg.locator('path.conn');
+        const themeColor = async (token: string) =>
+            colord(
+                await viewer.evaluate(
+                    (el, name) => getComputedStyle(el).getPropertyValue(name).trim(),
+                    token,
+                ),
+            ).toRgbString();
+        const checkSelection = async () => {
+            const selection = await themeColor('--g-color-base-selection');
+            await stage.hover();
+            await expect(stage).toHaveAttribute('fill', 'orange');
+            await stage.click();
+            await expect(stage).toHaveCSS('fill', selection);
+            await expect(connection).toHaveCSS('fill', selection);
+            await expect(connection).toHaveCSS('stroke', await themeColor('--g-color-line-brand'));
+        };
+        await checkSelection();
         const lightSource = await viewer.getAttribute('src');
         expect((await urls.jsonValue()).created).toHaveLength(2);
         const sidebar = new Sidebar(page);
@@ -216,16 +242,7 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await expect(viewer).not.toHaveAttribute('src', lightSource || '');
         await expect.poll(async () => (await urls.jsonValue()).revoked).toContain(lightSource);
         expect((await urls.jsonValue()).created).toHaveLength(4);
-        const frame = viewer.contentFrame().locator('iframe');
-        const embeddedSvg = frame.contentFrame().locator('svg');
-        const stage = embeddedSvg.locator('rect');
-        const checkMouseEvents = async () => {
-            await stage.hover();
-            await expect(stage).toHaveAttribute('fill', 'orange');
-            await stage.click();
-            await expect(stage).toHaveAttribute('fill', 'blue');
-        };
-        await checkMouseEvents();
+        await checkSelection();
         await expect(embeddedSvg).toHaveAttribute('data-network-blocked', 'true');
         const source = await frame.getAttribute('src');
         const displayed = await frame.evaluate((element: HTMLIFrameElement) => {
@@ -234,12 +251,8 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
             parsed.getElementById('ydb-plan-viewer-controls')?.remove();
             return new XMLSerializer().serializeToString(parsed);
         });
-        const background = colord(
-            await viewer.evaluate((element) =>
-                getComputedStyle(element).getPropertyValue('--g-color-base-background').trim(),
-            ),
-        );
-        await expect(embeddedSvg).toHaveCSS('background-color', background.toRgbString());
+        const background = await themeColor('--g-color-base-background');
+        await expect(embeddedSvg).toHaveCSS('background-color', background);
         const popupPromise = page.context().waitForEvent('page');
         await open.click();
         const popup = await popupPromise;
@@ -249,7 +262,7 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
             await expect(nativeSvg.locator('title')).toHaveText('Stage details');
             await expect(nativeSvg).toHaveAttribute('data-controls-ready', 'true');
             await expect(nativeSvg).toHaveAttribute('data-network-blocked', 'true');
-            await expect(nativeSvg).toHaveCSS('background-color', background.toRgbString());
+            await expect(nativeSvg).toHaveCSS('background-color', background);
             expect(await popup.evaluate(() => window.opener === null)).toBe(true);
             expect(
                 await nativeSvg.evaluate(() => {
@@ -299,10 +312,11 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
         await expect(fullscreen).toBeVisible();
         await expect(embeddedSvg).toHaveClass('folded');
-        await expect(stage).toHaveAttribute('fill', 'blue');
+        await expect(stage).toHaveCSS('fill', await themeColor('--g-color-base-selection'));
         await expect.poll(scrollPosition).toEqual([120, 130]);
         await embeddedSvg.evaluate(() => window.scrollTo(0, 0));
-        await checkMouseEvents();
+        await stage.click();
+        await expect(stage).toHaveCSS('fill', 'rgb(255, 165, 0)');
         const close = fullscreen.locator('.ydb-fullscreen__close-button');
         const download = page.getByRole('button', {name: 'Download .SVG', exact: true});
         const downloadBounds = await download.boundingBox();
