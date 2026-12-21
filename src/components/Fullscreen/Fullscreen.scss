@@ -14,17 +14,11 @@
         background-color: var(--g-color-base-background);
     }
 
-    &[popover] {
+    &_fixed {
         position: fixed;
-
-        margin: 0;
-        padding: 0;
-
-        color: inherit;
-        border: 0;
     }
 
-    &[popover] &__close-button {
+    &_fixed &__close-button {
         position: absolute;
     }
 

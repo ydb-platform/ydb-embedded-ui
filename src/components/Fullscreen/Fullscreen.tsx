@@ -29,7 +29,7 @@ export function Fullscreen({
     rightInset = 0,
     keepInPlace = false,
 }: FullscreenProps) {
-    const inPlace = keepInPlace && typeof HTMLElement.prototype.showPopover === 'function';
+    const inPlace = keepInPlace && typeof CSS !== 'undefined' && CSS.supports('selector(:has(*))');
     const isFullscreen = useTypedSelector((state) => state.fullscreen);
     const dispatch = useTypedDispatch();
     const fullscreenRootRef = useFullscreenContext();
@@ -90,15 +90,13 @@ export function Fullscreen({
         if (!parent) {
             return undefined;
         }
-        // Moving an iframe to the portal reloads it. Use the top layer within the same bounds.
+        // Keep the iframe mounted and match the portal bounds without covering app overlays.
         const updateBounds = () => {
             const {top, left, width, height} = parent.getBoundingClientRect();
             panel.style.inset = `${top}px auto auto ${left}px`;
             panel.style.width = `${width - normalizedRightInset}px`;
             panel.style.height = `${height}px`;
         };
-        panel.popover = 'manual';
-        panel.showPopover();
         updateBounds();
         const observer = new ResizeObserver(updateBounds);
         observer.observe(parent);
@@ -106,7 +104,6 @@ export function Fullscreen({
         return () => {
             observer.disconnect();
             window.removeEventListener('scroll', updateBounds, true);
-            panel.removeAttribute('popover');
             panel.style.inset = '';
             panel.style.width = '';
             panel.style.height = '';
@@ -125,7 +122,10 @@ export function Fullscreen({
             <Portal container={container}>
                 <div
                     ref={panelRef}
-                    className={b({fullscreen: isFullscreen}, className)}
+                    className={b(
+                        {fullscreen: isFullscreen, fixed: isFullscreen && inPlace},
+                        className,
+                    )}
                     style={fullscreenStyle}
                 >
                     <Button

@@ -12,24 +12,30 @@ export function prepareViewerSvg(plan: Document) {
                 }
             });
 
-            // When the whole plan fits, the browser clamps the scroll offset to zero.
-            let x = 0, y = 0;
-            let viewportWidth = window.innerWidth, viewportHeight = window.innerHeight;
-            window.addEventListener('scroll', () => {
-                const {width, height} = document.documentElement.getBoundingClientRect();
-                if (width > window.innerWidth) x = window.scrollX;
-                if (height > window.innerHeight) y = window.scrollY;
-            });
-            window.addEventListener('resize', () => {
-                const {width, height} = document.documentElement.getBoundingClientRect();
-                const restoreX = width <= viewportWidth && width > window.innerWidth;
-                const restoreY = height <= viewportHeight && height > window.innerHeight;
-                viewportWidth = window.innerWidth;
-                viewportHeight = window.innerHeight;
-                if (restoreX || restoreY) {
-                    window.scrollTo(restoreX ? x : window.scrollX, restoreY ? y : window.scrollY);
+            // Resize and scroll can arrive in either order. Keep the requested offset
+            // when a larger viewport clamps it, unless the user moves that axis.
+            let width = window.innerWidth, height = window.innerHeight;
+            let targetX = window.scrollX, targetY = window.scrollY;
+            let visibleX = targetX, visibleY = targetY;
+            function syncScroll() {
+                if (window.innerWidth <= width && window.scrollX !== visibleX) {
+                    targetX = window.scrollX;
                 }
-            });
+                if (window.innerHeight <= height && window.scrollY !== visibleY) {
+                    targetY = window.scrollY;
+                }
+                const restoreX = window.innerWidth < width && targetX > window.scrollX;
+                const restoreY = window.innerHeight < height && targetY > window.scrollY;
+                if (restoreX || restoreY) {
+                    window.scrollTo(restoreX ? targetX : window.scrollX, restoreY ? targetY : window.scrollY);
+                }
+                width = window.innerWidth;
+                height = window.innerHeight;
+                visibleX = window.scrollX;
+                visibleY = window.scrollY;
+            }
+            window.addEventListener('scroll', syncScroll);
+            window.addEventListener('resize', syncScroll);
         }
     `;
     plan.documentElement.append(script);

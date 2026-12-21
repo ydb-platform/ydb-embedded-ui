@@ -168,6 +168,48 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         expect((await widths()).slice(1)).toEqual([89, 89, 89, 89, 85]);
     });
 
+    test('fullscreen SVG restores clamped offsets until the user scrolls each axis', async ({
+        page,
+    }) => {
+        await page.setViewportSize({width: 1000, height: 720});
+        const editor = await openEditor(page);
+        await page.route(queryUrl, (route) => route.fulfill({json: makeResponse()}));
+        await page.route('**/plan2svg?*', (route) =>
+            route.fulfill({
+                contentType: 'image/svg+xml',
+                body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"/>',
+            }),
+        );
+        await analyze(editor);
+        await selectView(page, 'Execution Plan');
+        const root = page
+            .getByTitle('Execution Plan', {exact: true})
+            .contentFrame()
+            .frameLocator('iframe')
+            .locator('svg');
+        const readPosition = () => root.evaluate(() => [window.scrollX, window.scrollY]);
+        const enter = page.getByRole('button', {name: 'Fullscreen', exact: true});
+        const close = page.locator('.ydb-fullscreen__close-button');
+        await root.evaluate(() => window.scrollTo(560, 500));
+        await expect.poll(readPosition).toEqual([560, 500]);
+        await enter.click();
+        await expect
+            .poll(async () => {
+                const [x, y] = await readPosition();
+                return x > 0 && x < 560 && y > 0 && y < 500;
+            })
+            .toBe(true);
+        await close.click();
+        await expect.poll(readPosition).toEqual([560, 500]);
+
+        await enter.click();
+        await expect(close).toBeVisible();
+        await root.evaluate(() => window.scrollTo(100, window.scrollY));
+        await expect.poll(async () => (await readPosition())[0]).toBe(100);
+        await close.click();
+        await expect.poll(readPosition).toEqual([100, 500]);
+    });
+
     test('SVG viewing and download preserve theme, isolation and fullscreen controls', async ({
         page,
     }) => {
@@ -236,9 +278,15 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         const lightSource = await viewer.getAttribute('src');
         expect((await urls.jsonValue()).created).toHaveLength(2);
         const sidebar = new Sidebar(page);
+        const enterFullscreen = page.getByRole('button', {name: 'Fullscreen', exact: true});
+        const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+        await enterFullscreen.click();
+        await expect(fullscreen).toBeVisible();
         await sidebar.clickSettings();
         await page.getByRole('radio', {name: 'Dark', exact: true}).check();
         await sidebar.closeDrawer();
+        await expect(fullscreen).toBeVisible();
+        await fullscreen.locator('.ydb-fullscreen__close-button').click();
         await expect(viewer).not.toHaveAttribute('src', lightSource || '');
         await expect.poll(async () => (await urls.jsonValue()).revoked).toContain(lightSource);
         expect((await urls.jsonValue()).created).toHaveLength(4);
@@ -304,12 +352,10 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         expect(externalRequests).toBe(0);
         expect((await urls.jsonValue()).created).toHaveLength(4);
         await page.setViewportSize({width: 1000, height: 720});
-        const enterFullscreen = page.getByRole('button', {name: 'Fullscreen', exact: true});
         const scrollPosition = () => embeddedSvg.evaluate(() => [window.scrollX, window.scrollY]);
         await embeddedSvg.evaluate(() => window.scrollTo(120, 130));
         await expect.poll(scrollPosition).toEqual([120, 130]);
         await enterFullscreen.click();
-        const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
         await expect(fullscreen).toBeVisible();
         await expect(embeddedSvg).toHaveClass('folded');
         await expect(stage).toHaveCSS('fill', await themeColor('--g-color-base-selection'));
