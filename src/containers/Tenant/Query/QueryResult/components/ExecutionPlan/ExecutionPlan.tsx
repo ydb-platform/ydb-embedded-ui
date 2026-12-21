@@ -41,7 +41,6 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
         url?: string;
         viewerUrl?: string;
     }>();
-    const [failedUrl, setFailedUrl] = React.useState<string>();
     const [attempt, setAttempt] = React.useState(0);
 
     React.useEffect(() => {
@@ -70,7 +69,7 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
 
     const currentImage =
         image?.source === args && image.svg === svg && image.theme === theme ? image : undefined;
-    const url = currentImage?.url;
+    const {url, viewerUrl} = currentImage ?? {};
     const renderContent = () => {
         if (!plan) {
             return <StubMessage message={i18n('context_execution-plan-unavailable')} />;
@@ -82,7 +81,7 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
                 </Flex>
             );
         }
-        if (error || !svg || (currentImage && !url) || (url && failedUrl === url)) {
+        if (error || !svg || (currentImage && !viewerUrl)) {
             return (
                 <Flex direction="column" gap={3} className={b('error')}>
                     <div role="alert">
@@ -112,10 +111,10 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
                     <ActionTooltip title={i18n('action_open-svg')}>
                         <Button
                             view="raised"
-                            href={currentImage?.viewerUrl}
+                            href={viewerUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            disabled={!url}
+                            disabled={!viewerUrl}
                             aria-label={i18n('action_open-svg')}
                         >
                             <Icon data={ArrowUpRightFromSquare} size={16} />
@@ -137,11 +136,12 @@ export function ExecutionPlan({database, plan}: ExecutionPlanProps) {
                     </ActionTooltip>
                 </Flex>
                 <div className={b('viewport')}>
-                    {url ? (
-                        <img
-                            src={url}
-                            alt={i18n('title_execution-plan')}
-                            onError={() => setFailedUrl(url)}
+                    {viewerUrl ? (
+                        <iframe
+                            className={b('viewer')}
+                            src={viewerUrl}
+                            sandbox="allow-scripts"
+                            title={i18n('title_execution-plan')}
                         />
                     ) : (
                         <Loader />

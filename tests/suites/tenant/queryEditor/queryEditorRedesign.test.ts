@@ -55,10 +55,14 @@ async function selectView(page: Page, name: string) {
 }
 async function trackSvgUrls(page: Page) {
     return page.evaluateHandle(() => {
-        const urls = {created: [] as string[], revoked: [] as string[]};
+        const urls = {created: [] as string[], revoked: [] as string[], failNextViewer: false};
         const create = URL.createObjectURL.bind(URL);
         const revoke = URL.revokeObjectURL.bind(URL);
         URL.createObjectURL = (blob) => {
+            if (urls.failNextViewer && blob instanceof Blob && blob.type === 'text/html') {
+                urls.failNextViewer = false;
+                throw new Error('Failed to create viewer URL');
+            }
             const url = create(blob);
             if (blob instanceof Blob && ['image/svg+xml', 'text/html'].includes(blob.type)) {
                 urls.created.push(url);
@@ -172,9 +176,18 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         const urls = await trackSvgUrls(page);
         const actions: string[] = [];
         let conversions = 0;
+        let externalRequests = 0;
+        await page.context().route('https://example.invalid/**', (route) => {
+            externalRequests++;
+            return route.abort();
+        });
         const documentSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="100">
             <text x="10" y="50" fill="var(--stage-text, #111)"><title>Stage details</title>Current plan</text>
-            <script>document.documentElement.setAttribute("data-controls-ready", "true")</script>
+            <rect width="100" height="24" fill="gray" onmouseover="this.setAttribute('fill', 'orange')"/>
+            <script>
+                document.documentElement.setAttribute("data-controls-ready", "true");
+                window.addEventListener("click", (event) => event.target.setAttribute("fill", "blue"));
+            </script>
             <image href="https://example.invalid/blocked" width="1" height="1" onerror="document.documentElement.setAttribute('data-network-blocked', 'true')"/>
         </svg>`;
         await page.route(queryUrl, (route) => {
@@ -188,31 +201,37 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await editor.explain('SELECT 1;', 'query');
         await expect(editor.waitForStatus('Completed')).resolves.toBe(true);
         await selectView(page, 'Execution Plan');
-        const image = page.getByRole('img', {name: 'Execution Plan'});
+        const viewer = page.getByTitle('Execution Plan', {exact: true});
         const open = page.getByRole('link', {name: 'Open in new tab', exact: true});
-        await expect(image).toBeVisible();
-        const lightSource = await image.getAttribute('src');
+        await expect(viewer).toBeVisible();
+        const lightSource = await viewer.getAttribute('src');
         expect((await urls.jsonValue()).created).toHaveLength(2);
         const sidebar = new Sidebar(page);
         await sidebar.clickSettings();
         await page.getByRole('radio', {name: 'Dark', exact: true}).check();
         await sidebar.closeDrawer();
-        await expect(image).not.toHaveAttribute('src', lightSource || '');
+        await expect(viewer).not.toHaveAttribute('src', lightSource || '');
         await expect.poll(async () => (await urls.jsonValue()).revoked).toContain(lightSource);
         expect((await urls.jsonValue()).created).toHaveLength(4);
-        const displayed = await image.evaluate((element: HTMLImageElement) =>
-            fetch(element.src).then((r) => r.text()),
-        );
+        const frame = viewer.contentFrame().locator('iframe');
+        const embeddedSvg = frame.contentFrame().locator('svg');
+        const checkMouseEvents = async () => {
+            const stage = embeddedSvg.locator('rect');
+            await stage.hover();
+            await expect(stage).toHaveAttribute('fill', 'orange');
+            await stage.click();
+            await expect(stage).toHaveAttribute('fill', 'blue');
+        };
+        await checkMouseEvents();
+        await expect(embeddedSvg).toHaveAttribute('data-network-blocked', 'true');
+        const source = await frame.getAttribute('src');
+        const displayed = decodeURIComponent(source?.split(',').slice(1).join(',') || '');
         const background = colord(
-            await image.evaluate((element) =>
+            await viewer.evaluate((element) =>
                 getComputedStyle(element).getPropertyValue('--g-color-base-background').trim(),
             ),
         );
-        let externalRequests = 0;
-        await page.context().route('https://example.invalid/**', (route) => {
-            externalRequests++;
-            return route.abort();
-        });
+        await expect(embeddedSvg).toHaveCSS('background-color', background.toRgbString());
         const popupPromise = page.context().waitForEvent('page');
         await open.click();
         const popup = await popupPromise;
@@ -234,10 +253,7 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
                 }),
             ).toBe('isolated');
             expect(externalRequests).toBe(0);
-            const frameSource = await popup.locator('iframe').getAttribute('src');
-            expect(decodeURIComponent(frameSource?.split(',').slice(1).join(',') || '')).toBe(
-                displayed,
-            );
+            expect(await popup.locator('iframe').getAttribute('src')).toBe(source);
         } finally {
             await popup.close();
             await page.bringToFront();
@@ -266,25 +282,11 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         }
         expect(externalRequests).toBe(0);
         expect((await urls.jsonValue()).created).toHaveLength(4);
-        const pixel = await image.evaluate(async (element: HTMLImageElement) => {
-            await element.decode();
-            const canvas = document.createElement('canvas');
-            canvas.width = 500;
-            canvas.height = 100;
-            const context = canvas.getContext('2d');
-            if (!context) {
-                throw new Error('Missing canvas context');
-            }
-            context.fillStyle = '#fff';
-            context.fillRect(0, 0, 500, 100);
-            context.drawImage(element, 0, 0);
-            return Array.from(context.getImageData(499, 99, 1, 1).data);
-        });
-        const {r, g, b} = background.toRgb();
-        expect(pixel).toEqual([r, g, b, 255]);
         await page.setViewportSize({width: 1000, height: 720});
         await page.getByRole('button', {name: 'Fullscreen', exact: true}).click();
         const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+        await expect(fullscreen).toBeVisible();
+        await checkMouseEvents();
         const close = fullscreen.locator('.ydb-fullscreen__close-button');
         const download = page.getByRole('button', {name: 'Download .SVG', exact: true});
         const downloadBounds = await download.boundingBox();
@@ -301,13 +303,13 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await expect(fullscreen).toBeVisible();
         await close.press('Escape');
         await expect(fullscreen).toHaveCount(0);
-        const darkSource = await image.getAttribute('src');
+        const {created} = await urls.jsonValue();
         await selectView(page, 'Query Plan');
         await expect
             .poll(async () => (await urls.jsonValue()).revoked)
-            .toEqual(expect.arrayContaining([darkSource, darkViewer]));
+            .toEqual(expect.arrayContaining(created));
         await selectView(page, 'Execution Plan');
-        await expect(image).toBeVisible();
+        await expect(viewer).toBeVisible();
         expect(actions).toEqual(['explain-query']);
         expect(conversions).toBe(1);
     });
@@ -521,9 +523,9 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
         await editor.waitForEditorReady();
         await analyze(editor);
         await selectView(page, 'Execution Plan');
-        const image = page.getByRole('img', {name: 'Execution Plan'});
-        await expect(image).toBeVisible();
-        const currentSource = await image.getAttribute('src');
+        const viewer = page.getByTitle('Execution Plan', {exact: true});
+        await expect(viewer).toBeVisible();
+        const currentSource = await viewer.getAttribute('src');
         if (!held || !currentSource) {
             throw new Error('Expected the delayed conversion and the current SVG');
         }
@@ -531,20 +533,23 @@ test.describe('Query editor regressions @query-editor-redesign', () => {
             contentType: 'image/svg+xml',
             body: svg.replace('Current plan', 'OLD PLAN'),
         });
-        await expect(image).toHaveAttribute('src', currentSource);
+        await expect(viewer).toHaveAttribute('src', currentSource);
+        const text = viewer.contentFrame().frameLocator('iframe').locator('text');
+        await expect(text).toHaveText('Current plan');
         await selectView(page, 'Query Plan');
+        await urls.evaluate((state) => {
+            Object.assign(state, {failNextViewer: true});
+        });
         await selectView(page, 'Execution Plan');
-        await expect(image).toBeVisible();
-        expect(conversionDatabases).toEqual([database, database, database, '/other']);
-        const failedSource = await image.getAttribute('src');
-        await image.dispatchEvent('error');
         await expect(
             page.getByText('The execution plan could not be displayed', {exact: true}),
         ).toBeVisible();
+        const {created, revoked} = await urls.jsonValue();
+        expect(revoked).toEqual(expect.arrayContaining(created));
+        expect(conversionDatabases).toEqual([database, database, database, '/other']);
         await page.getByRole('button', {name: 'Retry', exact: true}).click();
-        await expect(image).toBeVisible();
-        await expect(image).not.toHaveAttribute('src', failedSource || '');
-        await expect.poll(async () => (await urls.jsonValue()).revoked).toContain(failedSource);
+        await expect(text).toHaveText('Current plan');
+        await expect(viewer).not.toHaveAttribute('src', currentSource);
         expect(conversion).toBe(5);
     });
 
