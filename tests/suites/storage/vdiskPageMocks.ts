@@ -10,7 +10,9 @@ export const PDISK_ID = '1000';
 export const SECOND_PDISK_ID = '1001';
 export const GROUP_ID = '2181038080';
 export const DATABASE = '/local';
-export const VDISK_PAGE_PATH = `/vDisk?database=${DATABASE}&nodeId=${NODE_ID}&vDiskId=${VDISK_ID}&activeTab=storage&type=groups`;
+const vDiskStorageQuery = `nodeId=${NODE_ID}&vDiskId=${VDISK_ID}&activeTab=storage&type=groups`;
+export const VDISK_PAGE_PATH = `/vDisk?database=${DATABASE}&${vDiskStorageQuery}`;
+export const CLUSTER_VDISK_PAGE_PATH = `/vDisk?${vDiskStorageQuery}`;
 export const STORAGE_POOL_NAME = 'dynamic_storage_pool:1';
 export const LONG_DATACENTER = 'KALUGA Central DC 12 City Region DC 2026';
 export const LONG_RACK = 'Rack-A-12-2026A-12-2026';
@@ -26,6 +28,7 @@ export interface SetupVDiskPageMocksOptions {
     pDiskId?: string;
     isViewerAllowed?: boolean;
     withDonors?: boolean;
+    donorNodeId?: number;
     replicated?: boolean;
     withSlotOnlyDonor?: boolean;
     withoutCompaction?: boolean;
@@ -118,6 +121,7 @@ function createStorageGroupsResponse({
     availableSize = '186000000000',
     pDiskId = PDISK_ID,
     withDonors,
+    donorNodeId,
     replicated,
     withoutCompaction,
     storagePoolName = STORAGE_POOL_NAME,
@@ -135,6 +139,7 @@ function createStorageGroupsResponse({
     | 'availableSize'
     | 'pDiskId'
     | 'withDonors'
+    | 'donorNodeId'
     | 'replicated'
     | 'withoutCompaction'
     | 'storagePoolName'
@@ -224,7 +229,11 @@ function createStorageGroupsResponse({
                             ? [
                                   {
                                       VDiskId: DONOR_VDISK_ID,
-                                      NodeId: Number(NODE_ID),
+                                      NodeId: donorNodeId ?? Number(NODE_ID),
+                                      PDisk:
+                                          donorNodeId === undefined
+                                              ? undefined
+                                              : {PDiskId: `${donorNodeId}-${pDiskId}`},
                                       VDiskSlotId: 1011,
                                       AllocatedSize: '1000000000',
                                       AvailableSize: '195000000000',
@@ -393,6 +402,7 @@ async function setupStorageGroupsMock(
         availableSize,
         pDiskId = PDISK_ID,
         withDonors,
+        donorNodeId,
         replicated,
         withoutCompaction,
         storagePoolName,
@@ -410,6 +420,7 @@ async function setupStorageGroupsMock(
         | 'availableSize'
         | 'pDiskId'
         | 'withDonors'
+        | 'donorNodeId'
         | 'replicated'
         | 'withoutCompaction'
         | 'storagePoolName'
@@ -433,6 +444,7 @@ async function setupStorageGroupsMock(
                     availableSize,
                     pDiskId,
                     withDonors,
+                    donorNodeId,
                     replicated,
                     withoutCompaction,
                     storagePoolName,
