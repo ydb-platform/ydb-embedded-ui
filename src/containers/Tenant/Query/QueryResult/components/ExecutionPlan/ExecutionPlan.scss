@@ -6,12 +6,19 @@
     min-height: var(--g-spacing-10);
 
     &__viewport {
-        overflow: auto;
-
         width: 100%;
         height: 100%;
         padding: var(--g-spacing-4);
         padding-top: var(--g-spacing-10);
+    }
+
+    &__viewer {
+        display: block;
+
+        width: 100%;
+        height: 100%;
+
+        border: 0;
     }
 
     &__download {

@@ -7,6 +7,7 @@ import {PageError} from '../../../components/Errors/PageError/PageError';
 import {LoaderWrapper} from '../../../components/LoaderWrapper/LoaderWrapper';
 import {useMetaCapabilitiesQuery} from '../../../store/reducers/capabilities/hooks';
 import type {DatabaseAvailability} from '../../../store/reducers/tenant/availability';
+import {resolveDatabasePath} from '../../../store/reducers/tenant/availability';
 import {setRuntimeSeenScope} from '../../../store/reducers/tenant/tenant';
 import {useTypedDispatch} from '../../../utils/hooks';
 import {useDatabaseFromQuery} from '../../../utils/hooks/useDatabaseFromQuery';
@@ -32,9 +33,7 @@ function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
         useDatabaseRuntimeState();
     useResetRuntimeSeen(availability.status, scope);
     const database = useDatabaseFromQuery() ?? '';
-    // The link may have the database id instead of the path. An unknown path stays empty:
-    // the control plane display name is not a path.
-    const databaseAccessPath = databasePath || (database.startsWith('/') ? database : '');
+    const databaseAccessPath = resolveDatabasePath(database, databasePath);
 
     if (availability.status === 'loading' && !runtimeSeen) {
         return (

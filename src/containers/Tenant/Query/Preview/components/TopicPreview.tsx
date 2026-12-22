@@ -9,7 +9,10 @@ import {
     useClusterProxySettingResolved,
     useClusterWithProxy,
 } from '../../../../../store/reducers/cluster/cluster';
-import {partitionsApi} from '../../../../../store/reducers/partitions/partitions';
+import {
+    getPartitionsQueryArgs,
+    partitionsApi,
+} from '../../../../../store/reducers/partitions/partitions';
 import {topicApi} from '../../../../../store/reducers/topic/topic';
 import type {TopicDataRequest} from '../../../../../types/api/topic';
 import {useClusterNameFromQuery} from '../../../../../utils/hooks/useDatabaseFromQuery';
@@ -38,7 +41,9 @@ export function TopicPreview({database, path, databaseFullPath}: PreviewContaine
         data: partitions,
         isLoading: partitionsLoading,
         error: partitionsError,
-    } = partitionsApi.useGetPartitionsQuery({path, database, databaseFullPath, useMetaProxy});
+    } = partitionsApi.useGetPartitionsQuery(
+        getPartitionsQueryArgs({path, database, databaseFullPath, useMetaProxy}),
+    );
 
     const firstPartition = React.useMemo(() => {
         return partitions?.[0];

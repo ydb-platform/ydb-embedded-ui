@@ -1,59 +1,24 @@
-import {configureStore} from '@reduxjs/toolkit';
-
 import type {DescribeTopicResult} from '../../../../types/api/topic';
-import {api} from '../../api';
-import {selectTopicFormValues, topicApi} from '../topic';
+import {prepareTopicFormValues} from '../topic';
 import {AutoPartitioningStrategy} from '../utils';
 
-describe('topic selectors', () => {
-    const args = {
-        path: '/Root/topic-a',
-        database: '/Root',
-        databaseFullPath: '/Root',
-        useMetaProxy: false,
-    };
-
-    function createStore() {
-        return configureStore({
-            reducer: {
-                [api.reducerPath]: api.reducer,
-            },
-            middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(api.middleware),
-        });
-    }
-
-    async function seedTopicResult(data: DescribeTopicResult) {
-        const store = createStore();
-
-        await store.dispatch(topicApi.util.upsertQueryData('getTopic', args, data));
-
-        return selectTopicFormValues(
-            store.getState() as never,
-            args.path,
-            args.database,
-            args.databaseFullPath,
-            args.useMetaProxy,
-        );
-    }
-
-    test('selectTopicFormValues derives editable values for auto-partitioned topics', async () => {
-        const result = await seedTopicResult({
+describe('prepareTopicFormValues', () => {
+    test('derives editable values for auto-partitioned topics', () => {
+        const result = prepareTopicFormValues({
             self: {name: 'topic-a'},
-            retention_period: {seconds: '3600'},
-            retention_storage_mb: '0',
             partition_write_speed_bytes_per_second: '262144',
             partitioning_settings: {
                 min_active_partitions: '3',
                 max_active_partitions: '8',
                 auto_partitioning_settings: {
-                    strategy: AutoPartitioningStrategy.ScaleUp,
+                    strategy: 'AUTO_PARTITIONING_STRATEGY_SCALE_UP',
                     partition_write_speed: {
                         stabilization_window: {seconds: '120'},
                         up_utilization_percent: 75,
                     },
                 },
             },
-        } as unknown as DescribeTopicResult);
+        } as DescribeTopicResult);
 
         expect(result).toEqual({
             name: 'topic-a',
@@ -70,19 +35,17 @@ describe('topic selectors', () => {
         });
     });
 
-    test('selectTopicFormValues keeps fixed-partition topics on YDB defaults', async () => {
-        const result = await seedTopicResult({
+    test('keeps fixed-partition topics on YDB defaults', () => {
+        const result = prepareTopicFormValues({
             self: {name: 'topic-legacy'},
-            retention_period: {seconds: '86400'},
-            retention_storage_mb: '2048',
             partition_write_speed_bytes_per_second: '1048576',
             partitioning_settings: {
                 min_active_partitions: '2',
                 auto_partitioning_settings: {
-                    strategy: AutoPartitioningStrategy.Disabled,
+                    strategy: 'AUTO_PARTITIONING_STRATEGY_DISABLED',
                 },
             },
-        } as unknown as DescribeTopicResult);
+        } as DescribeTopicResult);
 
         expect(result).toEqual({
             name: 'topic-legacy',
@@ -99,20 +62,18 @@ describe('topic selectors', () => {
         });
     });
 
-    test('selectTopicFormValues falls back for invalid numeric backend values', async () => {
-        const result = await seedTopicResult({
+    test('falls back for invalid numeric backend values', () => {
+        const result = prepareTopicFormValues({
             self: {name: 'topic-b'},
-            retention_period: 'not-a-duration',
-            retention_storage_mb: 'invalid',
             partition_write_speed_bytes_per_second: 'broken',
             partitioning_settings: {
                 min_active_partitions: '1',
                 max_active_partitions: 'oops',
                 auto_partitioning_settings: {
-                    strategy: AutoPartitioningStrategy.Unspecified,
+                    strategy: 'AUTO_PARTITIONING_STRATEGY_UNSPECIFIED',
                 },
             },
-        } as unknown as DescribeTopicResult);
+        } as DescribeTopicResult);
 
         expect(result).toEqual({
             name: 'topic-b',

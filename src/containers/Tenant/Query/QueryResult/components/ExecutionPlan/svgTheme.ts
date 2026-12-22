@@ -13,7 +13,11 @@ const paletteTokens = {
     '--text-summary': '--g-color-text-primary',
 } as const;
 
-type Palette = Partial<Record<keyof typeof paletteTokens, string>> & {background?: string};
+type Palette = Partial<Record<keyof typeof paletteTokens, string>> & {
+    background?: string;
+    selection?: string;
+    selectionLine?: string;
+};
 
 export function getSvgPalette(container: Element): Palette {
     const styles = getComputedStyle(container);
@@ -25,10 +29,12 @@ export function getSvgPalette(container: Element): Palette {
             ]),
         ),
         background: styles.getPropertyValue('--g-color-base-background').trim(),
+        selection: styles.getPropertyValue('--g-color-base-selection').trim(),
+        selectionLine: styles.getPropertyValue('--g-color-line-brand').trim(),
     };
 }
 
-export function themeSvg(svg: string, palette: Palette): string {
+export function themeSvg(svg: string, palette: Palette) {
     const document = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const root = document.documentElement;
     if (
@@ -44,15 +50,34 @@ export function themeSvg(svg: string, palette: Palette): string {
             ? [`${name}: ${value};`]
             : [];
     });
-    if (!declarations.length) {
-        return svg;
+    const rules: string[] = [];
+    if (declarations.length) {
+        if (palette.background) {
+            declarations.push(`background-color: ${palette.background};`);
+        }
+        rules.push(`:root {${declarations.join('')}}`);
     }
-    if (palette.background) {
-        declarations.push(`background-color: ${palette.background};`);
+
+    // plan2svg hardcodes selection colors on both groups and individual shapes.
+    if (svg.includes('.selected')) {
+        const selected = 'svg:root :is(.selected, g.selected *)';
+        if (palette.selection) {
+            rules.push(
+                `${selected}:is(rect.stage, rect.clone, rect.background, circle.stage, polygon.conn, path.conn) {fill: ${palette.selection};}`,
+            );
+        }
+        if (palette.selectionLine) {
+            rules.push(
+                `${selected}:is(path.conn, path.blocks) {stroke: ${palette.selectionLine};}`,
+            );
+        }
+    }
+    if (!rules.length) {
+        return {document, svg};
     }
     const style = document.createElementNS(SVG_NAMESPACE, 'style');
     style.setAttribute('id', 'ydb-query-plan-palette');
-    style.textContent = `:root {${declarations.join('')}}`;
+    style.textContent = rules.join('\n');
     root.insertBefore(style, root.firstChild);
-    return new XMLSerializer().serializeToString(document);
+    return {document, svg: new XMLSerializer().serializeToString(document)};
 }

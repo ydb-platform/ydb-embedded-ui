@@ -82,6 +82,7 @@ export function useDiagnosticsPages({
     return React.useMemo(() => {
         const pages = getPagesByType(type, subType, {
             hasTopicData,
+            hasTopicMonitoring: Boolean(uiFactory.renderMonitoring?.topic),
             isDatabase,
             hasStorageUsage,
             hasBackups: canShowTenantBackupsTab(controlPlane, controlPlaneError),

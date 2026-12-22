@@ -377,10 +377,22 @@ export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }) => React.ReactNode;
 
-export type RenderMonitoring = (props: {
+export interface RenderMonitoring {
+    database?: (props: {database: string; databaseFullPath?: string}) => React.ReactNode;
+    topic?: (props: TopicMonitoringProps) => React.ReactNode;
+}
+
+export interface TopicMonitoringProps {
+    environment?: string;
+    clusterName?: string;
+    backend?: string;
     database: string;
-    databaseFullPath?: string;
-}) => React.ReactNode;
+    databaseFullPath: string;
+    /** Full schema path used by the topic API. */
+    path: string;
+    /** Topic path relative to the database, without a leading slash. */
+    topic: string;
+}
 
 export type RenderNodeTooltipActions = (props: {data?: PreparedStorageNode}) => React.ReactNode;
 
