@@ -1,6 +1,8 @@
 import {expect, test} from '@playwright/test';
+import type {Page} from '@playwright/test';
 
-import {StoragePage} from './StoragePage';
+import {StoragePage, expectDiskPopupLocation} from './StoragePage';
+import {VDiskPage} from './VDiskPage';
 import {setupDatacenterDiskMocks} from './datacenterMocks';
 import {
     CLUSTER_VDISK_PAGE_PATH,
@@ -10,17 +12,17 @@ import {
     NODE_ID,
     PDISK_ID,
     VDISK_ID,
-    VDISK_PAGE_PATH,
     setupPDiskInfoMock,
     setupVDiskBlobIndexStatMock,
 } from './vdiskPageMocks';
+
+test.use({viewport: {width: 1500, height: 1000}});
 
 for (const theme of ['light', 'dark']) {
     test(`colors the donor tooltip from sysinfo without nodelist metadata in ${theme} theme`, async ({
         page,
     }) => {
-        await page.setViewportSize({width: 1500, height: 1000});
-        const {nodeListRequests} = await setupDatacenterDiskMocks(page, theme, false);
+        const {nodeListRequests} = await setupDatacenterDiskMocks(page, theme, {nodes: []});
         await setupPDiskInfoMock(page, {withSlotOnlyDonor: true});
         await page.goto(`/pDisk?nodeId=${NODE_ID}&pDiskId=${PDISK_ID}`);
         await page.locator('.ydb-pdisk-space-distribution__slot-wrapper a').first().hover();
@@ -35,7 +37,6 @@ for (const theme of ['light', 'dark']) {
     });
 
     test(`uses datacenter labels in both disk tooltips in ${theme} theme`, async ({page}) => {
-        await page.setViewportSize({width: 1500, height: 1000});
         const {nodeListRequests} = await setupDatacenterDiskMocks(page, theme);
         await page.goto(CLUSTER_VDISK_PAGE_PATH);
 
@@ -67,90 +68,38 @@ for (const theme of ['light', 'dark']) {
     });
 }
 
-const recipientNodeId = Number(NODE_ID);
-const donorNodeId = recipientNodeId + 1;
+const donorNodeId = Number(NODE_ID) + 1;
+const donor = {Id: donorNodeId, Host: '', Location: {DataCenter: 'dc-donor', Rack: 'donor-rack'}};
 
-for (const {title, currentId, currentNodeId, peerId, donorAvailable} of [
-    {
-        title: 'hides Donors location when the database nodelist has no storage nodes',
-        currentId: VDISK_ID,
-        currentNodeId: recipientNodeId,
-        peerId: DONOR_VDISK_ID,
-    },
-    {
-        title: 'hides Recipient location when the database nodelist has no storage nodes',
-        currentId: DONOR_VDISK_ID,
-        currentNodeId: donorNodeId,
-        peerId: VDISK_ID,
-    },
-    {
-        title: 'shows the donor rack and datacenter when its FQDN is empty',
-        currentId: VDISK_ID,
-        currentNodeId: recipientNodeId,
-        peerId: DONOR_VDISK_ID,
-        donorAvailable: true,
-    },
-]) {
+async function waitForDatabaseNodes(page: Page) {
+    const response = await page.waitForResponse('**/viewer/json/nodelist?*');
+    const params = new URL(response.url()).searchParams;
+    expect(response.ok()).toBe(true);
+    expect(params.get('database')).toBe(DATABASE);
+    expect(params.has('include_storage')).toBe(false);
+    await response.finished();
+}
+
+const recipientPage = {nodeId: NODE_ID, vDiskId: VDISK_ID};
+const donorPage = {nodeId: donorNodeId, vDiskId: DONOR_VDISK_ID};
+const missingLocation = (role: string) =>
+    `hides ${role} location when the database nodelist has no storage nodes`;
+const partialLocation = 'shows the donor rack and datacenter when its FQDN is empty';
+
+for (const [title, current, peerId, nodes] of [
+    [missingLocation('Donors'), recipientPage, DONOR_VDISK_ID, []],
+    [missingLocation('Recipient'), donorPage, VDISK_ID, []],
+    [partialLocation, recipientPage, DONOR_VDISK_ID, [donor]],
+] as const) {
     test(title, async ({page}) => {
-        await page.setViewportSize({width: 1500, height: 1000});
-        await setupDatacenterDiskMocks(page, 'light', false);
-        if (donorAvailable) {
-            await page.route('**/viewer/json/nodelist?*', (route) =>
-                route.fulfill({
-                    json: [
-                        {
-                            Id: donorNodeId,
-                            Host: '',
-                            Location: {DataCenter: 'dc-donor', Rack: 'donor-rack'},
-                        },
-                    ],
-                }),
-            );
-        }
+        await setupDatacenterDiskMocks(page, 'light', {nodes, donorNodeId});
         await setupVDiskBlobIndexStatMock(page);
-        await page.route('**/storage/groups?*', (route) =>
-            route.fulfill({
-                json: {
-                    StorageGroups: [
-                        {
-                            GroupId: GROUP_ID,
-                            VDisks: [
-                                {
-                                    VDiskId: VDISK_ID,
-                                    NodeId: recipientNodeId,
-                                    Replicated: false,
-                                    PDisk: {PDiskId: `${recipientNodeId}-${PDISK_ID}`},
-                                    Donors: [
-                                        {
-                                            VDiskId: DONOR_VDISK_ID,
-                                            NodeId: donorNodeId,
-                                            DonorMode: true,
-                                            PDisk: {PDiskId: `${donorNodeId}-${PDISK_ID}`},
-                                        },
-                                    ],
-                                },
-                            ],
-                        },
-                    ],
-                },
-            }),
-        );
-        const url = new URL(VDISK_PAGE_PATH, 'http://localhost');
-        url.searchParams.set('activeTab', 'tablets');
-        url.searchParams.set('nodeId', String(currentNodeId));
-        url.searchParams.set('vDiskId', currentId);
-        const nodesList = page.waitForResponse((response) =>
-            response.url().includes('/viewer/json/nodelist?'),
-        );
-        const tablets = page.waitForResponse((response) =>
-            response.url().includes('/vdisk/blobindexstat?'),
-        );
-        await page.goto(`${url.pathname}${url.search}`);
-        const [nodesListResponse, tabletsResponse] = await Promise.all([nodesList, tablets]);
-        const nodesListParams = new URL(nodesListResponse.url()).searchParams;
-        expect(nodesListParams.get('database')).toBe(DATABASE);
-        expect(nodesListParams.has('include_storage')).toBe(false);
-        await Promise.all([nodesListResponse.finished(), tabletsResponse.finished()]);
+        const [tablets] = await Promise.all([
+            page.waitForResponse('**/vdisk/blobindexstat?*'),
+            waitForDatabaseNodes(page),
+            new VDiskPage(page).goto({...current, activeTab: 'tablets'}),
+        ]);
+        await tablets.finished();
         await expect(page.getByRole('tab', {name: 'Tablets', selected: true})).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         const peer = page.getByTestId('vdisk-page-info').locator(`a[href*="vDiskId=${peerId}"]`);
@@ -159,73 +108,29 @@ for (const {title, currentId, currentNodeId, peerId, donorAvailable} of [
         await page.mouse.move(0, 0);
         await peer.hover();
         const panels = page.locator('.ydb-disk-popup_combined .ydb-disk-popup__panel');
-        await expect(panels).toHaveCount(2);
-        await expect(panels.getByText('Node ID', {exact: true})).toHaveCount(2);
-        await expect(panels.getByText('FQDN', {exact: true})).toHaveCount(0);
-        if (donorAvailable) {
-            await expect(panels.getByText('donor-rack', {exact: true})).toHaveCount(2);
-            await expect(panels.getByText('DC-DONOR', {exact: true})).toHaveCount(2);
-        } else {
-            await expect(panels.getByText(/^(Datacenter|Rack)$/)).toHaveCount(0);
-        }
+        const location = nodes.length ? {Rack: 'donor-rack', Datacenter: 'DC-DONOR'} : {};
+        await expectDiskPopupLocation(panels, location, 2);
     });
 }
 
-for (const {title, sysinfo, withNodeList, host, datacenter, rack} of [
-    {
-        title: 'prefers Rack from sysinfo',
-        sysinfo: {Host: 'sysinfo-node', Location: {DataCenter: 'dc-sysinfo', Rack: 'sysinfo-rack'}},
-        host: 'sysinfo-node',
-        datacenter: 'DC-SYSINFO',
-        rack: 'sysinfo-rack',
-    },
-    {
-        title: 'fills a missing Rack from nodelist',
-        sysinfo: {Host: 'sysinfo-node', Location: {DataCenter: 'dc-sysinfo'}},
-        host: 'sysinfo-node',
-        datacenter: 'DC-SYSINFO',
-        rack: 'rack-a',
-    },
-    {
-        title: 'hides Rack when both sources lack it',
-        sysinfo: {Host: 'sysinfo-node', Location: {DataCenter: 'dc-sysinfo'}},
-        withNodeList: false,
-        host: 'sysinfo-node',
-        datacenter: 'DC-SYSINFO',
-        rack: undefined,
-    },
-    {
-        title: 'uses nodelist when sysinfo is unavailable',
-        sysinfo: undefined,
-        host: 'dc-node',
-        datacenter: 'DC-A',
-        rack: 'rack-a',
-    },
-]) {
-    test(`Space Distribution with a database URL ${title}`, async ({page}) => {
-        await page.setViewportSize({width: 1500, height: 1000});
-        await setupDatacenterDiskMocks(page, 'light', withNodeList);
-        await page.route('**/viewer/json/sysinfo?*', (route) =>
-            route.fulfill({
-                json: sysinfo
-                    ? {SystemStateInfo: [{NodeId: Number(NODE_ID), ...sysinfo}]}
-                    : {Error: 'Undelivered'},
-            }),
-        );
+const sysinfo = {Host: 'sysinfo-node', Location: {DataCenter: 'dc-sysinfo'}};
+const fullSysinfo = {...sysinfo, Location: {...sysinfo.Location, Rack: 'sysinfo-rack'}};
+const fromSysinfo = {FQDN: 'sysinfo-node', Datacenter: 'DC-SYSINFO'};
+const fromNodelist = {FQDN: 'dc-node', Datacenter: 'DC-A', Rack: 'rack-a'};
 
-        // The PDisk page reads the cluster-level capability to choose the API that returns slots.
+for (const [title, mocks, expected] of [
+    ['prefers Rack from sysinfo', {sysinfo: fullSysinfo}, {...fromSysinfo, Rack: 'sysinfo-rack'}],
+    ['fills a missing Rack from nodelist', {sysinfo}, {...fromSysinfo, Rack: 'rack-a'}],
+    ['hides Rack when both sources lack it', {sysinfo, nodes: []}, fromSysinfo],
+    ['uses nodelist when sysinfo is unavailable', {sysinfo: null}, fromNodelist],
+] as const) {
+    test(`Space Distribution with a database URL ${title}`, async ({page}) => {
+        await setupDatacenterDiskMocks(page, 'light', mocks);
+        // Keep the cluster capability cached while navigating to the database PDisk.
         const storage = new StoragePage(page);
         await storage.goto({type: 'groups'});
         await expect(storage.getGroupRow(GROUP_ID)).toBeVisible();
-
-        const nodesList = page.waitForResponse((response) => {
-            const url = new URL(response.url());
-            return (
-                url.pathname.endsWith('/viewer/json/nodelist') &&
-                url.searchParams.get('database') === DATABASE &&
-                response.ok()
-            );
-        });
+        const nodesList = waitForDatabaseNodes(page);
         await page.evaluate(
             (url) => {
                 window.history.pushState(null, '', url);
@@ -233,27 +138,14 @@ for (const {title, sysinfo, withNodeList, host, datacenter, rack} of [
             },
             `/pDisk?nodeId=${NODE_ID}&pDiskId=${PDISK_ID}&database=${encodeURIComponent(DATABASE)}`,
         );
-        await (await nodesList).finished();
+        await nodesList;
         await page.evaluate(() => document.fonts.ready);
-        const slot = page.locator(
-            `.ydb-pdisk-space-distribution__slot-wrapper a[href*="vDiskId=${VDISK_ID}"]`,
-        );
-        await slot.hover();
-        const location = page
+        await page
+            .locator(`.ydb-pdisk-space-distribution__slot-wrapper a[href*="vDiskId=${VDISK_ID}"]`)
+            .hover();
+        const popup = page
             .locator('.ydb-pdisk-space-distribution__vdisk-popup')
-            .filter({visible: true})
-            .locator('.ydb-disk-popup__location');
-        await expect(location.getByText('FQDN', {exact: true})).toBeVisible();
-        await expect(location.getByText(host, {exact: true})).toBeVisible();
-        await expect(location.getByText('Datacenter', {exact: true})).toBeVisible();
-        await expect(location.getByText(datacenter, {exact: true})).toBeVisible();
-        const rackItem = location
-            .locator('.g-definition-list__item')
-            .filter({has: page.getByText('Rack', {exact: true})});
-        if (rack === undefined) {
-            await expect(rackItem).toHaveCount(0);
-        } else {
-            await expect(rackItem.locator('.g-definition-list__definition')).toHaveText(rack);
-        }
+            .filter({visible: true});
+        await expectDiskPopupLocation(popup, expected);
     });
 }

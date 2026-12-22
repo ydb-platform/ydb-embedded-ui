@@ -28,6 +28,7 @@ export interface SetupVDiskPageMocksOptions {
     pDiskId?: string;
     isViewerAllowed?: boolean;
     withDonors?: boolean;
+    donorNodeId?: number;
     replicated?: boolean;
     withSlotOnlyDonor?: boolean;
     withoutCompaction?: boolean;
@@ -120,6 +121,7 @@ function createStorageGroupsResponse({
     availableSize = '186000000000',
     pDiskId = PDISK_ID,
     withDonors,
+    donorNodeId,
     replicated,
     withoutCompaction,
     storagePoolName = STORAGE_POOL_NAME,
@@ -137,6 +139,7 @@ function createStorageGroupsResponse({
     | 'availableSize'
     | 'pDiskId'
     | 'withDonors'
+    | 'donorNodeId'
     | 'replicated'
     | 'withoutCompaction'
     | 'storagePoolName'
@@ -226,7 +229,11 @@ function createStorageGroupsResponse({
                             ? [
                                   {
                                       VDiskId: DONOR_VDISK_ID,
-                                      NodeId: Number(NODE_ID),
+                                      NodeId: donorNodeId ?? Number(NODE_ID),
+                                      PDisk:
+                                          donorNodeId === undefined
+                                              ? undefined
+                                              : {PDiskId: `${donorNodeId}-${pDiskId}`},
                                       VDiskSlotId: 1011,
                                       AllocatedSize: '1000000000',
                                       AvailableSize: '195000000000',
@@ -395,6 +402,7 @@ async function setupStorageGroupsMock(
         availableSize,
         pDiskId = PDISK_ID,
         withDonors,
+        donorNodeId,
         replicated,
         withoutCompaction,
         storagePoolName,
@@ -412,6 +420,7 @@ async function setupStorageGroupsMock(
         | 'availableSize'
         | 'pDiskId'
         | 'withDonors'
+        | 'donorNodeId'
         | 'replicated'
         | 'withoutCompaction'
         | 'storagePoolName'
@@ -435,6 +444,7 @@ async function setupStorageGroupsMock(
                     availableSize,
                     pDiskId,
                     withDonors,
+                    donorNodeId,
                     replicated,
                     withoutCompaction,
                     storagePoolName,
