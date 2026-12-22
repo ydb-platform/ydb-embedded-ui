@@ -1,5 +1,41 @@
 .ydb-schema-object-info {
+    $column-width: 310px;
+
     .g-definition-list__copy-button {
         opacity: 1;
+    }
+
+    &__columns {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--g-spacing-4) var(--g-spacing-9);
+    }
+
+    // Matches the columns of the stats blocks rendered below
+    &__column {
+        width: $column-width;
+
+        .g-definition-list__definition {
+            min-width: 0;
+        }
+
+        .g-definition-list__copy-container {
+            max-width: 100%;
+        }
+
+        &_secondary {
+            width: auto;
+            min-width: $column-width;
+        }
+    }
+
+    &__truncated {
+        overflow: hidden;
+
+        min-width: 0;
+
+        white-space: nowrap;
+        text-overflow: ellipsis;
     }
 }

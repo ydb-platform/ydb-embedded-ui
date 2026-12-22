@@ -4,7 +4,7 @@ import {BaseModel} from './BaseModel';
 
 /**
  * Block warning that says the data is incomplete or was not processed as requested.
- * Tables with sticky controls use the compact `DataIssuesIndicator` instead.
+ * Paginated tables also report warnings in a toast.
  */
 export class DataIssuesAlert extends BaseModel {
     constructor(page: Page, container: Locator = page.locator('body')) {

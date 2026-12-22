@@ -12,6 +12,7 @@ import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 import {useScrollPosition, useTypedDispatch, useTypedSelector} from '../../../utils/hooks';
+import {useClusterNameFromQuery} from '../../../utils/hooks/useDatabaseFromQuery';
 import {useDatabaseRuntimeState} from '../DatabaseAvailability/useDatabaseAvailability';
 import i18n from '../i18n';
 import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
@@ -45,6 +46,7 @@ function Diagnostics({
     additionalTenantProps,
 }: DiagnosticsProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
+    const clusterName = useClusterNameFromQuery();
     const dispatch = useTypedDispatch();
     const {diagnosticsTab = TENANT_DIAGNOSTICS_TABS_IDS.overview} = useTypedSelector(
         (state) => state.tenant,
@@ -81,15 +83,23 @@ function Diagnostics({
     // At a cold start the requested tab may be hidden; it is kept in the URL and opens
     // once the runtime responds.
     const {coldStart} = useDatabaseRuntimeState();
+    // Resolving a database ID changes the describe request. Keep the requested tab
+    // until the new response identifies the schema object.
+    const waitingForTopicType =
+        diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring &&
+        Boolean(uiFactory.renderMonitoring?.topic) &&
+        path !== databaseFullPath &&
+        !type;
     React.useEffect(() => {
-        if (!coldStart && activeTab && activeTab.id !== diagnosticsTab) {
+        if (!coldStart && !waitingForTopicType && activeTab && activeTab.id !== diagnosticsTab) {
             dispatch(setDiagnosticsTab(activeTab.id));
         }
-    }, [activeTab, coldStart, diagnosticsTab, dispatch]);
+    }, [activeTab, coldStart, waitingForTopicType, diagnosticsTab, dispatch]);
 
     const renderTabContent = () => {
         return renderDiagnosticsTabContent({
             activeTabId: activeTab.id,
+            clusterName,
             type,
             database,
             path,

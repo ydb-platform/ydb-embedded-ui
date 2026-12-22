@@ -42,6 +42,7 @@ import {useTenantPage} from '../../TenantNavigation/useTenantNavigation';
 import {getTenantPageForDiagnosticsTab} from '../../utils/diagnosticsNavigation';
 import {mapDatabaseTypeToDBName} from '../../utils/schema';
 import {useNavigationV2Enabled} from '../../utils/useNavigationV2Enabled';
+import diagnosticsKeyset from '../i18n';
 
 import {HealthcheckPreview} from './Healthcheck/HealthcheckPreview';
 import {MetricsTabs} from './MetricsTabs/MetricsTabs';
@@ -370,7 +371,10 @@ export function TenantOverview({
 
     return (
         <LoaderWrapper loading={tenantLoading}>
-            {renderTenantError(error, i18n('alert_database-information-not-available'))}
+            {renderTenantError(
+                error,
+                diagnosticsKeyset('alert_database-information-not-available'),
+            )}
             {tenant ? (
                 <div className={b()}>
                     <div className={b('info')}>

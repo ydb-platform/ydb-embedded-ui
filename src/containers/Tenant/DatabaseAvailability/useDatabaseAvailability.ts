@@ -9,7 +9,6 @@ import {useEmMetaAvailable} from '../../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../../store/reducers/cluster/cluster';
 import {
     getDatabaseAvailability,
-    getDatabasePath,
     isTenantRequestReady,
 } from '../../../store/reducers/tenant/availability';
 import type {DatabaseAvailability} from '../../../store/reducers/tenant/availability';
@@ -104,7 +103,7 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
     ]);
 
     // The path from the last response stays known when a later request fails
-    return {availability, retry, databasePath: getDatabasePath(tenant.databaseData)};
+    return {availability, retry, scope: tenant.scope, databasePath: tenant.path};
 }
 
 /**
@@ -114,17 +113,14 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
  */
 export function useDatabaseRuntimeState() {
     const isDatabasePage = Boolean(useRouteMatch(routes.tenant));
-    const database = useDatabaseFromQuery() ?? '';
-    const databaseId = useDatabaseIdFromQuery(database);
-    const clusterName = useClusterNameFromQuery();
-    const {availability, retry, databasePath} = useDatabaseAvailability({skip: !isDatabasePage});
-    const runtimeSeenScope = useTypedSelector((state) => state.tenant.runtimeSeenScope);
+    const {availability, retry, scope, databasePath} = useDatabaseAvailability({
+        skip: !isDatabasePage,
+    });
+    const runtimeSeen = useTypedSelector((state) => state.tenant.runtimeSeenScope === scope);
 
-    // The same identity as the cache key of the tenant request
-    const scope = [clusterName, database, databaseId].join('/');
     const runtimeUnavailable =
         availability.status === 'control-plane' || availability.status === 'unavailable';
-    const coldStart = runtimeUnavailable && runtimeSeenScope !== scope;
+    const coldStart = runtimeUnavailable && !runtimeSeen;
 
-    return {availability, retry, scope, runtimeUnavailable, coldStart, databasePath};
+    return {availability, retry, scope, runtimeSeen, runtimeUnavailable, coldStart, databasePath};
 }

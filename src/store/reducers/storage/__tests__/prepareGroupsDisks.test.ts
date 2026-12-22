@@ -398,6 +398,45 @@ describe('prepareGroupsVDisk', () => {
         expect(preparedData.FreeSize).toBe(200);
         expect(preparedData.AllocatedPercent).toBe(60);
     });
+
+    test('Should scale slot size limit by the number of slots VDisk occupies', () => {
+        const preparedData = prepareGroupsVDisk({
+            AllocatedSize: '30',
+            AvailableSize: '0',
+            Whiteboard: {AllocatedSize: '30', AvailableSize: '0', GroupSizeInUnits: 2},
+            PDisk: {
+                SlotSize: '15',
+                Whiteboard: {EnforcedDynamicSlotSize: '15', SlotSizeInUnits: 1},
+            },
+        });
+
+        expect(preparedData).toMatchObject({
+            SizeLimit: 30,
+            AllocatedPercent: 100,
+            WhiteboardSize: {AllocatedSize: 30, SizeLimit: 30},
+        });
+    });
+
+    test('keeps the base slot size when BSC reports group units without PDisk slot units', () => {
+        const disk = prepareGroupsVDisk(
+            {AllocatedSize: '100', AvailableSize: '0', PDisk: {SlotSize: '100'}},
+            2,
+        );
+        expect(disk).toMatchObject({SizeLimit: 100, AllocatedPercent: 100, FreeSize: 0});
+    });
+
+    test('Should use group size in units when VDisk has no Whiteboard data', () => {
+        const preparedData = prepareGroupsVDisk(
+            {
+                AllocatedSize: '30',
+                AvailableSize: '0',
+                PDisk: {SlotSize: '15', Whiteboard: {SlotSizeInUnits: 1}},
+            },
+            2,
+        );
+
+        expect(preparedData).toMatchObject({SizeLimit: 30, AllocatedPercent: 100});
+    });
 });
 
 describe('prepareGroupsPDisk', () => {

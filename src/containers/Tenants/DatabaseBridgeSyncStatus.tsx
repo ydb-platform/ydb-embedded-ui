@@ -14,7 +14,7 @@ import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_PAGE} from '../../store/reducers/ten
 import {BridgeSyncStatus} from '../../types/api/cluster';
 import type {TBridgeDatabaseSyncInfo} from '../../types/api/tenant';
 import {cn} from '../../utils/cn';
-import {EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
+import {BRAND_BUTTON_CLASS, EMPTY_DATA_PLACEHOLDER} from '../../utils/constants';
 import {formatNumber} from '../../utils/dataFormatters/dataFormatters';
 import {formatMetricBytes} from '../../utils/storageMetrics';
 import {formatDurationToShortTimeFormat} from '../../utils/timeParsers';
@@ -57,6 +57,7 @@ function DatabaseStorageGroupsButton({link, onClose}: {link: DatabaseLink; onClo
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
+                className={BRAND_BUTTON_CLASS}
                 onClick={onClose}
             >
                 {title}
@@ -64,7 +65,13 @@ function DatabaseStorageGroupsButton({link, onClose}: {link: DatabaseLink; onClo
         );
     }
     return (
-        <InternalLinkButton view="action" size="m" href={href} onClick={onClose}>
+        <InternalLinkButton
+            view="action"
+            size="m"
+            href={href}
+            className={BRAND_BUTTON_CLASS}
+            onClick={onClose}
+        >
             {title}
         </InternalLinkButton>
     );

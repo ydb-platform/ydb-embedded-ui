@@ -24,7 +24,7 @@ export function canShowTenantMonitoringTab(
     clusterMonitoring?: MetaBaseClusterInfo['solomon'],
 ): boolean {
     return (
-        Boolean(uiFactory.renderMonitoring) &&
+        Boolean(uiFactory.renderMonitoring?.database) &&
         canShowTenantMonitoring(controlPlane, clusterMonitoring)
     );
 }

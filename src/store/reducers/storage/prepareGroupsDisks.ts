@@ -4,11 +4,19 @@ import {calculatePDiskSeverity} from '../../../utils/disks/calculatePDiskSeverit
 import {calculateVDiskSeverity} from '../../../utils/disks/calculateVDiskSeverity';
 import {getPDiskType} from '../../../utils/disks/getPDiskType';
 import {getPDiskId} from '../../../utils/disks/helpers';
-import {preparePDiskSizeFields, prepareVDiskSizeFields} from '../../../utils/disks/prepareDisks';
+import {
+    getVDiskQuotaFields,
+    preparePDiskSizeFields,
+    prepareVDiskSizeFields,
+} from '../../../utils/disks/prepareDisks';
 import type {PDiskType, PreparedVDisk} from '../../../utils/disks/types';
 import {parseOptionalNonNegativeNumber} from '../../../utils/utils';
 
-export function prepareGroupsVDisk(data: TStorageVDisk = {}): PreparedVDisk {
+// groupSizeInUnits is a group-level fallback for VDisks without Whiteboard data
+export function prepareGroupsVDisk(
+    data: TStorageVDisk = {},
+    groupSizeInUnits?: number,
+): PreparedVDisk {
     const hasWhiteboardData = data.HasWhiteboardData ?? Boolean(data.Whiteboard);
     const {Whiteboard: whiteboardVDisk = {}, PDisk, ...bscVDisk} = data;
 
@@ -26,23 +34,14 @@ export function prepareGroupsVDisk(data: TStorageVDisk = {}): PreparedVDisk {
 
     const Severity = calculateVDiskSeverity(mergedVDiskData);
 
-    const vDiskSizeFields = prepareVDiskSizeFields({
-        AvailableSize: mergedVDiskData.AvailableSize,
-        AllocatedSize: mergedVDiskData.AllocatedSize,
-        SlotSize: PDisk?.SlotSize,
-    });
-
-    const WhiteboardSize =
-        hasWhiteboardData && data.Whiteboard
-            ? prepareVDiskSizeFields({
-                  AvailableSize: whiteboardVDisk.AvailableSize,
-                  AllocatedSize: whiteboardVDisk.AllocatedSize,
-                  SlotSize: PDisk?.Whiteboard?.EnforcedDynamicSlotSize,
-              }).DisplaySize
-            : undefined;
+    const {vDiskSizeFields, WhiteboardSize} = prepareGroupsVDiskSizes(
+        data,
+        mergedVDiskData,
+        groupSizeInUnits,
+    );
 
     const preparedDonors = bscVDisk.Donors?.map((donor) => {
-        const preparedDonor = prepareGroupsVDisk(donor);
+        const preparedDonor = prepareGroupsVDisk(donor, groupSizeInUnits);
         preparedDonor.DonorMode = true;
 
         // Set Recipient reference on the donor pointing back to this VDisk
@@ -67,6 +66,48 @@ export function prepareGroupsVDisk(data: TStorageVDisk = {}): PreparedVDisk {
         StringifiedId,
         Severity,
     };
+}
+
+function prepareGroupsVDiskSizes(
+    data: TStorageVDisk,
+    mergedVDiskData: Pick<TStorageVDisk, 'AvailableSize' | 'AllocatedSize'>,
+    groupSizeInUnits?: number,
+) {
+    const {Whiteboard: whiteboardVDisk = {}, PDisk} = data;
+    const hasWhiteboardData = data.HasWhiteboardData ?? Boolean(data.Whiteboard);
+
+    // VDisk may occupy several PDisk slots, its quota should be scaled accordingly
+    const quotaParams = {
+        groupSizeInUnits: whiteboardVDisk.GroupSizeInUnits,
+        slotSizeInUnits: PDisk?.Whiteboard?.SlotSizeInUnits,
+        expectedSlotSize: PDisk?.Whiteboard?.ExpectedSlotSize,
+        userChunkPoolSize: PDisk?.Whiteboard?.UserChunkPoolSize,
+    };
+
+    const vDiskSizeFields = prepareVDiskSizeFields({
+        AvailableSize: mergedVDiskData.AvailableSize,
+        AllocatedSize: mergedVDiskData.AllocatedSize,
+        ...getVDiskQuotaFields({
+            ...quotaParams,
+            // Group-level value is a fallback for VDisks without Whiteboard data
+            groupSizeInUnits: quotaParams.groupSizeInUnits ?? groupSizeInUnits,
+            slotSize: PDisk?.SlotSize,
+        }),
+    });
+
+    const WhiteboardSize =
+        hasWhiteboardData && data.Whiteboard
+            ? prepareVDiskSizeFields({
+                  AvailableSize: whiteboardVDisk.AvailableSize,
+                  AllocatedSize: whiteboardVDisk.AllocatedSize,
+                  ...getVDiskQuotaFields({
+                      ...quotaParams,
+                      slotSize: PDisk?.Whiteboard?.EnforcedDynamicSlotSize,
+                  }),
+              }).DisplaySize
+            : undefined;
+
+    return {vDiskSizeFields, WhiteboardSize};
 }
 
 export function prepareGroupsPDisk(data: TStoragePDisk & {NodeId?: number} = {}) {

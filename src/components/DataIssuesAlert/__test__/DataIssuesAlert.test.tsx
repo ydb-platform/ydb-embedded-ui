@@ -64,7 +64,7 @@ describe('DataIssuesIndicator', () => {
     function renderInteractive(issues: DataIssueKind[]) {
         return render(
             <ThemeProvider theme="light">
-                <DataIssuesIndicator compact issues={issues} problems={['bsc-timeout']} />
+                <DataIssuesIndicator issues={issues} problems={['bsc-timeout']} />
             </ThemeProvider>,
         );
     }

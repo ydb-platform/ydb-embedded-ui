@@ -7,6 +7,7 @@ import type {LabelProps} from '@gravity-ui/uikit';
 import {Button, Flex, Icon, Label} from '@gravity-ui/uikit';
 import {useHistory} from 'react-router-dom';
 
+import {DataIssuesAlert} from '../../components/DataIssuesAlert/DataIssuesAlert';
 import {EntitiesCount} from '../../components/EntitiesCount';
 import {ResponseError} from '../../components/Errors/ResponseError';
 import {PoolsGraph} from '../../components/PoolsGraph/PoolsGraph';
@@ -23,6 +24,7 @@ import {
     useViewerTenantInfoHasBridgeFields,
 } from '../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../store/reducers/cluster/cluster';
+import {hasMetaError} from '../../store/reducers/tenant/availability';
 import {
     filterTenantsByDomain,
     filterTenantsByProblems,
@@ -236,6 +238,9 @@ function TenantsTableContent({
     const {rows: filteredTenants, groups, withAllocatedResources} = myDatabasesView;
 
     const hasData = currentData !== undefined;
+    // All prepared rows carry the same response errors, including Control Plane-only rows.
+    const metaErrors = currentData?.[0]?.metaErrors;
+    const problems = Object.values(metaErrors ?? {}).filter(hasMetaError);
     const SuccessImage = getIllustration('SuccessOperation');
     const history = useHistory();
     const [sortParams, setSortParams] = React.useState<SortOrder | SortOrder[] | undefined>();
@@ -617,6 +622,14 @@ function TenantsTableContent({
                     {renderControls()}
                 </TableWithControlsLayout.Controls>
                 {error ? <ResponseError error={error} /> : null}
+                {!error && problems.length > 0 ? (
+                    <DataIssuesAlert
+                        issues={[
+                            hasMetaError(metaErrors?.viewer) ? 'list-incomplete' : 'partial-data',
+                        ]}
+                        problems={problems}
+                    />
+                ) : null}
                 <TableWithControlsLayout.Table
                     scrollContainerRef={scrollContainerRef}
                     loading={loading}

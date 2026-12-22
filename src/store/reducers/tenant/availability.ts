@@ -26,6 +26,11 @@ export function getDatabasePath(tenant?: TTenant) {
     return tenant?.Name || tenant?.ControlPlane?.labels?.database_path || undefined;
 }
 
+/** A link can identify the database by its absolute path or by its ID. */
+export function resolveDatabasePath(database: string, databaseFullPath?: string) {
+    return databaseFullPath || (database.startsWith('/') ? database : '');
+}
+
 /**
  * Database name to show. Without a path the control plane display name is used,
  * which is a title and never a path or an identity.

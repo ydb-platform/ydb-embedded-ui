@@ -1,5 +1,66 @@
 # Changelog
 
+## [24.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.5.0...v24.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* add optional monitoring tab for topics ([#4750](https://github.com/ydb-platform/ydb-embedded-ui/issues/4750))
+
+### Features
+
+* add optional monitoring tab for topics ([#4750](https://github.com/ydb-platform/ydb-embedded-ui/issues/4750)) ([d8a74ef](https://github.com/ydb-platform/ydb-embedded-ui/commit/d8a74ef2ecf4051ff339dcc819c316ad5bd12e8f))
+
+## [23.5.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.4.0...v23.5.0) (2026-12-18)
+
+
+### Features
+
+* **query:** offer error analysis for failed explain requests ([#4753](https://github.com/ydb-platform/ydb-embedded-ui/issues/4753)) ([677e8fa](https://github.com/ydb-platform/ydb-embedded-ui/commit/677e8fa4a555f18389b0d17fcf3ba86c3d8202a3))
+
+
+### Bug Fixes
+
+* show data warnings in a toast on storage and nodes pages ([#4728](https://github.com/ydb-platform/ydb-embedded-ui/issues/4728)) ([0185fa8](https://github.com/ydb-platform/ydb-embedded-ui/commit/0185fa88266f5569a68a91197cc676ef4d9c8f24))
+
+## [23.4.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.3.1...v23.4.0) (2026-12-15)
+
+
+### Features
+
+* **bridge:** show database counts and pile sync details ([#4729](https://github.com/ydb-platform/ydb-embedded-ui/issues/4729)) ([fc25935](https://github.com/ydb-platform/ydb-embedded-ui/commit/fc25935c894b610b1c3f7f4895f2bc644af2e033))
+
+## [23.3.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.3.0...v23.3.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **PDisk:** use PDisk slot size as VDisk size limit on PDisk page ([#4688](https://github.com/ydb-platform/ydb-embedded-ui/issues/4688)) ([d1a89b8](https://github.com/ydb-platform/ydb-embedded-ui/commit/d1a89b88e2bd83686392d26d2a1b0814daa1b778))
+* **query:** keep partial rows reachable after a stream error ([#4727](https://github.com/ydb-platform/ydb-embedded-ui/issues/4727)) ([37181f2](https://github.com/ydb-platform/ydb-embedded-ui/commit/37181f23d44bdc3e44b434887a6bcfe064d04afe))
+* **TableWithControlsLayout:** keep column setup and controls reachable ([#4667](https://github.com/ydb-platform/ydb-embedded-ui/issues/4667)) ([c126d73](https://github.com/ydb-platform/ydb-embedded-ui/commit/c126d738a90b0faf21977206fb24e37c6a136285))
+
+## [23.3.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.2.0...v23.3.0) (2026-12-11)
+
+
+### Features
+
+* add document tables support ([#4651](https://github.com/ydb-platform/ydb-embedded-ui/issues/4651)) ([53db8dc](https://github.com/ydb-platform/ydb-embedded-ui/commit/53db8dc5398e13b20fcf19c9e8ce001f455358dd))
+
+## [23.2.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.1.0...v23.2.0) (2026-12-10)
+
+
+### Features
+
+* **changefeed:** show state and initial scan progress ([#4683](https://github.com/ydb-platform/ydb-embedded-ui/issues/4683)) ([98173e6](https://github.com/ydb-platform/ydb-embedded-ui/commit/98173e6548654b060d30a7e6d13319116e4601a2))
+* **query:** add assistant action to the query failed state ([#4713](https://github.com/ydb-platform/ydb-embedded-ui/issues/4713)) ([67270ea](https://github.com/ydb-platform/ydb-embedded-ui/commit/67270eaa8c2a000fec1ba80aa60cda57302570fb))
+
+## [23.1.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.0.0...v23.1.0) (2026-12-09)
+
+
+### Features
+
+* **access:** refine permissions table and drawer ([#4712](https://github.com/ydb-platform/ydb-embedded-ui/issues/4712)) ([fd91ddc](https://github.com/ydb-platform/ydb-embedded-ui/commit/fd91ddca4151ebad1e992ee3f77bc63d006bbdc5))
+
 ## [23.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v22.15.0...v23.0.0) (2026-12-07)
 
 

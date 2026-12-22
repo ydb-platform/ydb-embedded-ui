@@ -27,6 +27,8 @@ import {
 import type {QueryPlanView, QueryResult} from '../../../../store/reducers/query/types';
 import {setQueryAction} from '../../../../store/reducers/queryActions/queryActions';
 import type {QueryAction} from '../../../../types/store/query';
+import type {QueryAssistantActionProps} from '../../../../uiFactory/types';
+import {uiFactory} from '../../../../uiFactory/uiFactory';
 import {cn} from '../../../../utils/cn';
 import {useTypedDispatch, useTypedSelector} from '../../../../utils/hooks';
 import {getIllustration} from '../../../../utils/illustrations';
@@ -263,21 +265,41 @@ export function QueryResultViewer({
         );
     };
 
+    const renderAssistantAction = (placement: QueryAssistantActionProps['placement']) =>
+        uiFactory.renderQueryAssistantAction?.({
+            action: 'analyze-error',
+            placement,
+            database,
+            queryText: result.executedQueryText ?? queryText,
+            error,
+        });
+
     const renderCommonErrorView = (isStopped: boolean) => {
         return (
             <Flex justifyContent="center" alignItems="center" width="100%" gap={8}>
                 <InternalErrorImage width={230} height={230} className={b('illustration')} />
-                <Flex direction="column" gap={2}>
-                    <Text variant="subheader-2">
-                        {isStopped ? i18n('stopped.title') : i18n('error.title')}
-                    </Text>
-                    <Text color="complementary">
-                        {isStopped ? i18n('stopped.description') : i18n('error.description')}
-                    </Text>
+                <Flex direction="column" gap={5} alignItems="flex-start">
+                    <Flex direction="column" gap={2}>
+                        <Text variant="subheader-2">
+                            {isStopped ? i18n('stopped.title') : i18n('error.title')}
+                        </Text>
+                        <Text color="complementary">
+                            {isStopped ? i18n('stopped.description') : i18n('error.description')}
+                        </Text>
+                    </Flex>
+                    {isStopped ? null : renderAssistantAction('placeholder')}
                 </Flex>
             </Flex>
         );
     };
+
+    const renderQueryError = () => (
+        <QueryResultError
+            error={error}
+            sourcePosition={result.sourcePosition}
+            renderAssistantAction={renderAssistantAction}
+        />
+    );
 
     const renderResultSection = () => {
         if (activeSection === RESULT_OPTIONS_IDS.result) {
@@ -289,11 +311,10 @@ export function QueryResultViewer({
                 <ResultSetsViewer
                     resultSets={resultSets}
                     rowsPerSecond={getResultRowsPerSecond(result)}
-                    error={error}
                     selectedResultSet={selectedResultSet}
                     tableSettings={tableSettings}
                     setSelectedResultSet={setSelectedResultSet}
-                    sourcePosition={result.sourcePosition}
+                    errorView={error ? renderQueryError() : null}
                 />
             );
         }
@@ -302,7 +323,7 @@ export function QueryResultViewer({
             if ((isExecutionResult && hasResultSection) || isCancelled) {
                 return renderCommonErrorView(isCancelled);
             }
-            return <QueryResultError error={error} sourcePosition={result.sourcePosition} />;
+            return renderQueryError();
         }
 
         const planNotEnabled =
@@ -383,7 +404,12 @@ export function QueryResultViewer({
             {isLoading || isCancelled ? null : <QuerySettingsBanner />}
             {isCancelled && data.resultSets?.length ? <QueryStoppedBanner /> : null}
             <LoaderWrapper loading={isLoading && (!data.resultSets || activeSection !== 'result')}>
-                <Fullscreen className={b('result')}>{renderResultSection()}</Fullscreen>
+                <Fullscreen
+                    className={b('result')}
+                    keepInPlace={activeSection === RESULT_OPTIONS_IDS.executionPlan}
+                >
+                    {renderResultSection()}
+                </Fullscreen>
             </LoaderWrapper>
         </React.Fragment>
     );

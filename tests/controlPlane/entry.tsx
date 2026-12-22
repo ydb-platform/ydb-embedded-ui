@@ -1,7 +1,10 @@
-import {Button, Link} from '@gravity-ui/uikit';
+import {SparklesFill} from '@gravity-ui/icons';
+import {Alert, Button, Icon, Link, Text} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
-import {MultiClusterApp} from '../../src/lib';
+import {ResponseError} from '../../src/components/Errors/ResponseError';
+import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
+import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
 import {tenantApi} from '../../src/store/reducers/tenant/tenant';
@@ -44,6 +47,78 @@ function ExternalExtension({
     );
 }
 
+function renderTopicMonitoring(props: TopicMonitoringProps) {
+    if (databasesFixture.get('topicMonitoringFixture') === 'context') {
+        return <div data-qa="topic-monitoring">{JSON.stringify(props)}</div>;
+    }
+    return <TopicMonitoringExtension {...props} />;
+}
+
+function TopicMonitoringExtension(props: TopicMonitoringProps) {
+    const {consumerNames, selectedConsumer, onConsumerChange, hasData, error} =
+        useTopicConsumers(props);
+
+    return (
+        <div>
+            <TopicConsumerSelect
+                consumers={consumerNames}
+                value={selectedConsumer?.name}
+                onChange={onConsumerChange}
+            />
+            {error ? <ResponseError error={error} /> : null}
+            {hasData && (
+                <div data-qa="topic-monitoring">
+                    {JSON.stringify({...props, consumer: selectedConsumer})}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function QueryAssistantExtension(props: QueryAssistantActionProps) {
+    if (databasesFixture.get('queryAssistantFixture') === 'unavailable') {
+        return null;
+    }
+
+    const button = (
+        <Button
+            view={props.placement === 'placeholder' ? 'outlined' : 'normal-contrast'}
+            size="m"
+            style={{alignSelf: 'flex-start'}}
+            onClick={() => window.onAnalyzeQuery?.(props)}
+        >
+            <Button.Icon>
+                <Icon data={SparklesFill} size={16} color="utility" />
+            </Button.Icon>
+            Analyze the problem
+        </Button>
+    );
+    if (props.placement !== 'result-issues') {
+        return button;
+    }
+
+    return (
+        <Alert
+            qa="query-issues-banner"
+            theme="danger"
+            layout="horizontal"
+            align="center"
+            icon={<Alert.Icon theme="danger" size={16} />}
+            message={
+                <Text variant="body-1" color="complementary">
+                    An error occurred
+                </Text>
+            }
+            actions={button}
+            style={{
+                width: 'min(500px, 100%)',
+                padding: '11px var(--g-spacing-3)',
+                marginBottom: 'var(--g-spacing-2)',
+            }}
+        />
+    );
+}
+
 configureUIFactory({
     databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
         ? {getSupportedEnvironments: () => ['env-a'], getEnvironments: () => ['env-a']}
@@ -77,9 +152,15 @@ configureUIFactory({
     hideNewFeaturesNotifications: {navigationV2: true},
     clusterOrDatabaseAccessError: {title: 'Request access to the database'},
     renderBackups: ({database}) => <ExternalExtension database={database} kind="backups" />,
-    renderMonitoring: ({database, databaseFullPath}) => (
-        <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
-    ),
+    renderMonitoring: {
+        database: ({database, databaseFullPath}) => (
+            <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
+        ),
+        topic: databasesFixture.has('topicMonitoringFixture') ? renderTopicMonitoring : undefined,
+    },
+    renderQueryAssistantAction: databasesFixture.has('queryAssistantFixture')
+        ? (props) => <QueryAssistantExtension {...props} />
+        : undefined,
     onEditDB: () => {
         throw new Error('Runtime edit callback must not be available without runtime');
     },
@@ -93,6 +174,7 @@ const {store, history} = configureStore({environments: ['env-a', 'env-b']});
 declare global {
     interface Window {
         resolveTestCloudNames?: UIFactory['resolveCloudName'];
+        onAnalyzeQuery?: (props: QueryAssistantActionProps) => void;
         controlPlaneTest: {
             navigate: (path: string) => void;
             /** Refetches tenant info the same way the overview polling does */
