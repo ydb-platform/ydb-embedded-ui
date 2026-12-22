@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test';
 
+import {EMPTY_DATA_PLACEHOLDER} from '../../../src/utils/emptyDataPlaceholder';
 import {PageModel} from '../../models/PageModel';
 import {databasePage} from '../../utils/constants';
 
@@ -74,9 +75,7 @@ test('database Storage normalizes DC independently and keeps the cluster prefere
     await expect(page.getByTestId(/^[vp]disk-datacenter-legend$/)).toHaveCount(2);
 });
 
-test('a database URL hides location in both panels of the combined popup for viewers', async ({
-    page,
-}) => {
+test('database Storage Groups shows available location in both disk panels', async ({page}) => {
     await new PageModel(page, databasePage, databaseStorage).goto();
     await new StoragePage(page)
         .getGroupVDiskItems(GROUP_ID)
@@ -85,8 +84,32 @@ test('a database URL hides location in both panels of the combined popup for vie
     const panels = page.locator('.ydb-disk-popup_combined .ydb-disk-popup__panel');
     await expect(panels).toHaveCount(2);
     await expect(panels.getByText('Node ID', {exact: true})).toHaveCount(2);
-    await expect(panels.getByText('pile-a', {exact: true})).toHaveCount(2);
-    await expect(panels.getByText(locationFields)).toHaveCount(0);
+    for (const value of ['dc-node', 'rack-a', 'DC-A', 'pile-a']) {
+        await expect(panels.getByText(value, {exact: true})).toHaveCount(2);
+    }
+});
+
+test('cluster Storage keeps placeholders when the node is missing from nodelist', async ({
+    page,
+}) => {
+    await page.route('**/viewer/json/nodelist?*', (route) => route.fulfill({json: []}));
+    const storage = new StoragePage(page);
+    await storage.goto({type: 'groups'});
+    await storage
+        .getGroupVDiskItems(GROUP_ID)
+        .getByRole('link', {name: new RegExp(VDISK_ID)})
+        .hover();
+    const panels = page.locator('.ydb-disk-popup_combined .ydb-disk-popup__panel');
+    await expect(panels).toHaveCount(2);
+    for (const field of ['FQDN', 'Rack', 'Datacenter']) {
+        const rows = panels
+            .locator('.g-definition-list__item')
+            .filter({has: page.getByText(field, {exact: true})});
+        await expect(rows.locator('.g-definition-list__definition')).toHaveText([
+            EMPTY_DATA_PLACEHOLDER,
+            EMPTY_DATA_PLACEHOLDER,
+        ]);
+    }
 });
 
 const scopedStoragePaths = {
@@ -97,7 +120,8 @@ const scopedStoragePaths = {
 };
 
 for (const [title, path] of Object.entries(scopedStoragePaths)) {
-    test(`hides location and DC on ${title}`, async ({page}) => {
+    test(`hides missing location fields and DC mode on ${title}`, async ({page}) => {
+        await page.route('**/viewer/json/nodelist?*', (route) => route.fulfill({json: []}));
         const url = new URL(path, 'http://localhost');
         url.searchParams.set('type', 'groups');
         for (const [key, value] of Object.entries(dcModes)) {
@@ -134,23 +158,32 @@ for (const [title, path] of Object.entries(scopedStoragePaths)) {
     });
 }
 
-test('database Storage Nodes hides location in disk popovers', async ({page}) => {
+test('database Storage Nodes shows only populated location fields in disk popovers', async ({
+    page,
+}) => {
     await page.route('**/viewer/json/nodes?*', (route) =>
         route.fulfill({json: createMockStorageNodesResponse()}),
     );
     await page.route('**/viewer/json/nodelist?*', (route) =>
         route.fulfill({
-            json: [
-                {Id: 7000, Host: 'storage-node', Location: {DataCenter: 'mock-dc', Rack: 'rack'}},
-            ],
+            json: [{Id: 7000, Host: 'storage-node', Location: {Rack: ''}}],
         }),
     );
     await new PageModel(page, databasePage, databaseStorage).goto({
         type: 'nodes',
         storageExpertMode: 1,
     });
-    await page.getByRole('link', {name: /^PDisk 7000-100\./}).hover();
-    const panel = page.locator('.ydb-disk-popup__panel').filter({hasText: '7000-100'});
-    await expect(panel.getByText('Node ID', {exact: true})).toBeVisible();
-    await expect(panel.getByText(locationFields)).toHaveCount(0);
+    for (const [kind, id] of [
+        ['PDisk', '7000-100'],
+        ['VDisk', '9000000000-1-0-0-1'],
+    ] as const) {
+        await page.getByRole('link', {name: new RegExp(`^${kind} ${id}\\.`)}).hover();
+        const panel = page.locator('.ydb-disk-popup__panel').filter({hasText: id});
+        await expect(panel.getByText('Node ID', {exact: true})).toBeVisible();
+        await expect(panel.getByText('FQDN', {exact: true})).toBeVisible();
+        await expect(panel.getByText('storage-node', {exact: true})).toBeVisible();
+        await expect(panel.getByText(/^(Datacenter|Rack)$/)).toHaveCount(0);
+        await page.mouse.move(0, 0);
+        await expect(panel).toBeHidden();
+    }
 });

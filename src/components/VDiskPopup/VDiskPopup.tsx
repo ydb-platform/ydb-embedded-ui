@@ -16,7 +16,6 @@ import {createVDiskDeveloperUILink, useHasDeveloperUi} from '../../utils/develop
 import {isFullVDiskData} from '../../utils/disks/helpers';
 import type {PreparedVDisk, UnavailableDonor} from '../../utils/disks/types';
 import {useTypedDispatch} from '../../utils/hooks';
-import {useDatabaseFromQuery} from '../../utils/hooks/useDatabaseFromQuery';
 import {useIsViewerUser} from '../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {useNodeMetadata} from '../../utils/hooks/useNodeMetadata';
 import {getVDiskCapacityItems} from '../DiskCapacityInfo/DiskCapacityInfo';
@@ -257,11 +256,7 @@ export function VDiskPopup({
     view = 'default',
 }: VDiskPopupProps) {
     const dispatch = useTypedDispatch();
-    const hasDatabase = Boolean(useDatabaseFromQuery());
-    const hideNodeLocation = hasDatabase && parentNodeData === undefined;
-    const nodeData = useNodeMetadata(data.NodeId, parentNodeData, {
-        includeLocationFromNodesList: !hasDatabase,
-    });
+    const nodeData = useNodeMetadata(data.NodeId, parentNodeData);
     const isViewerUser = useIsViewerUser();
     const capacityMetricsEnabled = useBlobStorageCapacityMetricsEnabled();
     const hasDeveloperUi = useHasDeveloperUi();
@@ -299,20 +294,10 @@ export function VDiskPopup({
     const locationItems = getLocationItems(data, nodeData, Boolean(pdisk));
     return (
         <DiskPopup combined={Boolean(pdisk)} className={b(null, 'vdisk-storage-popup')}>
-            {pdisk && (
-                <PDiskPopupContent
-                    data={pdisk}
-                    nodeData={nodeData}
-                    hideNodeLocation={hideNodeLocation}
-                />
-            )}
+            {pdisk && <PDiskPopupContent data={pdisk} nodeData={nodeData} />}
             <DiskPopupPanel footer={vdiskFooter}>
                 <DiskHeader data={fullData} donorMode={data.DonorMode} withPDiskType={!pdisk} />
-                <DiskPopupLocation
-                    items={locationItems}
-                    datacenterColorKey={nodeData.DCKey}
-                    hideNodeLocation={hideNodeLocation}
-                />
+                <DiskPopupLocation items={locationItems} datacenterColorKey={nodeData.DCKey} />
                 {runtimeItems.length > 0 && (
                     <YDBDefinitionList items={runtimeItems} nameMaxWidth={150} />
                 )}
