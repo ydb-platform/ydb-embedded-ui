@@ -1,5 +1,19 @@
 # Changelog
 
+## [24.1.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.0.0...v24.1.0) (2026-12-23)
+
+
+### Features
+
+* **databases:** show provisioning and deleting databases ([#4710](https://github.com/ydb-platform/ydb-embedded-ui/issues/4710)) ([8146959](https://github.com/ydb-platform/ydb-embedded-ui/commit/814695915c723a0bfa4982a3e970b997708f84c6))
+
+
+### Bug Fixes
+
+* **query:** enable mouse interaction in execution plan SVGs ([#4763](https://github.com/ydb-platform/ydb-embedded-ui/issues/4763)) ([d57db84](https://github.com/ydb-platform/ydb-embedded-ui/commit/d57db84521dabc55fb82c0c390572b4f20c49186))
+* **storage:** hide disk locations in database context ([#4757](https://github.com/ydb-platform/ydb-embedded-ui/issues/4757)) ([fef7deb](https://github.com/ydb-platform/ydb-embedded-ui/commit/fef7debbf9a6f23ae0de86a6942a4ae73384b13f))
+* **storage:** hide the bridge pile column without viewer access ([#4741](https://github.com/ydb-platform/ydb-embedded-ui/issues/4741)) ([521d56c](https://github.com/ydb-platform/ydb-embedded-ui/commit/521d56c7e6218f7d56b93cba9814e2ff7ec46bfb))
+
 ## [24.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v23.5.0...v24.0.0) (2026-12-21)
 
 
