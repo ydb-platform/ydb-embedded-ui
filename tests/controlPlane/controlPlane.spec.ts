@@ -1,7 +1,9 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 
+import type {MetaTenants, TransitioningTenant} from '../../src/types/api/meta';
 import type {TTenant} from '../../src/types/api/tenant';
+import {State} from '../../src/types/api/tenant';
 import type {DescribeTopicResult} from '../../src/types/api/topic';
 
 interface MockOptions {
@@ -1448,5 +1450,253 @@ test('My databases keeps a row selected from the keyboard visible between groups
             // A sticky head always lies 1px over the first row, and positions are fractional
             await expect.poll(covered, {message: `${key} ${step}`}).toBeLessThan(2);
         }
+    }
+});
+
+const creatingDatabase: TransitioningTenant = {
+    Cluster: 'alpha',
+    Id: 'creating-id',
+    Type: 'Serverless',
+    ControlPlane: {id: 'creating-id', name: 'Pending database', status: 'PROVISIONING'},
+};
+
+async function mockDatabaseTransitions(page: Page, response: MetaTenants) {
+    await mockApi(page, {});
+    await page.route(/\/meta\/(?:cp_)?databases(?:\?|$)/, (route) => {
+        const {searchParams} = new URL(route.request().url());
+        return route.fulfill({
+            json:
+                searchParams.get('include_transitions') === '1'
+                    ? response
+                    : {databases: response.databases},
+        });
+    });
+}
+
+function transitionRow(page: Page, name: string) {
+    return page.getByRole('row').filter({has: page.getByText(name, {exact: true})});
+}
+
+test('My databases keeps available rows and updates partial Meta warnings on refresh', async ({
+    page,
+}) => {
+    const response: MetaTenants = {
+        databases: [],
+        transitioning_databases: [creatingDatabase],
+        errors: {viewer: 'Viewer unavailable'},
+    };
+    await mockDatabaseTransitions(page, response);
+    await page.goto(databasesUrl);
+
+    const warning = page.getByTestId('data-issues-alert');
+    const refresh = page.getByRole('button', {name: 'Refresh', exact: true});
+    await expect(transitionRow(page, 'Pending database').getByText('Provisioning')).toBeVisible();
+    await expect(warning).toContainText('Viewer unavailable');
+
+    response.databases = [{Cluster: 'alpha', Id: 'live-id', Name: '/Root/live', Type: 'Dedicated'}];
+    response.transitioning_databases = [];
+    response.errors = {control_plane: 'Control plane unavailable'};
+    await refresh.click();
+    await expect(page.getByRole('link', {name: 'live', exact: true})).toBeVisible();
+    await expect(warning).toContainText('Control plane unavailable');
+    await expect(warning).not.toContainText('Viewer unavailable');
+
+    delete response.errors;
+    await refresh.click();
+    await expect(warning).toHaveCount(0);
+    await expect(page.getByRole('link', {name: 'live', exact: true})).toBeVisible();
+});
+
+for (const sort of ['unsorted', 'by state']) {
+    test(`My databases keeps keyboard selection after provisioning on refresh (${sort})`, async ({
+        page,
+    }) => {
+        const zulu: TTenant = {
+            Cluster: 'alpha',
+            Id: 'zulu-id',
+            Name: '/Root/zulu',
+            Type: 'Dedicated',
+            State: State.RUNNING,
+            ControlPlane: {id: 'zulu-id', name: 'Zulu'},
+        };
+        const response: MetaTenants = {
+            databases: [zulu],
+            transitioning_databases: [creatingDatabase],
+        };
+        await mockDatabaseTransitions(page, response);
+        await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '1000'));
+        await page.goto(databasesUrl);
+
+        const pending = transitionRow(page, 'Pending database');
+        await expect(pending.getByText('Provisioning')).toBeVisible();
+        if (sort === 'by state') {
+            await page.getByRole('columnheader', {name: 'State', exact: true}).first().click();
+        }
+        await page.mouse.move(0, 0);
+        const search = page.getByPlaceholder('Database name');
+        await search.press(sort === 'by state' ? 'ArrowUp' : 'ArrowDown');
+        await expect(pending).toHaveClass(/ydb-keyboard-focused-row/);
+
+        const ready: TTenant = {
+            Cluster: creatingDatabase.Cluster,
+            Id: 'viewer-id',
+            Name: '/Root/pending',
+            Type: creatingDatabase.Type,
+            State: State.RUNNING,
+            ControlPlane: {...creatingDatabase.ControlPlane, status: 'RUNNING'},
+        };
+        response.databases = sort === 'by state' ? [zulu, ready] : [ready, zulu];
+        response.transitioning_databases = [];
+        await expect(pending.getByText('Running')).toBeVisible();
+        await expect(pending).toHaveClass(/ydb-keyboard-focused-row/);
+    });
+}
+
+test('My databases sorts by displayed name before and after provisioning', async ({page}) => {
+    const alpha: TTenant = {
+        Cluster: 'alpha',
+        Id: 'alpha-id',
+        Name: '/Root/alpha',
+        Type: 'Dedicated',
+        ControlPlane: {id: 'alpha-id', name: 'Alpha'},
+    };
+    const zulu: TTenant = {
+        Cluster: 'alpha',
+        Id: 'zulu-id',
+        Name: '/Root/zulu',
+        Type: 'Dedicated',
+        ControlPlane: {id: 'zulu-id', name: 'Zulu'},
+    };
+    const response: MetaTenants = {
+        databases: [zulu],
+        transitioning_databases: [
+            {
+                Cluster: 'alpha',
+                Id: 'alpha-id',
+                Type: 'Dedicated',
+                ControlPlane: {id: 'alpha-id', name: 'Alpha', status: 'PROVISIONING'},
+            },
+        ],
+    };
+    await mockDatabaseTransitions(page, response);
+    const header = page.locator('thead').first().getByRole('columnheader', {name: 'Database'});
+    const rows = page.getByRole('row').filter({hasText: /Alpha|Zulu/});
+    const sortAscending = async () => {
+        await header.click();
+        await header.click();
+        await expect(rows).toHaveText([/Alpha/, /Zulu/]);
+    };
+
+    await page.goto(databasesUrl);
+    await expect(transitionRow(page, 'Alpha').getByText('Provisioning')).toBeVisible();
+    await sortAscending();
+
+    response.databases = [zulu, alpha];
+    response.transitioning_databases = [];
+    await page.reload();
+    await expect(transitionRow(page, 'Alpha').getByRole('link', {name: 'Alpha'})).toBeVisible();
+    await sortAscending();
+});
+
+test('My databases overlays confirmed deletion and groups databases without runtime metrics', async ({
+    page,
+}) => {
+    const deleting: TransitioningTenant = {
+        Cluster: 'alpha',
+        Id: 'deleting-id',
+        Name: '/db/live',
+        Type: 'Dedicated',
+        ViewerName: '/db/live',
+        ControlPlane: {id: 'deleting-id', name: 'Live database', status: 'DELETING'},
+    };
+    await mockDatabaseTransitions(page, {
+        databases: [
+            {
+                Cluster: deleting.Cluster,
+                Id: deleting.Id,
+                Name: deleting.Name,
+                Type: deleting.Type,
+                State: State.RUNNING,
+                CoresUsed: 1,
+                ControlPlane: {
+                    ...deleting.ControlPlane,
+                    status: 'RUNNING',
+                    resource_preset_id: 'small',
+                    scale_policy: {fixed_scale: {size: 1}},
+                },
+            },
+        ],
+        transitioning_databases: [creatingDatabase, deleting],
+    });
+    await page.route('**/meta/list_resource_presets*', (route) =>
+        route.fulfill({json: {resource_presets: [{id: 'small', cores: '4', memory: '4'}]}}),
+    );
+    await page.goto(databasesUrl);
+    const existing = transitionRow(page, 'Live database');
+    await expect(existing).toHaveCount(1);
+    await expect(existing.getByRole('link', {name: 'Live database'})).toBeVisible();
+    await expect(existing.getByText('Deleting', {exact: true})).toBeVisible();
+    const creating = transitionRow(page, 'Pending database');
+    await expect(creating.getByText('Provisioning', {exact: true})).toBeVisible();
+    await expect(creating.getByRole('link')).toHaveCount(0);
+    await expect(creating.getByRole('button')).toHaveCount(0);
+    const totals = page.locator('.data-table__sticky_footer');
+    await expect(totals.getByRole('cell', {name: '4', exact: true})).toBeVisible();
+    await expect(totals.getByText(/≥/)).toHaveCount(0);
+
+    await page.getByRole('combobox', {name: /Group by/}).click();
+    await page.getByRole('option', {name: 'CPU used / allocated'}).click();
+    const unknown = page.getByRole('button', {name: /Insufficient data/});
+    await expect(unknown).toContainText('Databases: 1');
+    await unknown.click();
+    await expect(creating.getByText('Provisioning', {exact: true})).toBeVisible();
+    await expect(creating.getByRole('link')).toHaveCount(0);
+    await expect(creating.getByRole('button')).toHaveCount(0);
+    await expect(creating.getByText('—', {exact: true}).first()).toBeVisible();
+    await expect(totals.getByText('—', {exact: true}).first()).toBeVisible();
+    await expect(totals.getByRole('button')).toHaveCount(0);
+    await expect(totals.getByRole('link')).toHaveCount(0);
+});
+
+test('Cluster databases keeps its sole Viewer domain alongside transitions', async ({page}) => {
+    await mockDatabaseTransitions(page, {
+        databases: [{Cluster: 'alpha', Name: '/Root', Type: 'Domain'}],
+        transitioning_databases: [
+            creatingDatabase,
+            {
+                Cluster: 'alpha',
+                Id: 'shared-deleting-id',
+                Type: 'Shared',
+                ControlPlane: {
+                    id: 'shared-deleting-id',
+                    name: 'Removing shared',
+                    status: 'DELETING',
+                },
+            },
+        ],
+    });
+    await page.route('**/meta/db_clusters?*', (route) =>
+        route.fulfill({json: {clusters: [{name: 'alpha', settings: {use_meta_proxy: false}}]}}),
+    );
+    await page.route('**/viewer/json/nodelist*', (route) => route.fulfill({json: []}));
+    const legacyRequest = page.waitForRequest((request) => {
+        const {pathname, searchParams} = new URL(request.url());
+        return (
+            pathname.endsWith('/meta/cp_databases') &&
+            searchParams.get('include_transitions') === '1'
+        );
+    });
+    await page.goto('/cluster/databases?clusterName=alpha');
+    await legacyRequest;
+    await expect(page.getByRole('link', {name: 'Root', exact: true})).toBeVisible();
+    for (const [name, status] of [
+        ['Pending database', 'Provisioning'],
+        ['Removing shared', 'Deleting'],
+    ]) {
+        const row = transitionRow(page, name);
+        await expect(row.getByText(status, {exact: true})).toBeVisible();
+        await expect(row.getByRole('link')).toHaveCount(0);
+        await expect(row.getByRole('button')).toHaveCount(0);
+        await expect(row.getByText('—', {exact: true}).first()).toBeVisible();
     }
 });

@@ -7,6 +7,7 @@ import type {LabelProps} from '@gravity-ui/uikit';
 import {Button, Flex, Icon, Label} from '@gravity-ui/uikit';
 import {useHistory} from 'react-router-dom';
 
+import {DataIssuesAlert} from '../../components/DataIssuesAlert/DataIssuesAlert';
 import {EntitiesCount} from '../../components/EntitiesCount';
 import {ResponseError} from '../../components/Errors/ResponseError';
 import {PoolsGraph} from '../../components/PoolsGraph/PoolsGraph';
@@ -23,6 +24,7 @@ import {
     useViewerTenantInfoHasBridgeFields,
 } from '../../store/reducers/capabilities/hooks';
 import {useClusterBaseInfo} from '../../store/reducers/cluster/cluster';
+import {hasMetaError} from '../../store/reducers/tenant/availability';
 import {
     filterTenantsByDomain,
     filterTenantsByProblems,
@@ -116,6 +118,19 @@ function databaseStateToLabelTheme(state?: State): LabelProps['theme'] {
     }
 }
 
+function getDatabaseDisplayName(row: DatabaseRow) {
+    return row.isControlPlaneOnly
+        ? row.controlPlaneName || row.Name || row.Id || EMPTY_DATA_PLACEHOLDER
+        : row.controlPlaneName;
+}
+
+function getDatabaseRowKey({Cluster, ControlPlane, Id, Name}: DatabaseRow) {
+    // The Control Plane ID stays the same when the database appears in Viewer.
+    return JSON.stringify(
+        ControlPlane?.id ? ['control-plane', Cluster, ControlPlane.id] : [Cluster, Id ?? Name],
+    );
+}
+
 interface TenantsTableProps {
     myDatabases?: boolean;
     clusterName?: string;
@@ -151,7 +166,12 @@ function TenantsTableContent({
 }: TenantsTableContentProps) {
     const [autoRefreshInterval] = useAutoRefreshInterval();
     const {currentData, isFetching, error} = tenantsApi.useGetTenantsInfoQuery(
-        {clusterName, environmentName, isMetaDatabasesAvailable},
+        {
+            clusterName,
+            environmentName,
+            isMetaDatabasesAvailable,
+            includeTransitions: Boolean(window.api.meta),
+        },
         {pollingInterval: autoRefreshInterval},
     );
     const {search, withProblems, handleSearchChange, handleWithProblemsChange} =
@@ -172,17 +192,19 @@ function TenantsTableContent({
         return pageTenants.map(
             (tenant): DatabaseRow => ({
                 ...tenant,
-                link: getTenantLink({
-                    tenant,
-                    additionalTenantsProps,
-                    externalLink: Boolean(environmentName),
-                    useDatabaseId: uiFactory.useDatabaseId,
-                    isMetaDatabasesAvailable,
-                    settings: {
-                        use_meta_proxy: useMetaProxySetting,
-                        use_database_id: useDatabaseIdSetting,
-                    },
-                }),
+                link: tenant.isControlPlaneOnly
+                    ? undefined
+                    : getTenantLink({
+                          tenant,
+                          additionalTenantsProps,
+                          externalLink: Boolean(environmentName),
+                          useDatabaseId: uiFactory.useDatabaseId,
+                          isMetaDatabasesAvailable,
+                          settings: {
+                              use_meta_proxy: useMetaProxySetting,
+                              use_database_id: useDatabaseIdSetting,
+                          },
+                      }),
             }),
         );
     }, [
@@ -217,6 +239,9 @@ function TenantsTableContent({
     const {rows: filteredTenants, groups, withAllocatedResources} = myDatabasesView;
 
     const hasData = currentData !== undefined;
+    // All prepared rows carry the same response errors, including Control Plane-only rows.
+    const metaErrors = currentData?.[0]?.metaErrors;
+    const problems = Object.values(metaErrors ?? {}).filter(hasMetaError);
     const SuccessImage = getIllustration('SuccessOperation');
     const history = useHistory();
     const [sortParams, setSortParams] = React.useState<SortOrder | SortOrder[] | undefined>();
@@ -289,16 +314,20 @@ function TenantsTableContent({
             {
                 name: DATABASES_COLUMNS_IDS.Name,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.Name],
-                render: ({row}) => (
-                    <TenantNameWrapper
-                        tenant={row}
-                        clusterName={clusterName}
-                        additionalTenantsProps={additionalTenantsProps}
-                        externalLink={Boolean(environmentName)}
-                        link={row.link}
-                        onStatusClick={onStatusClick}
-                    />
-                ),
+                sortAccessor: getDatabaseDisplayName,
+                render: ({row}) =>
+                    row.isControlPlaneOnly ? (
+                        <span>{getDatabaseDisplayName(row)}</span>
+                    ) : (
+                        <TenantNameWrapper
+                            tenant={row}
+                            clusterName={clusterName}
+                            additionalTenantsProps={additionalTenantsProps}
+                            externalLink={Boolean(environmentName)}
+                            link={row.link}
+                            onStatusClick={onStatusClick}
+                        />
+                    ),
                 width: 440,
                 resizeMinWidth: 200,
                 sortable: true,
@@ -310,7 +339,7 @@ function TenantsTableContent({
                 width: 200,
                 resizeMinWidth: 150,
                 render: ({row}) => {
-                    if (row.Type !== 'Serverless') {
+                    if (row.Type !== 'Serverless' || row.isControlPlaneOnly) {
                         return row.Type;
                     }
 
@@ -331,7 +360,22 @@ function TenantsTableContent({
                 name: DATABASES_COLUMNS_IDS.State,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.State],
                 width: 150,
+                sortAccessor: (row) => row.transitionStatus ?? row.State,
                 render: ({row}) => {
+                    if (row.transitionStatus === 'PROVISIONING') {
+                        return (
+                            <Label theme="info" loading>
+                                {i18n('value_provisioning')}
+                            </Label>
+                        );
+                    }
+                    if (row.transitionStatus === 'DELETING') {
+                        return (
+                            <Label theme="danger" loading>
+                                {i18n('value_deleting')}
+                            </Label>
+                        );
+                    }
                     const state = formatDatabaseState(row.State);
                     return (
                         <Label
@@ -445,7 +489,12 @@ function TenantsTableContent({
                     PoolStats.reduce((acc, item) => acc + (item.Usage || 0), 0),
                 defaultOrder: DataTable.DESCENDING,
                 align: DataTable.LEFT,
-                render: ({row}) => <PoolsGraph pools={row.PoolStats} />,
+                render: ({row}) =>
+                    row.isControlPlaneOnly ? (
+                        EMPTY_DATA_PLACEHOLDER
+                    ) : (
+                        <PoolsGraph pools={row.PoolStats} />
+                    ),
             });
         }
 
@@ -488,8 +537,9 @@ function TenantsTableContent({
             <div>
                 <DatabaseRowsTable
                     onKeyboardActivate={openTenant}
-                    getKeyboardRowKey={(tenant) =>
-                        JSON.stringify([tenant.Cluster, tenant.Id ?? tenant.Name])
+                    getKeyboardRowKey={getDatabaseRowKey}
+                    rowKey={(tenant, index) =>
+                        tenant.ControlPlane?.id ? getDatabaseRowKey(tenant) : index
                     }
                     getKeyboardRowLabel={(tenant) =>
                         tenant.controlPlaneName ||
@@ -573,6 +623,14 @@ function TenantsTableContent({
                     {renderControls()}
                 </TableWithControlsLayout.Controls>
                 {error ? <ResponseError error={error} /> : null}
+                {!error && problems.length > 0 ? (
+                    <DataIssuesAlert
+                        issues={[
+                            hasMetaError(metaErrors?.viewer) ? 'list-incomplete' : 'partial-data',
+                        ]}
+                        problems={problems}
+                    />
+                ) : null}
                 <TableWithControlsLayout.Table
                     scrollContainerRef={scrollContainerRef}
                     loading={loading}
