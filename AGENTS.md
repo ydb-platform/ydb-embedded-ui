@@ -50,6 +50,7 @@ Before committing ordinary code changes, run `npm run typecheck && npm run lint 
 | Need                       | Follow                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------ |
 | RTK Query endpoint         | `src/store/reducers/nodesList.ts` and `src/store/reducers/api.ts`                    |
+| Viewer data quality        | `src/utils/dataIssues/classify.ts` and `src/containers/Versions/utils.ts`            |
 | Runtime routing/identity   | `src/routes.ts`, `src/services/api/base.ts`, and `src/routes.test.ts`                |
 | Package-consumer extension | `src/uiFactory/uiFactory.ts`, `src/uiFactory/types.ts`, and `src/lib.ts`             |
 | Typed URL state            | `src/containers/Versions/Versions.tsx`                                               |
@@ -88,9 +89,10 @@ Before committing ordinary code changes, run `npm run typecheck && npm run lint 
 - Prefer `use-query-params` for new URL state. Validate decoded values with Zod fallbacks such as `.catch(defaultValue)` and make custom codecs tolerate missing, malformed, and non-string values.
 - Where present, treat `environment`, `clusterName`, `database`, `schema/path`, and `backend` as one runtime identity. Preserve the applicable scope across API and RTK Query arguments/selectors, links, drawers/actions/downloads, callbacks/context, async continuations, and tests; reset or revalidate stale state when scope changes, and use `src/routes.ts` helpers so basename, query state, and legacy/shared deep links survive.
 - When changing table columns, filters, grouping, or sorting, update every connected surface: URL schema, sort whitelist, persisted/shareable state, restored links, drawer/details output, i18n, and relevant tests.
+- When extending persisted settings, derive display defaults from the saved value. Write preferences on user edits or as part of an intentional migration.
 - Never interpolate raw user input into SQL/YQL. Use or extend the closest tested query builder or escaper for the exact syntactic context (identifier versus string literal), add regression coverage, and parenthesize mixed `OR` expressions before combining them with `AND`.
 - Backend fields and enum/status values vary across YDB versions. Prefer compatibility-safe query shapes, normalize unknown values before lookup or rendering, use capability/version checks where available, and keep a tested fallback for newer fields or endpoints.
-- Gate only the feature slice that actually requires a capability or permission. Canonicalize stale URL/persisted selections to an available mode, and cover restricted roles plus older capability versions.
+- Gate only the affected feature slice and test restricted roles and older capabilities. Use a supported mode for rendering and requests. Preserve reusable URL choices across capability changes unless the feature contract requires cleanup.
 - Cross-repository contracts are independently owned and versioned: YDB owns `/viewer/*` handlers, proto schemas, and capabilities; YDB EM/meta owns `/meta/*`, proxy behavior, and its assets; downstream wrappers may pin a different UI package version and add auth, proxy, or extension behavior. For changes crossing these boundaries, verify the owning source and affected consumer version—this checkout alone does not prove deployed behavior.
 - Keep `undefined`, `null`, empty string, zero, and invalid numeric/date cases consistent across tables, drawers, badges, and formatters. Guard division by zero explicitly.
 
