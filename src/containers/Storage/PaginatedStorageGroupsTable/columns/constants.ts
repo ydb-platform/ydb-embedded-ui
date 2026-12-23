@@ -61,7 +61,7 @@ export const DEFAULT_STORAGE_GROUPS_COLUMNS: StorageGroupsColumnId[] = [
 ];
 
 // Columns, that should displayed only for users with isViewerAllowed:true
-export const VIEWER_USER_COLUMNS_IDS: StorageGroupsColumnId[] = ['DiskSpace'];
+export const VIEWER_USER_COLUMNS_IDS: StorageGroupsColumnId[] = ['DiskSpace', 'PileName'];
 
 export const CAPACITY_METRICS_USER_SETTINGS_COLUMNS_IDS: StorageGroupsColumnId[] = [
     'MaxPDiskUsage',
