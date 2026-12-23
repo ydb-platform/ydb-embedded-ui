@@ -1507,6 +1507,51 @@ test('My databases keeps available rows and updates partial Meta warnings on ref
     await expect(page.getByRole('link', {name: 'live', exact: true})).toBeVisible();
 });
 
+for (const sort of ['unsorted', 'by state']) {
+    test(`My databases keeps keyboard selection after provisioning on refresh (${sort})`, async ({
+        page,
+    }) => {
+        const zulu: TTenant = {
+            Cluster: 'alpha',
+            Id: 'zulu-id',
+            Name: '/Root/zulu',
+            Type: 'Dedicated',
+            State: State.RUNNING,
+            ControlPlane: {id: 'zulu-id', name: 'Zulu'},
+        };
+        const response: MetaTenants = {
+            databases: [zulu],
+            transitioning_databases: [creatingDatabase],
+        };
+        await mockDatabaseTransitions(page, response);
+        await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '1000'));
+        await page.goto(databasesUrl);
+
+        const pending = transitionRow(page, 'Pending database');
+        await expect(pending.getByText('Provisioning')).toBeVisible();
+        if (sort === 'by state') {
+            await page.getByRole('columnheader', {name: 'State', exact: true}).first().click();
+        }
+        await page.mouse.move(0, 0);
+        const search = page.getByPlaceholder('Database name');
+        await search.press(sort === 'by state' ? 'ArrowUp' : 'ArrowDown');
+        await expect(pending).toHaveClass(/ydb-keyboard-focused-row/);
+
+        const ready: TTenant = {
+            Cluster: creatingDatabase.Cluster,
+            Id: 'viewer-id',
+            Name: '/Root/pending',
+            Type: creatingDatabase.Type,
+            State: State.RUNNING,
+            ControlPlane: {...creatingDatabase.ControlPlane, status: 'RUNNING'},
+        };
+        response.databases = sort === 'by state' ? [zulu, ready] : [ready, zulu];
+        response.transitioning_databases = [];
+        await expect(pending.getByText('Running')).toBeVisible();
+        await expect(pending).toHaveClass(/ydb-keyboard-focused-row/);
+    });
+}
+
 test('My databases sorts by displayed name before and after provisioning', async ({page}) => {
     const alpha: TTenant = {
         Cluster: 'alpha',

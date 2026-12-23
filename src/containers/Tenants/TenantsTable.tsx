@@ -124,9 +124,10 @@ function getDatabaseDisplayName(row: DatabaseRow) {
         : row.controlPlaneName;
 }
 
-function getDatabaseRowKey({Cluster, Id, Name, isControlPlaneOnly}: DatabaseRow) {
+function getDatabaseRowKey({Cluster, ControlPlane, Id, Name}: DatabaseRow) {
+    // The Control Plane ID stays the same when the database appears in Viewer.
     return JSON.stringify(
-        isControlPlaneOnly ? ['control-plane', Cluster, Id] : [Cluster, Id ?? Name],
+        ControlPlane?.id ? ['control-plane', Cluster, ControlPlane.id] : [Cluster, Id ?? Name],
     );
 }
 
@@ -538,7 +539,7 @@ function TenantsTableContent({
                     onKeyboardActivate={openTenant}
                     getKeyboardRowKey={getDatabaseRowKey}
                     rowKey={(tenant, index) =>
-                        tenant.isControlPlaneOnly ? getDatabaseRowKey(tenant) : index
+                        tenant.ControlPlane?.id ? getDatabaseRowKey(tenant) : index
                     }
                     getKeyboardRowLabel={(tenant) =>
                         tenant.controlPlaneName ||
