@@ -22,19 +22,17 @@ import {setDiagnosticsTab, tenantApi} from '../../../../store/reducers/tenant/te
 import type {TenantMetricsTab} from '../../../../store/reducers/tenant/types';
 import {calculateTenantMetrics} from '../../../../store/reducers/tenants/utils';
 import type {TenantStorageStats} from '../../../../store/reducers/tenants/utils';
-import {backend, environment} from '../../../../store/runtimeParams';
 import type {AdditionalTenantsProps} from '../../../../types/additionalProps';
 import type {EFlag} from '../../../../types/api/enums';
 import type {SelfCheckResult} from '../../../../types/api/healthcheck';
 import type {TMemoryStats} from '../../../../types/api/nodes';
 import type {ETenantType, TTenant, TTenantResource} from '../../../../types/api/tenant';
+import type {DatabaseExtensionProps} from '../../../../uiFactory/types';
+import {uiFactory} from '../../../../uiFactory/uiFactory';
 import {getInfoTabLinks} from '../../../../utils/additionalProps';
 import {TENANT_DEFAULT_TITLE} from '../../../../utils/constants';
 import {useAutoRefreshInterval, useTypedDispatch, useTypedSelector} from '../../../../utils/hooks';
-import {
-    useClusterNameFromQuery,
-    useDatabaseIdFromQuery,
-} from '../../../../utils/hooks/useDatabaseFromQuery';
+import {useDatabaseLocation} from '../../../../utils/hooks/useDatabaseFromQuery';
 import {useDatabaseHealthcheckAvailable} from '../../../../utils/hooks/useDatabaseHealthcheckAvailable';
 import {useDatabasesV2} from '../../../../utils/hooks/useDatabasesV2';
 import {canShowTenantMonitoringTab} from '../../../../utils/monitoringVisibility';
@@ -123,6 +121,7 @@ function renderTenantError(error: unknown, defaultMessage: string) {
 }
 
 function renderOverviewHead({
+    databaseLocation,
     databaseStatus,
     handleOpenMonitoring,
     hasTenant,
@@ -133,6 +132,7 @@ function renderOverviewHead({
     name,
     tenantType,
 }: {
+    databaseLocation: DatabaseExtensionProps;
     databaseStatus?: EFlag;
     handleOpenMonitoring: () => void;
     hasTenant: boolean;
@@ -165,6 +165,7 @@ function renderOverviewHead({
                     hasTenant={hasTenant}
                     isServerless={isServerless}
                 />
+                {uiFactory.renderDatabaseHeaderExtension?.(databaseLocation)}
                 {links.length > 0 && (
                     <Flex gap="2">
                         {links.map(({title, url, icon}) => (
@@ -268,21 +269,21 @@ export function TenantOverview({
 }: TenantOverviewProps) {
     const {metricsTab} = useTypedSelector((state) => state.tenant);
     const [autoRefreshInterval] = useAutoRefreshInterval();
-    const clusterName = useClusterNameFromQuery();
+    const databaseLocation = useDatabaseLocation(database);
+    const {clusterName} = databaseLocation;
     const dispatch = useTypedDispatch();
     const isV2NavigationEnabled = useNavigationV2Enabled();
 
     const {handleTenantPageChange} = useTenantPage();
 
     const isMetaDatabasesAvailable = useDatabasesV2();
-    const databaseId = useDatabaseIdFromQuery(database);
 
     const {
         currentData: tenant,
         isFetching,
         error,
     } = tenantApi.useGetTenantInfoQuery(
-        {database, databaseId, clusterName, isMetaDatabasesAvailable, environment, backend},
+        {...databaseLocation, isMetaDatabasesAvailable},
         {pollingInterval: autoRefreshInterval},
     );
 
@@ -379,6 +380,7 @@ export function TenantOverview({
                 <div className={b()}>
                     <div className={b('info')}>
                         {renderOverviewHead({
+                            databaseLocation,
                             databaseStatus,
                             handleOpenMonitoring,
                             hasTenant: Boolean(tenant),
@@ -391,6 +393,7 @@ export function TenantOverview({
                         })}
                         <Flex direction="column" gap={4}>
                             {showHealthcheck && <HealthcheckPreview database={database} />}
+                            {uiFactory.renderDatabaseOverviewExtension?.(databaseLocation)}
                             <QueriesActivityBar database={database} />
                             <MetricsTabs
                                 metrics={metricOverview}

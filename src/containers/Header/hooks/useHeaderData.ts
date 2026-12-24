@@ -38,14 +38,14 @@ export function useHeaderData({
         isClustersHomePage,
     });
 
-    const {databaseData, isDatabaseDataLoading, isRuntimeUnavailable, monitoringLinkUrl} =
-        useDatabaseData({
-            metaCapabilitiesLoaded,
-            database,
-            clusterName,
-            isDatabasePage,
-            monitoring,
-        });
+    const {monitoringLinkUrl, ...databaseInfo} = useDatabaseData({
+        metaCapabilitiesLoaded,
+        database,
+        clusterName,
+        isDatabasePage,
+        monitoring,
+    });
+    const {databaseData} = databaseInfo;
 
     const clusterLinks = useHeaderClusterLinks();
 
@@ -79,9 +79,7 @@ export function useHeaderData({
         isAddClusterAvailable,
         handleEditCluster,
         handleDeleteCluster,
-        databaseData,
-        isDatabaseDataLoading,
-        isRuntimeUnavailable,
+        ...databaseInfo,
         clusterLinks,
         databaseLinks,
         prepareTenantBackend: additionalTenantProps.prepareTenantBackend,

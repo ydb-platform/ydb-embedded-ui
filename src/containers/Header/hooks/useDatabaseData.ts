@@ -64,6 +64,9 @@ export function useDatabaseData({
 
     return {
         databaseData,
+        canRenderDatabaseExtension: Boolean(
+            databaseData || availability.status === 'control-plane',
+        ),
         isDatabaseDataLoading,
         isRuntimeUnavailable,
         monitoringLinkUrl,

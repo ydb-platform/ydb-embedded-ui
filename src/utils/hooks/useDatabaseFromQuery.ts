@@ -1,5 +1,7 @@
 import {StringParam, useQueryParam} from 'use-query-params';
 
+import {backend, environment} from '../../store/runtimeParams';
+
 export function useDatabaseFromQuery() {
     const [database] = useQueryParam('database', StringParam);
 
@@ -23,4 +25,10 @@ export function useDatabaseIdFromQuery(database?: string) {
     const databaseFromQuery = useDatabaseFromQuery();
 
     return databaseId && database === databaseFromQuery ? databaseId : undefined;
+}
+
+export function useDatabaseLocation(database: string) {
+    const databaseId = useDatabaseIdFromQuery(database);
+    const clusterName = useClusterNameFromQuery();
+    return {database, databaseId, clusterName, environment, backend};
 }

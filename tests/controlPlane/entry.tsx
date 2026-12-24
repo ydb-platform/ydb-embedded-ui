@@ -1,9 +1,15 @@
+import React from 'react';
+
 import {SparklesFill} from '@gravity-ui/icons';
-import {Alert, Button, Icon, Link, Text} from '@gravity-ui/uikit';
+import {Alert, Button, Icon, Label, Link, Text} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
 import {ResponseError} from '../../src/components/Errors/ResponseError';
-import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
+import type {
+    DatabaseExtensionProps,
+    QueryAssistantActionProps,
+    TopicMonitoringProps,
+} from '../../src/lib';
 import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
@@ -17,6 +23,16 @@ import {useDatabasesV2} from '../../src/utils/hooks/useDatabasesV2';
 import '../../src/styles/index.scss';
 
 const databasesFixture = new URLSearchParams(window.location.search);
+const databaseExtensions = databasesFixture.has('databaseExtensions');
+
+function renderDatabaseLabels({database, databaseId, clusterName}: DatabaseExtensionProps) {
+    return (
+        <React.Fragment>
+            <Label qa="host-database">{`${clusterName}:${database}`}</Label>
+            {databaseId && <Label qa="host-database-id">{databaseId}</Label>}
+        </React.Fragment>
+    );
+}
 
 // Mirrors package consumers that read tenant data themselves: the database id from the link
 // is a part of the request, without it the response is neither shared nor matched by the id.
@@ -127,6 +143,10 @@ configureUIFactory({
         ? window.resolveTestCloudNames
         : undefined,
     emMetaAvailable: true,
+    renderDatabaseHeaderExtension: databaseExtensions ? renderDatabaseLabels : undefined,
+    renderDatabaseOverviewExtension: databaseExtensions
+        ? (props) => <Alert qa="host-overview" message={JSON.stringify(props)} />
+        : undefined,
     replications: databasesFixture.has('replicationsFixture')
         ? {
               renderTabContent: ({database}) => `Replications for ${database}`,

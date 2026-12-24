@@ -121,6 +121,10 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getDatabaseLinks?: GetDatabaseLinks;
     getClusterLinks?: GetClusterLinks;
 
+    /** Inline content next to the database status, or next to its name in the legacy overview. */
+    renderDatabaseHeaderExtension?: RenderDatabaseExtension;
+    /** Content above Queries Activity or the control plane summary on the database overview. */
+    renderDatabaseOverviewExtension?: RenderDatabaseExtension;
     renderBackups?: RenderDatabaseTab;
     replications?: {
         renderTabContent: RenderDatabaseTab;
@@ -365,6 +369,18 @@ export type HasAccess = (params: {
 }) => boolean;
 
 export type IsDetailedStorageViewAvailable = (params: {clusterInfo: ClusterInfo}) => boolean;
+
+export interface DatabaseExtensionProps {
+    /** The database path or ID used to open the page. */
+    database: string;
+    /** Control plane ID when supplied in the link. */
+    databaseId?: string;
+    clusterName?: string;
+    environment?: string;
+    backend?: string;
+}
+
+export type RenderDatabaseExtension = (props: DatabaseExtensionProps) => React.ReactNode;
 
 export type RenderDatabaseTab = (props: {
     database: string;
