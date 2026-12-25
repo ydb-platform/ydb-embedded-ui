@@ -5,7 +5,11 @@ import {Alert, Button, Icon, Label, Link, Text} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
 import {ResponseError} from '../../src/components/Errors/ResponseError';
-import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
+import type {
+    DatabasesViewProps,
+    QueryAssistantActionProps,
+    TopicMonitoringProps,
+} from '../../src/lib';
 import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {api} from '../../src/store/reducers/api';
@@ -121,7 +125,56 @@ function QueryAssistantExtension(props: QueryAssistantActionProps) {
     );
 }
 
+function DatabasesViewExtension({
+    environmentName,
+    rows,
+    filteredRows,
+    filters,
+    hasData,
+    error,
+    openDatabase,
+    openHealthcheck,
+}: DatabasesViewProps) {
+    const {value, update, reset} = filters;
+    return (
+        <section aria-label="Database list">
+            {error ? <ResponseError error={error} /> : null}
+            {hasData && (
+                <output>
+                    {environmentName}: {filteredRows.length} of {rows.length}
+                </output>
+            )}
+            <input
+                aria-label="Find database"
+                value={value.search}
+                onChange={(event) => update({search: event.target.value})}
+            />
+            <Button
+                selected={value.clusters.includes('beta') && value.databaseType === 'Serverless'}
+                onClick={() => update({clusters: ['beta'], databaseType: 'Serverless'})}
+            >
+                Serverless in beta
+            </Button>
+            <Button onClick={reset}>Reset filters</Button>
+            <ul>
+                {filteredRows.map((row) => (
+                    <li key={row.Name}>
+                        <Button onClick={() => openDatabase(row)}>{row.Name}</Button>
+                        {row.canOpenHealthcheck && (
+                            <Button onClick={() => openHealthcheck(row)}>Check {row.Name}</Button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 configureUIFactory({
+    useMetaProxy: databasesFixture.has('healthcheckFixture'),
+    DatabasesView: databasesFixture.has('databasesViewFixture')
+        ? DatabasesViewExtension
+        : undefined,
     databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
         ? {getSupportedEnvironments: () => ['env-a'], getEnvironments: () => ['env-a']}
         : undefined,

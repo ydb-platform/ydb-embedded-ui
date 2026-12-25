@@ -21,6 +21,36 @@ describe('tenantsApi.getTenantsInfo', () => {
         window.api = originalApi;
     });
 
+    test.each([401, 403])(
+        'clears cached rows until a successful response after %i',
+        async (status) => {
+            const getTenantsV2 = jest
+                .fn()
+                .mockResolvedValueOnce({TenantInfo: [{Name: '/db/before'}]})
+                .mockRejectedValueOnce({status: 503})
+                .mockRejectedValueOnce({status})
+                .mockRejectedValueOnce({status: 503})
+                .mockResolvedValueOnce({TenantInfo: [{Name: '/db/after'}]});
+            window.api = {meta: {getTenantsV2}} as unknown as YdbEmbeddedAPI;
+            const store = createTestStore();
+            const endpoint = tenantsApi.endpoints.getTenantsInfo;
+            const args = {environmentName: 'one', isMetaDatabasesAvailable: true};
+            const request = store.dispatch(endpoint.initiate(args));
+            const cached = () => endpoint.select(args)(store.getState());
+
+            await request;
+            await request.refetch();
+            expect(cached()).toMatchObject({error: {status: 503}, data: [{Name: '/db/before'}]});
+            await request.refetch();
+            expect(cached()).toMatchObject({error: {status}, data: null});
+            await request.refetch();
+            expect(cached()).toMatchObject({error: {status: 503}, data: null});
+            await request.refetch();
+            expect(cached()).toMatchObject({isSuccess: true, data: [{Name: '/db/after'}]});
+            request.unsubscribe();
+        },
+    );
+
     test('preserves partial meta errors in the prepared database list', async () => {
         const response = {
             databases: [{Id: 'database-id', Name: '/local/database'}],

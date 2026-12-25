@@ -6,7 +6,6 @@ import {Flex, Icon, Select, Text} from '@gravity-ui/uikit';
 
 import {ResponseError} from '../../components/Errors/ResponseError';
 import {ResizeableDataTable} from '../../components/ResizeableDataTable/ResizeableDataTable';
-import {Search} from '../../components/Search';
 import {TableColumnSetup} from '../../components/TableColumnSetup/TableColumnSetup';
 import {TableWithControlsLayout} from '../../components/TableWithControlsLayout/TableWithControlsLayout';
 import {useEmMetaAvailable} from '../../store/reducers/capabilities/hooks';
@@ -27,6 +26,7 @@ import {useAutoRefreshInterval, useTypedDispatch, useTypedSelector} from '../../
 import {useIsUserAllowedToMakeChanges} from '../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {useSelectedColumns} from '../../utils/hooks/useSelectedColumns';
 import {getMinorVersion} from '../../utils/versions';
+import {HomePageSearch} from '../HomePage/HomePageSearch';
 
 import {ClusterDrawerHealthcheck} from './ClusterDrawerHealthcheck';
 import {CLUSTERS_COLUMNS_WIDTH_LS_KEY, getClustersColumns} from './columns';
@@ -270,8 +270,8 @@ export function Clusters({scrollContainerRef}: ClustersProps) {
     const renderControls = () => {
         return (
             <React.Fragment>
-                <Search
-                    tableFilter
+                <HomePageSearch
+                    list="clusters"
                     placeholder={i18n('controls_search-placeholder')}
                     endContent={<Icon data={Magnifier} className={b('search-icon')} />}
                     onChange={handleSearchChange}

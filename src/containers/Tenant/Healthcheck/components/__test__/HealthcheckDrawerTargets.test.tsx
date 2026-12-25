@@ -2,10 +2,10 @@ import React from 'react';
 
 import {fireEvent, render, screen} from '@testing-library/react';
 
-import type {PreparedTenant} from '../../../../../store/reducers/tenants/types';
 import {ClusterDrawerHealthcheck as ClusterPageDrawer} from '../../../../Cluster/ClusterDrawerHealthcheck';
 import {ClusterDrawerHealthcheck as ClustersDrawer} from '../../../../Clusters/ClusterDrawerHealthcheck';
 import {DatabaseDrawerHealthcheck} from '../../../../Tenants/DatabaseDrawerHealthcheck';
+import type {DatabaseRow} from '../../../../Tenants/types';
 import {TenantDrawerHealthcheck} from '../../../TenantDrawerHealthcheck';
 import type {HealthcheckAssistantTarget} from '../../types';
 import {HealthcheckDrawer} from '../HealthcheckDrawer';
@@ -36,7 +36,14 @@ jest.mock('use-query-params', () => ({
 }));
 jest.mock('../../Healthcheck', () => ({Healthcheck: () => null}));
 
-const tenant: PreparedTenant = {
+const tenant: DatabaseRow = {
+    canOpenHealthcheck: true,
+    link: {
+        database: '/Root/db',
+        href: '/database',
+        getHref: () => '/database',
+        isExternalLink: false,
+    },
     Name: '/Root/db',
     Cluster: 'tenant-cluster',
     Type: 'Dedicated',
@@ -78,11 +85,9 @@ describe('Healthcheck drawer target owners', () => {
         'database list uses selected identity, with explicit cluster %s',
         (clusterName) => {
             render(
-                <DatabaseDrawerHealthcheck clusterName={clusterName}>
-                    {(onStatusClick) => (
-                        <button onClick={() => onStatusClick(tenant, '/Root/db')}>
-                            Open healthcheck
-                        </button>
+                <DatabaseDrawerHealthcheck rows={[tenant]} clusterName={clusterName}>
+                    {(openHealthcheck) => (
+                        <button onClick={() => openHealthcheck(tenant)}>Open healthcheck</button>
                     )}
                 </DatabaseDrawerHealthcheck>,
             );

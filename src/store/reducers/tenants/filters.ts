@@ -52,18 +52,17 @@ export function filterTenantsBySearch<T extends PreparedTenant>(
     const re = new RegExp(escapeRegExp(preparedSearch), 'i');
     const getOwnedDatabaseId = getOwnedDatabaseIds(allTenants);
 
-    return tenants.filter((item) => {
-        const searchableValues = [
-            item.Name,
-            item.controlPlaneName,
-            item.Id,
-            ...(item.KnownIds ?? []),
-            item.ControlPlane?.id,
-            getOwnedDatabaseId(item),
-        ];
-
-        return searchableValues.some((value) => value && re.test(value));
-    });
+    // Short-circuit on a match without allocating an array of IDs for every row.
+    const matches = (value?: string) => Boolean(value && re.test(value));
+    return tenants.filter(
+        (item) =>
+            matches(item.Name) ||
+            matches(item.controlPlaneName) ||
+            matches(item.Id) ||
+            item.KnownIds?.some(matches) ||
+            matches(item.ControlPlane?.id) ||
+            matches(getOwnedDatabaseId(item)),
+    );
 }
 export function filterTenantsByDomain(tenants: PreparedTenant[], showDomainDatabase?: boolean) {
     if (!showDomainDatabase && tenants.filter((item) => !item.isControlPlaneOnly).length > 1) {

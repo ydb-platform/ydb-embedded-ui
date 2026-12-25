@@ -2,7 +2,7 @@ import type {QueryParamConfig} from 'use-query-params';
 import {ArrayParam} from 'use-query-params';
 
 export const filterValuesParam: QueryParamConfig<string[]> = {
-    encode: (values) => ArrayParam.encode(values.length ? values : undefined),
+    encode: (values) => ArrayParam.encode(values?.length ? values : undefined),
     decode(input) {
         return Array.from(
             new Set(ArrayParam.decode(input)?.filter((value): value is string => Boolean(value))),

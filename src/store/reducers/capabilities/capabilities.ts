@@ -26,6 +26,8 @@ export const capabilitiesApi = api.injectEndpoints({
             },
         }),
         getMetaCapabilities: build.query({
+            // Retry a failed discovery on Refresh without reloading successful capabilities.
+            providesTags: (_result, error) => (error && window.api.meta ? ['All'] : []),
             queryFn: async () => {
                 try {
                     if (!window.api.meta) {

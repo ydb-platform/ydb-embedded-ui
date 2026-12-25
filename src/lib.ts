@@ -12,11 +12,17 @@ export {getQueryTextTabTitle} from './containers/Tenant/Query/utils/queryTabTitl
 export {useDisableDrawerEscapeKeyDown, useDrawerContext} from './components/Drawer';
 export {AccessTable} from './components/AccessTable/AccessTable';
 
+export type {DatabaseRow, DatabasesViewProps} from './containers/Tenants/types';
 export type {
-    DatabaseRow,
-    DatabasesViewOptions,
-    MyDatabasesViewProps,
-} from './containers/Tenants/types';
+    DatabaseFilters,
+    DatabaseFiltersController,
+} from './containers/Tenants/useMyDatabasesFilters';
+export {DatabaseFiltersBar} from './containers/Tenants/DatabaseFiltersBar';
+export {
+    DatabaseTable,
+    DatabaseTableLayout,
+    useDatabaseTable,
+} from './containers/Tenants/DatabaseTable';
 export {
     DATABASES_COLUMNS_IDS,
     DATABASES_COLUMNS_TITLES,
@@ -26,7 +32,6 @@ export {
 export {filterValuesParam as databaseFilterValuesParam} from './containers/Tenants/environmentFilters';
 export {renderOptionalNumber} from './containers/Tenants/formatters';
 export {TableGroup} from './containers/Storage/TableGroup/TableGroup';
-export {useExpandedGroups} from './containers/Storage/TableGroup/useExpandedTableGroups';
 export {TableColumnSetup} from './components/TableColumnSetup/TableColumnSetup';
 export {TitleWithHelpMark} from './components/TitleWithHelpmark/TitleWithHelpmark';
 export {useSelectedColumns} from './utils/hooks/useSelectedColumns';

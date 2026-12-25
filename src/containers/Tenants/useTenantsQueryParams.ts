@@ -4,16 +4,11 @@ import {BooleanParam, useQueryParams} from 'use-query-params';
 
 import {useHomePageSearch} from '../HomePage/useHomePageSearch';
 
-interface UseTenantsQueryParamsOptions {
-    /** Keep the search in the store, so that it survives leaving the page */
-    persistSearch?: boolean;
-}
-
-export function useTenantsQueryParams({persistSearch = false}: UseTenantsQueryParamsOptions = {}) {
+export function useTenantsQueryParams() {
     const [{withProblems}, setQueryParams] = useQueryParams({
         withProblems: BooleanParam,
     });
-    const {search, handleSearchChange} = useHomePageSearch(persistSearch ? 'databases' : undefined);
+    const {search, handleSearchChange} = useHomePageSearch();
 
     const handleWithProblemsChange = React.useCallback(
         (value: boolean) => {

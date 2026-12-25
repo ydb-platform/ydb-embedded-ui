@@ -1,25 +1,35 @@
 import type {TTenantInfo} from '../../../types/api/tenant';
+import {isAccessError} from '../../../utils/response';
 import {api} from '../api';
 import {DATABASE_DATA_LIST_TAG} from '../entityDataTags';
 
 import type {PreparedTenant, SharedDatabaseTarget} from './types';
 import {mergeTenantTransitions, prepareTenants} from './utils';
 
+interface GetTenantsInfoArgs {
+    clusterName?: string;
+    environmentName?: string;
+    isMetaDatabasesAvailable?: boolean;
+    includeTransitions?: boolean;
+}
+
 export const tenantsApi = api.injectEndpoints({
     endpoints: (build) => ({
-        getTenantsInfo: build.query({
+        getTenantsInfo: build.query<PreparedTenant[] | null, GetTenantsInfoArgs>({
+            async onQueryStarted(_, {queryFulfilled, requestId, getCacheEntry, updateCachedData}) {
+                try {
+                    await queryFulfilled;
+                } catch {
+                    // A subsequent transient error must not bring back rows from before a denial.
+                    const entry = getCacheEntry();
+                    if (entry.requestId === requestId && isAccessError(entry.error) && entry.data) {
+                        // null marks revoked data. An empty array is a successful, empty list.
+                        updateCachedData(() => null);
+                    }
+                }
+            },
             queryFn: async (
-                {
-                    clusterName,
-                    environmentName,
-                    isMetaDatabasesAvailable,
-                    includeTransitions,
-                }: {
-                    clusterName?: string;
-                    environmentName?: string;
-                    isMetaDatabasesAvailable?: boolean;
-                    includeTransitions?: boolean;
-                },
+                {clusterName, environmentName, isMetaDatabasesAvailable, includeTransitions},
                 {signal},
             ) => {
                 try {

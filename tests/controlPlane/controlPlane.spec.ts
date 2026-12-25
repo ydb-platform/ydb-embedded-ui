@@ -889,6 +889,257 @@ async function mockDatabases(page: Page, databases: TTenant[], options: MockOpti
     await page.route('**/meta/databases?*', (route) => route.fulfill({json: {databases}}));
 }
 
+test('a custom Databases view filters, refreshes and opens databases without the default table', async ({
+    page,
+}) => {
+    const databases: TTenant[] = [
+        {Name: '/db/orders-one', Cluster: 'alpha', Type: 'Serverless'},
+        {Name: '/db/orders-two', Cluster: 'beta', Type: 'Dedicated'},
+        {Name: '/db/orders-three', Cluster: 'beta', Type: 'Serverless'},
+        {Name: '/db/analytics', Cluster: 'beta', Type: 'Serverless'},
+    ];
+    await mockDatabases(page, databases);
+    await page.goto(databasesUrl + '&databasesViewFixture&project=north');
+
+    const view = page.getByRole('region', {name: 'Database list'});
+    const items = view.getByRole('listitem');
+    const search = view.getByRole('textbox', {name: 'Find database'});
+    await expect(view.getByRole('status')).toHaveText('env-a: 4 of 4');
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(page.getByPlaceholder('Database name')).toHaveCount(0);
+
+    const preset = view.getByRole('button', {name: 'Serverless in beta'});
+    await preset.click();
+    await expect(items).toHaveCount(2);
+    await search.fill('orders');
+    await expect(items).toHaveText(['/db/orders-three']);
+    await expect(view.getByRole('status')).toHaveText('env-a: 1 of 4');
+    await expect(page).toHaveURL(
+        ({searchParams}) =>
+            searchParams.get('cluster') === 'beta' &&
+            searchParams.get('databaseType') === 'Serverless' &&
+            searchParams.get('search') === 'orders' &&
+            searchParams.get('project') === 'north',
+    );
+
+    await page.reload();
+    await expect(search).toHaveValue('orders');
+    await expect(preset).toHaveAttribute('aria-pressed', 'true');
+    await expect(items).toHaveText(['/db/orders-three']);
+    databases.push({Name: '/db/orders-new', Cluster: 'beta', Type: 'Serverless'});
+    await page.getByRole('button', {name: 'Refresh', exact: true}).click();
+    await expect(view.getByRole('status')).toHaveText('env-a: 2 of 5');
+    await view.getByRole('button', {name: 'Reset filters'}).click();
+    await expect(search).toHaveValue('');
+    await expect(preset).toHaveAttribute('aria-pressed', 'false');
+    await expect(items).toHaveCount(5);
+    await expect(page).toHaveURL(
+        ({searchParams}) =>
+            !searchParams.has('cluster') &&
+            !searchParams.has('databaseType') &&
+            !searchParams.has('search') &&
+            searchParams.get('project') === 'north',
+    );
+
+    const opened = page.waitForEvent('popup');
+    await view.getByRole('button', {name: '/db/orders-new'}).click();
+    const database = await opened;
+    await expect(database).toHaveURL(
+        ({searchParams}) =>
+            searchParams.get('database') === '/db/orders-new' &&
+            searchParams.get('clusterName') === 'beta',
+    );
+    await database.close();
+});
+
+const healthcheckListUrl = databasesUrl + '&databasesViewFixture&healthcheckFixture';
+const ordersDatabase: TTenant = {
+    Name: '/db/orders',
+    Id: 'db-id-1',
+    Cluster: 'alpha',
+    Type: 'Dedicated',
+};
+
+test('a custom list waits for current cluster settings before offering healthcheck', async ({
+    page,
+}) => {
+    await mockDatabases(page, [ordersDatabase]);
+    const check = page.getByRole('button', {name: 'Check /db/orders'});
+    for (const cluster of ['alpha', 'beta']) {
+        let release!: () => void;
+        const pending = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const path = healthcheckListUrl + '&clusterName=' + cluster;
+        const requestPath = '**/meta/db_clusters?*name=' + cluster + '*';
+        await page.route(requestPath, async (route) => {
+            await pending;
+            await route.fulfill({
+                json: {clusters: [{name: cluster, settings: {use_meta_proxy: true}}]},
+            });
+        });
+        try {
+            const request = page.waitForRequest(requestPath);
+            if (cluster === 'alpha') {
+                await page.goto(path);
+            } else {
+                await page.evaluate((url) => window.controlPlaneTest.navigate(url), path);
+            }
+            await request;
+            await expect(page.getByRole('button', {name: '/db/orders', exact: true})).toBeVisible();
+            await expect(check).toHaveCount(0);
+        } finally {
+            release();
+        }
+        await expect(check).toBeVisible();
+    }
+});
+
+test('My databases opens the right healthcheck for rows with empty IDs', async ({page}) => {
+    await mockDatabases(page, [
+        {...ordersDatabase, Id: '', Name: '/db/first'},
+        {...ordersDatabase, Id: '', Name: '/db/second'},
+    ]);
+    await page.goto(healthcheckListUrl);
+    const request = page.waitForRequest('**/viewer/json/healthcheck?*');
+    await page.getByRole('button', {name: 'Check /db/second'}).click();
+    expect(new URL((await request).url()).searchParams.get('database')).toBe('/db/second');
+    await expect(page.getByTestId('database-list-healthcheck-details')).toContainText('/db/second');
+});
+
+for (const scenario of ['removed', 'serverless', 'other cluster', 'renamed'] as const) {
+    test(`My databases revalidates the open healthcheck after refresh (${scenario})`, async ({
+        page,
+    }) => {
+        const updated: TTenant = {
+            ...ordersDatabase,
+            ...(scenario === 'serverless' && {Type: 'Serverless'}),
+            ...(scenario === 'other cluster' && {Cluster: 'beta'}),
+            ...(scenario === 'renamed' && {Name: '/db/archive'}),
+        };
+        await mockDatabases(page, [ordersDatabase]);
+        await page.goto(healthcheckListUrl + '&search=orders');
+        const check = page.getByRole('button', {name: 'Check /db/orders'});
+        const drawer = page.getByTestId('database-list-healthcheck-details');
+        await expect(check).toBeVisible();
+
+        // Start a refetch and open the drawer while the original row is still available.
+        let release!: () => void;
+        const pending = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await page.route('**/meta/databases?*', async (route) => {
+            await pending;
+            await route.fulfill({json: {databases: scenario === 'removed' ? [] : [updated]}});
+        });
+        try {
+            const request = page.waitForRequest('**/meta/databases?*');
+            await page.getByRole('button', {name: 'Refresh', exact: true}).click();
+            await request;
+            await check.click();
+            await expect(drawer).toContainText('/db/orders');
+        } finally {
+            release();
+        }
+
+        if (scenario === 'renamed') {
+            // The refreshed row no longer matches the search but retains the same identity.
+            await expect(page.locator('section[aria-label="Database list"] output')).toHaveText(
+                'env-a: 0 of 1',
+            );
+            await expect(drawer).toContainText('/db/archive');
+            await expect(drawer).toBeVisible();
+        } else {
+            await expect(drawer).toBeHidden();
+            await expect(check).toHaveCount(scenario === 'other cluster' ? 1 : 0);
+        }
+    });
+}
+
+test('My databases closes healthcheck and hides cached rows after an access denial', async ({
+    page,
+}) => {
+    await mockApi(page, {});
+    const databases = [
+        {Name: '/db/orders', Cluster: 'alpha', Type: 'Dedicated'},
+        {Name: '/db/shared-compute', Cluster: 'beta', Type: 'Serverless'},
+    ];
+    let deny!: () => void;
+    const pending = new Promise<void>((resolve) => {
+        deny = resolve;
+    });
+    let status = 200;
+    await page.route('**/meta/databases?*', async (route) => {
+        if (status === 403) {
+            await pending;
+            return route.fulfill({status, json: {message: 'List access denied'}});
+        }
+        if (status === 503) {
+            return route.fulfill({status, json: {message: 'List temporarily unavailable'}});
+        }
+        return route.fulfill({json: {databases}});
+    });
+    await page.goto(healthcheckListUrl);
+    const view = page.getByRole('region', {name: 'Database list'});
+    const items = view.getByRole('listitem');
+    const refresh = page.getByRole('button', {name: 'Refresh', exact: true});
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    await expect(items).toHaveCount(2);
+    await expect(view.getByRole('button', {name: /^Check /})).toHaveCount(1);
+
+    status = 503;
+    await refresh.click();
+    await expect(view).toContainText('List temporarily unavailable');
+    await expect(items).toHaveCount(2);
+    // The drawer can open while the next refetch is in flight.
+    status = 403;
+    const request = page.waitForRequest('**/meta/databases?*');
+    await refresh.click();
+    await request;
+    await view.getByRole('button', {name: 'Check /db/orders'}).click();
+    await expect(drawer).toBeVisible();
+
+    deny();
+    await expect(view).toContainText('List access denied');
+    await expect(items).toHaveCount(0);
+    await expect(view.getByRole('status')).toHaveCount(0);
+    await expect(drawer).toBeHidden();
+
+    status = 503;
+    await refresh.click();
+    await expect(view).toContainText('List temporarily unavailable');
+    await expect(items).toHaveCount(0);
+    await expect(view.getByRole('status')).toHaveCount(0);
+
+    status = 200;
+    await refresh.click();
+    await expect(items).toHaveCount(2);
+    await expect(drawer).toBeHidden();
+});
+
+test('My databases keeps a pending search when switching home tabs before debounce', async ({
+    page,
+}) => {
+    await page.clock.install();
+    await mockDatabases(page, [
+        {Name: '/db/orders', Type: 'Dedicated'},
+        {Name: '/db/analytics', Type: 'Dedicated'},
+    ]);
+    await page.goto(databasesUrl);
+    const search = page.getByPlaceholder('Database name');
+    await expect(page.getByRole('link', {name: 'analytics', exact: true})).toBeVisible();
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+    await search.fill('orders');
+    await page.getByRole('radio', {name: 'All Clusters'}).click();
+    await page.clock.resume();
+    await expect(page.getByPlaceholder('Cluster name, version, domain, host...')).toHaveValue('');
+    await page.getByRole('radio', {name: 'Databases', exact: true}).click();
+    await expect(search).toHaveValue('orders');
+    await expect(page).toHaveURL((url) => url.searchParams.get('search') === 'orders');
+    await expect(page.getByRole('link', {name: 'orders', exact: true})).toBeVisible();
+    await expect(page.getByRole('link', {name: 'analytics', exact: true})).toHaveCount(0);
+});
+
 test('My databases filters by cluster and opens the matching database from the keyboard', async ({
     page,
 }) => {
@@ -927,9 +1178,11 @@ test('My databases filters by cluster and opens the matching database from the k
     await expect(page).toHaveURL(/[?&]cluster=beta(?:&|$)/);
     await page.reload();
     await expect(cluster).toContainText('beta');
+    await expect(second).toBeVisible();
     await expect(first).toHaveCount(0);
     const search = page.getByPlaceholder('Database name');
     await search.fill('second');
+    await expect(page).toHaveURL((url) => url.searchParams.get('search') === 'second');
     await search.press('ArrowDown');
     const opened = page.waitForEvent('popup');
     await search.press('Enter');

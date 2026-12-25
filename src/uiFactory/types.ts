@@ -15,7 +15,7 @@ import type {
 } from '../containers/Tenant/Healthcheck/types';
 import type {DOCUMENT_ATTRIBUTE_TYPES} from '../containers/Tenant/TableFormDialog/constants';
 import type {TenantContextType} from '../containers/Tenant/TenantContext';
-import type {MyDatabasesViewProps} from '../containers/Tenants/types';
+import type {DatabasesViewProps} from '../containers/Tenants/types';
 import type {RootState} from '../store';
 import type {ClusterInfo} from '../store/reducers/cluster/cluster';
 import type {PreparedStorageNode} from '../store/reducers/storage/types';
@@ -196,7 +196,8 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
         getMetricaName: (goalKey: UiMetricaGoal) => T;
     };
 
-    MyDatabasesView?: React.ComponentType<MyDatabasesViewProps>;
+    /** Replaces the databases page content, with the shared data and filters already applied. */
+    DatabasesView?: React.ComponentType<DatabasesViewProps>;
     databasesEnvironmentsConfig?: DatabasesEnvironmentsConfig;
 
     getReportProblemUrl?: GetReportProblemUrl;
