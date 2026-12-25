@@ -370,17 +370,8 @@ export type HasAccess = (params: {
 
 export type IsDetailedStorageViewAvailable = (params: {clusterInfo: ClusterInfo}) => boolean;
 
-export interface DatabaseExtensionProps {
-    /** The database path or ID used to open the page. */
-    database: string;
-    /** Control plane ID when supplied in the link. */
-    databaseId?: string;
-    clusterName?: string;
-    environment?: string;
-    backend?: string;
-}
-
-export type RenderDatabaseExtension = (props: DatabaseExtensionProps) => React.ReactNode;
+/** `database` is the path or ID used to open the page. */
+export type RenderDatabaseExtension = (props: {database: string}) => React.ReactNode;
 
 export type RenderDatabaseTab = (props: {
     database: string;

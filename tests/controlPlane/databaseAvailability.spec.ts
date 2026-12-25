@@ -141,64 +141,47 @@ function countCalls(state: MockState, pattern: RegExp) {
 }
 
 const RUNTIME_REQUESTS = /nodes|nodelist|describe|healthcheck|selfcheck|query/;
+const EXTENSIONS_URL = '/database?clusterName=scope-a&databaseExtensions';
 
 for (const navigationV2 of [false, true]) {
-    test(`database extensions follow the active database in V${navigationV2 ? 2 : 1}`, async ({
-        page,
-    }) => {
+    test(`database extensions in navigation V${navigationV2 ? 2 : 1}`, async ({page}) => {
         await mockApi(page, {calls: [], healthy: true}, {navigationV2});
         const section = navigationV2 ? 'database' : 'diagnostics';
-        const tab = navigationV2 ? 'database' : 'overview';
-        const path = `/database?database=/db&databasePage=${section}&diagnosticsTab=${tab}`;
-        await page.goto(`/env-a${path}&clusterName=scope-a&databaseId=cp-id&databaseExtensions`);
+        const path = `${EXTENSIONS_URL}&databasePage=${section}&database=`;
+        await page.goto(path + '/db');
 
         const badge = page.getByTestId('host-database');
         const notice = page.getByTestId('host-overview');
         const activity = page.getByText('Queries Activity', {exact: true});
         await expect(activity).toBeVisible({timeout: 20000});
-        await expect(badge).toHaveText('scope-a:/db');
-        await expect(page.getByTestId('host-database-id')).toHaveText('cp-id');
-        await expect(page.locator('header').getByTestId('host-database')).toHaveCount(
-            navigationV2 ? 1 : 0,
-        );
+        await expect(badge).toHaveText('/db');
         await expect(notice).toBeVisible();
+        await expect(notice).toHaveText('/db');
         const noticeBottom = await notice.evaluate((node) => node.getBoundingClientRect().bottom);
         const activityTop = await activity.evaluate((node) => node.getBoundingClientRect().top);
         expect(noticeBottom).toBeLessThanOrEqual(activityTop);
 
+        await page.evaluate((url) => window.controlPlaneTest.navigate(url), path + '/other');
+        await expect(badge).toHaveText('/other');
+        await expect(notice).toHaveText('/other');
+
         await page.getByRole('tab', {name: 'Monitoring'}).click();
         await expect(notice).toHaveCount(0);
         await expect(badge).toHaveCount(navigationV2 ? 1 : 0);
-
-        await page.evaluate(
-            (url) => window.controlPlaneTest.navigate(url),
-            `/env-b${path}&clusterName=scope-b&backend=/other`,
-        );
-        await expect(badge).toHaveText('scope-b:/db');
-        await expect(page.getByTestId('host-database-id')).toHaveCount(0);
-        await expect(notice).toBeVisible();
-        expect(JSON.parse(await notice.innerText())).toEqual({
-            database: '/db',
-            clusterName: 'scope-b',
-            environment: 'env-b',
-            backend: '/other',
-        });
     });
 }
 
 test('extra database labels leave room for the header actions', async ({page}) => {
     await mockApi(page, {calls: [], healthy: true});
     await page.setViewportSize({width: 560, height: 820});
-    await page.goto(
-        '/database?database=/db&clusterName=scope-a&databaseId=cp-id&databasePage=database&databaseExtensions',
-    );
+    await page.goto(`${EXTENSIONS_URL}&database=/db&databasePage=database`);
     await expect(page.getByText('Queries Activity', {exact: true})).toBeVisible();
-    await expect(page.locator('header').getByText('0 issues')).toBeVisible();
-    const lastLabel = page.getByTestId('host-database-id');
-    await expect(lastLabel).toHaveText('cp-id');
+    const header = page.locator('header');
+    await expect(header.getByText('0 issues')).toBeVisible();
+    await expect(header.getByText('Scheduled maintenance')).toBeVisible();
     await expect(page.locator('.header__actions-menu')).toBeInViewport({ratio: 1});
     await page.locator('.header__breadcrumbs').evaluate((row) => row.scrollTo(row.scrollWidth, 0));
-    await expect(lastLabel).toBeInViewport({ratio: 1});
+    await expect(header.getByTestId('host-database')).toBeInViewport({ratio: 1});
 });
 
 test('cold runtime outage shows control plane data in the regular page without runtime requests', async ({
@@ -243,10 +226,10 @@ test('a display name is shown to the user and is never passed as the database pa
 test('the previous navigation reports the outage and offers a retry', async ({page}) => {
     const state: MockState = {calls: []};
     await mockApi(page, state, {navigationV2: false});
-    await page.goto('/database?database=/db&clusterName=scope-a&databaseExtensions');
+    await page.goto(`${EXTENSIONS_URL}&database=/db`);
     await expect(cpInfo(page)).toBeVisible();
-    await expect(cpInfo(page).getByTestId('host-database')).toHaveText('scope-a:/db');
-    await expect(cpInfo(page).getByTestId('host-overview')).toBeVisible();
+    await expect(cpInfo(page).getByTestId('host-database')).toHaveText('/db');
+    await expect(cpInfo(page).getByTestId('host-overview')).toHaveText('/db');
     await expect(runtimeLabel(page)).toBeVisible();
     // The section switch stays, the section that needs the runtime is disabled
     await expect(page.getByRole('radio', {name: 'Diagnostics'})).toBeChecked();
@@ -484,10 +467,10 @@ test('an access error hides control plane data and keeps the custom access error
 }) => {
     const state: MockState = {calls: []};
     await mockApi(page, state);
-    await page.goto('/database?database=/db&clusterName=scope-a&databaseExtensions');
+    await page.goto(`${EXTENSIONS_URL}&database=/db`);
     await expect(cpInfo(page)).toBeVisible();
-    await expect(page.locator('header').getByTestId('host-database')).toHaveText('scope-a:/db');
-    await expect(cpInfo(page).getByTestId('host-overview')).toBeVisible();
+    await expect(page.locator('header').getByTestId('host-database')).toHaveText('/db');
+    await expect(cpInfo(page).getByTestId('host-overview')).toHaveText('/db');
 
     state.whoamiStatus = 403;
     await retry(page);

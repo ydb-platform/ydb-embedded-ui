@@ -5,7 +5,6 @@ import {getConnectToDBDialog} from '../../components/ConnectToDB/ConnectToDBDial
 import {ServerlessDBLabel} from '../../components/ServerlessDBLabel/ServerlessDBLabel';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
 import {uiFactory} from '../../uiFactory/uiFactory';
-import {useDatabaseLocation} from '../../utils/hooks/useDatabaseFromQuery';
 import {useDatabaseHealthcheckAvailable} from '../../utils/hooks/useDatabaseHealthcheckAvailable';
 import {RuntimeUnavailableLabel} from '../Tenant/DatabaseAvailability/RuntimeUnavailableLabel';
 import {HealthcheckPreview} from '../Tenant/Diagnostics/TenantOverview/Healthcheck/HealthcheckPreview';
@@ -28,21 +27,16 @@ export function HeaderLeftControls({
     isDatabaseDataLoading,
     isRuntimeUnavailable,
 }: HeaderLeftControlsProps) {
-    const databaseLocation = useDatabaseLocation(database);
     const healthcheckAvailable = useDatabaseHealthcheckAvailable(databaseData?.Type);
     const showCopyButton = Boolean(databaseData?.Name);
     const isServerless = databaseData?.Type === 'Serverless';
     const showHealthcheck = healthcheckAvailable && !isDatabaseDataLoading && !isRuntimeUnavailable;
     const extension =
-        canRenderDatabaseExtension && uiFactory.renderDatabaseHeaderExtension?.(databaseLocation);
+        canRenderDatabaseExtension && uiFactory.renderDatabaseHeaderExtension?.({database});
+    const className = b('left-controls', {extended: Boolean(extension)});
 
     return (
-        <Flex
-            direction="row"
-            alignItems="center"
-            gap={2}
-            className={b('left-controls', {extended: Boolean(extension)})}
-        >
+        <Flex direction="row" alignItems="center" gap={2} className={className}>
             <Flex direction="row" alignItems={'center'}>
                 {showCopyButton && databaseData?.Name ? (
                     <ClipboardButton

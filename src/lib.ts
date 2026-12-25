@@ -51,7 +51,6 @@ export type {
     AccessPageContext,
     AccessUIConfig,
     CreateGraphLayoutWorker,
-    DatabaseExtensionProps,
     DocumentTableContext,
     DocumentTableDefinition,
     DocumentTablePreviewData,
