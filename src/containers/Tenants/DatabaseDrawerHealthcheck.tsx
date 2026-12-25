@@ -54,6 +54,14 @@ function findHealthcheckRow(rows: DatabaseRow[], {cluster, path, ids}: Healthche
     return match;
 }
 
+// A path may be reassigned to another database while the first report is still cached.
+function getHealthcheckCacheId(row?: DatabaseRow) {
+    if (!row?.Name || row.link?.database !== row.Name) {
+        return undefined;
+    }
+    return row.ControlPlane?.id || row.Id || row.KnownIds?.find(Boolean);
+}
+
 interface DatabaseDrawerHealthcheckProps {
     children: (openHealthcheck: DatabaseListState['openHealthcheck']) => React.ReactNode;
     rows: DatabaseRow[];
@@ -80,9 +88,10 @@ export function DatabaseDrawerHealthcheck({
     const databaseName = selectedTenant?.Name ?? '';
     const selectedClusterName = clusterName ?? selectedTenant?.Cluster;
     const databaseType = selectedTenant?.Type;
+    const databaseId = getHealthcheckCacheId(selectedTenant);
 
     const healthcheckData = useTypedSelector((state) =>
-        selectAllHealthcheckInfo(state, database, selectedClusterName, environmentName),
+        selectAllHealthcheckInfo(state, database, selectedClusterName, environmentName, databaseId),
     );
 
     const openHealthcheck = React.useCallback((row: DatabaseRow) => {
@@ -127,10 +136,11 @@ export function DatabaseDrawerHealthcheck({
                 database={database}
                 clusterName={selectedClusterName}
                 databaseType={databaseType}
+                databaseId={databaseId}
                 environmentName={environmentName}
             />
         );
-    }, [database, databaseType, selectedClusterName, environmentName]);
+    }, [database, databaseType, selectedClusterName, environmentName, databaseId]);
 
     const title = `${tenantI18n('title_healthcheck-dashboard')}${
         databaseName ? `: ${databaseName}` : ''

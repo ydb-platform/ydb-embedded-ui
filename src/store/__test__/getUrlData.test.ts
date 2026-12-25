@@ -95,6 +95,18 @@ describe('getUrlData', () => {
                 environment: 'cloud-prod',
             });
         });
+        test.each(['monitoring', 'ui'])(
+            'prefers the registered route environment after /%s',
+            (folder) => {
+                const basename = '/env-a/' + folder;
+                window.history.pushState({}, '', basename + '/env-b/database');
+                const config = {singleClusterMode: false, allowedEnvironments: ['env-a', 'env-b']};
+                expect(getUrlData(config)).toMatchObject({basename, environment: 'env-b'});
+
+                window.history.pushState({}, '', basename + '/unknown/database');
+                expect(getUrlData(config)).toMatchObject({basename, environment: 'env-a'});
+            },
+        );
         test('should not extract environment if not in allowed list', () => {
             window.history.pushState({}, '', '/cluster/tenants?clusterName=my_cluster');
 

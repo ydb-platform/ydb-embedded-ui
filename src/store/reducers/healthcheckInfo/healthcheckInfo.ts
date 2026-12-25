@@ -9,6 +9,8 @@ import {getLeavesFromTree, linkStateStorageSummaries} from './utils';
 
 type DatabaseHealthcheckQuery = {
     database: string;
+    /** Cache discriminator for databases addressed by path. Never sent to Viewer. */
+    databaseId?: string;
     maxLevel?: number;
     environmentName?: string;
     clusterName?: string;
@@ -87,18 +89,26 @@ const createGetHealthcheckInfoSelector = createSelector(
     (database: string) => database,
     (_database: string, clusterName?: string) => clusterName,
     (_database: string, _clusterName?: string, environmentName?: string) => environmentName,
-    (database, clusterName, environmentName) =>
+    (_database: string, _clusterName?: string, _environmentName?: string, databaseId?: string) =>
+        databaseId,
+    (database, clusterName, environmentName, databaseId) =>
         healthcheckApi.endpoints.getHealthcheckInfo.select({
             database,
             clusterName,
             environmentName,
+            databaseId,
         }),
 );
 
 export const selectAllHealthcheckInfo = createSelector(
     (state: RootState) => state,
-    (_state: RootState, database: string, clusterName?: string, environmentName?: string) =>
-        createGetHealthcheckInfoSelector(database, clusterName, environmentName),
+    (
+        _state: RootState,
+        database: string,
+        clusterName?: string,
+        environmentName?: string,
+        databaseId?: string,
+    ) => createGetHealthcheckInfoSelector(database, clusterName, environmentName, databaseId),
     (state, selectQuery) => selectQuery(state).data,
 );
 

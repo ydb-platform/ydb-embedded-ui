@@ -42,6 +42,7 @@ describe('useHealthcheck', () => {
                 clusterName: 'test-cluster',
                 databaseType: 'Dedicated',
                 environmentName: 'env-a',
+                databaseId: 'id-1',
             }),
         );
 
@@ -49,7 +50,12 @@ describe('useHealthcheck', () => {
             skip: true,
         });
         expect(mockUseGetHealthcheckInfoQuery).toHaveBeenCalledWith(
-            {database: '/Root/database', clusterName: 'test-cluster', environmentName: 'env-a'},
+            {
+                database: '/Root/database',
+                clusterName: 'test-cluster',
+                environmentName: 'env-a',
+                databaseId: 'id-1',
+            },
             {pollingInterval: undefined, skip: false},
         );
         expect(mockSelectLeavesIssues).toHaveBeenCalledWith(
@@ -57,6 +63,7 @@ describe('useHealthcheck', () => {
             '/Root/database',
             'test-cluster',
             'env-a',
+            'id-1',
         );
     });
 

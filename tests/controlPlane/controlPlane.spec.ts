@@ -1062,6 +1062,55 @@ for (const change of ['lost', 'restored'] as const) {
     });
 }
 
+for (const scenario of ['recreated', 'renamed'] as const) {
+    test(`My databases isolates healthcheck when a path is reused (${scenario})`, async ({
+        page,
+    }) => {
+        await page.clock.install();
+        await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '15000'));
+        const response = {databases: [viewerOrders]};
+        await mockDatabaseTransitions(page, response);
+        const requests: (string | null)[] = [];
+        await page.route('**/viewer/json/healthcheck?*', (route) => {
+            requests.push(new URL(route.request().url()).searchParams.get('database'));
+            const {Id, Name} = response.databases[0];
+            return route.fulfill({
+                json: {
+                    self_check_result: 'DEGRADED',
+                    issue_log: [
+                        {
+                            id: 'issue',
+                            type: 'STORAGE',
+                            status: 'ORANGE',
+                            message: Id + ' at ' + Name,
+                        },
+                    ],
+                },
+            });
+        });
+        await page.goto(healthcheckListUrl);
+        const drawer = page.getByTestId('database-list-healthcheck-details');
+        await page.getByRole('button', {name: 'Check /db/orders'}).click();
+        await expect(drawer).toContainText('viewer-orders at /db/orders');
+
+        const replacement = {...viewerOrders, Id: 'replacement'};
+        const renamed = scenario === 'renamed';
+        response.databases = [{...replacement, Name: renamed ? '/db/sales' : '/db/orders'}];
+        await page.clock.fastForward(15000);
+        await expect(drawer).toBeHidden();
+        await page.getByRole('button', {name: /^Check /}).click();
+        if (renamed) {
+            await expect(drawer).toContainText('replacement at /db/sales');
+            response.databases = [replacement];
+            await page.clock.fastForward(15000);
+        }
+        await expect(drawer).toContainText('replacement at /db/orders');
+        expect(requests).toEqual(
+            renamed ? ['/db/orders', '/db/sales', '/db/orders'] : ['/db/orders', '/db/orders'],
+        );
+    });
+}
+
 test('My databases keeps a confirmed ID when Meta stops returning the Viewer alias', async ({
     page,
 }) => {
@@ -1109,6 +1158,33 @@ test('My databases exits fullscreen on history navigation between environments',
     await check.click();
     await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
     await expect(fullscreen).toHaveCount(0);
+});
+
+test('My databases uses the selected environment inside a prefixed monitoring mount', async ({
+    page,
+    context,
+}) => {
+    await mockDatabases(page, [ordersDatabase]);
+    await page.goto('/env-a/monitoring' + multiEnvironmentUrl + 'env-b');
+    await expect(page.locator('section[aria-label="Database list"] output')).toHaveText(
+        'env-b: 1 of 1',
+    );
+
+    // The popup has its own router and must resolve the same environment as the drawer.
+    await context.route('**/mock-meta/**', (route) => route.fulfill({json: {}}));
+    const whoami = context.waitForEvent('request', {
+        predicate: (request) => new URL(request.url()).pathname.endsWith('/viewer/json/whoami'),
+    });
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('button', {name: '/db/orders', exact: true}).click();
+    const database = await popup;
+    const target = new URL((await whoami).url());
+    await database.close();
+    const healthcheck = page.waitForRequest('**/viewer/json/healthcheck?*');
+    await page.getByRole('button', {name: 'Check /db/orders'}).click();
+    const proxy = '/env-b/mock-meta/proxy/cluster/alpha/viewer/json/';
+    expect(new URL((await healthcheck).url()).pathname).toBe(proxy + 'healthcheck');
+    expect(target.pathname).toBe(proxy + 'whoami');
 });
 
 for (const prefixed of [true, false]) {

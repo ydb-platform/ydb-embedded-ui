@@ -40,6 +40,7 @@ type HealthcheckDetailsProps = (
           database: string;
           clusterName?: string;
           databaseType?: ETenantType;
+          databaseId?: string;
           environmentName?: string;
           scope?: 'cluster' | 'database';
       }
@@ -69,6 +70,7 @@ export function Healthcheck(props: HealthcheckDetailsProps) {
                     database={props.database}
                     clusterName={props.clusterName}
                     databaseType={props.databaseType}
+                    databaseId={props.databaseId}
                     environmentName={props.environmentName}
                     scope={props.scope}
                     targetIssueId={props.targetIssueId}
@@ -90,6 +92,7 @@ function DatabaseHealthcheckInner({
     database,
     clusterName,
     databaseType,
+    databaseId,
     environmentName,
     scope = 'database',
     targetIssueId,
@@ -99,13 +102,19 @@ function DatabaseHealthcheckInner({
     database: string;
     clusterName?: string;
     databaseType?: ETenantType;
+    databaseId?: string;
     environmentName?: string;
     scope?: 'cluster' | 'database';
     targetIssueId?: string;
     targetLeafIssueId?: string;
     targetLeafIssueRef?: React.Ref<HTMLDivElement>;
 }) {
-    const healthcheck = useHealthcheck(database, {clusterName, databaseType, environmentName});
+    const healthcheck = useHealthcheck(database, {
+        clusterName,
+        databaseType,
+        databaseId,
+        environmentName,
+    });
     const target = getDatabaseHealthcheckAssistantTarget({
         database,
         clusterName,
