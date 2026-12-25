@@ -44,9 +44,10 @@ export function HealthcheckPreview(props: HealthcheckPreviewProps) {
     const loading = isFetching && data === undefined;
 
     const apiSelfCheckResult = data?.self_check_result;
-    const selfCheckResult = isEnumMember(SelfCheckResult, apiSelfCheckResult)
-        ? apiSelfCheckResult
-        : SelfCheckResult.UNSPECIFIED;
+    const selfCheckResult =
+        !error && isEnumMember(SelfCheckResult, apiSelfCheckResult)
+            ? apiSelfCheckResult
+            : SelfCheckResult.UNSPECIFIED;
     const statusConfig = SELF_CHECK_RESULT_CONFIG[selfCheckResult];
 
     const modifier = selfCheckResult.toLowerCase();
@@ -64,12 +65,19 @@ export function HealthcheckPreview(props: HealthcheckPreviewProps) {
     }
 
     if (props.compact) {
-        if (loading) {
+        if (loading && !error) {
             return null;
         }
 
+        const {label, tooltip} = error
+            ? {label: i18n('value_unavailable'), tooltip: i18n('description_no-data')}
+            : {
+                  label: `${statusConfig.title}: ${i18n('issues-count', {count: issuesCount})}`,
+                  tooltip: HEALTHCHECK_RESULT_TO_TEXT[selfCheckResult],
+              };
+
         return (
-            <ActionTooltip title={HEALTHCHECK_RESULT_TO_TEXT[selfCheckResult]}>
+            <ActionTooltip title={tooltip}>
                 <Label
                     className={b('compact-status', {emergency: statusConfig.emergency})}
                     theme={statusConfig.labelTheme}
@@ -85,7 +93,7 @@ export function HealthcheckPreview(props: HealthcheckPreviewProps) {
                     }}
                 >
                     <Flex alignItems={'center'} gap={1}>
-                        {statusConfig.title}: {i18n('issues-count', {count: issuesCount})}
+                        {label}
                         <Icon data={ChevronRight} size={12} />
                     </Flex>
                 </Label>
