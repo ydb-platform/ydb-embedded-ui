@@ -6,7 +6,7 @@ import {
 } from '../../../store/reducers/tenant/constants';
 import {setDiagnosticsTab} from '../../../store/reducers/tenant/tenant';
 import {useTypedDispatch, useTypedSelector} from '../../../utils/hooks';
-import {useTenantPage} from '../TenantNavigation/useTenantNavigation';
+import {useTenantPage, useTenantPageChange} from '../TenantNavigation/useTenantNavigation';
 
 import i18n from './i18n';
 
@@ -16,7 +16,8 @@ export function SchemaActions() {
     const dispatch = useTypedDispatch();
     const {diagnosticsTab} = useTypedSelector((state) => state.tenant);
 
-    const {tenantPage, handleTenantPageChange} = useTenantPage();
+    const {tenantPage} = useTenantPage();
+    const handleTenantPageChange = useTenantPageChange();
 
     const diagnosticsSchemaActive =
         tenantPage === TENANT_PAGES_IDS.diagnostics &&

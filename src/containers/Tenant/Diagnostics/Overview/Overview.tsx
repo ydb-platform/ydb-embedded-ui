@@ -12,7 +12,6 @@ import {useAutoRefreshInterval} from '../../../../utils/hooks';
 import {ViewInfo} from '../../Info/View/View';
 import {isDomain} from '../../ObjectSummary/transformPath';
 import {isDocumentTable} from '../../utils';
-import {useNavigationV2Enabled} from '../../utils/useNavigationV2Enabled';
 
 import {AsyncReplicationInfo} from './AsyncReplicationInfo';
 import {ChangefeedInfo} from './ChangefeedInfo';
@@ -27,6 +26,8 @@ import {TableInfo} from './TableInfo';
 import {TopicInfo} from './TopicInfo';
 import {TransferInfo} from './TransferInfo';
 
+import './Overview.scss';
+
 interface OverviewProps {
     type?: EPathType;
     path: string;
@@ -34,13 +35,12 @@ interface OverviewProps {
     databaseFullPath: string;
 }
 
+const overview = cn('kv-detailed-overview');
 const b = cn('ydb-diagnostics-resource-pool-info');
 
 function Overview({type, path, database, databaseFullPath}: OverviewProps) {
     const [autoRefreshInterval] = useAutoRefreshInterval();
     const useMetaProxy = useClusterWithProxy();
-
-    const isV2Navigation = useNavigationV2Enabled();
 
     const {currentData, isFetching, error} = useGetOverviewQuery(
         {path, database, databaseFullPath, useMetaProxy},
@@ -144,7 +144,7 @@ function Overview({type, path, database, databaseFullPath}: OverviewProps) {
             type === EPathType.EPathTypeExtSubDomain ||
             isDomain(path, type);
 
-        if (isV2Navigation && isDatabase) {
+        if (isDatabase) {
             return <DatabaseInfo data={data} path={path} database={database} />;
         }
 
@@ -174,20 +174,24 @@ function Overview({type, path, database, databaseFullPath}: OverviewProps) {
         );
     };
 
-    if (loading || (parent.isFetching && !parent.currentData)) {
-        return <Loader size="m" />;
-    }
+    const renderOverview = () => {
+        if (loading || (parent.isFetching && !parent.currentData)) {
+            return <Loader size="m" />;
+        }
 
-    if (error && !currentData && isStreamingQuery) {
-        return renderContent();
-    }
+        if (error && !currentData && isStreamingQuery) {
+            return renderContent();
+        }
 
-    return (
-        <React.Fragment>
-            {error ? <ResponseError error={error} /> : null}
-            {error && !currentData ? null : renderContent()}
-        </React.Fragment>
-    );
+        return (
+            <React.Fragment>
+                {error ? <ResponseError error={error} /> : null}
+                {error && !currentData ? null : renderContent()}
+            </React.Fragment>
+        );
+    };
+
+    return <div className={overview()}>{renderOverview()}</div>;
 }
 
 export default Overview;

@@ -121,12 +121,6 @@ export const enableBlobStorageCapacityMetricsSetting: SettingProps = {
     title: i18n('settings.enableBlobStorageCapacityMetrics.title'),
 };
 
-export const enableTenantNavigationV2Setting: SettingProps = {
-    settingKey: SETTING_KEYS.ENABLE_TENANT_NAVIGATION_V2,
-    title: i18n('settings.enableTenantNavigationV2.title'),
-    description: i18n('settings.enableTenantNavigationV2.description'),
-};
-
 function isSettingWithKey(
     setting: SettingProps | SettingsInfoFieldProps,
     settingKey: string,
@@ -138,7 +132,7 @@ function hideExperimentSetting(
     settings: YDBEmbeddedUISettings,
     settingKey: string,
 ): YDBEmbeddedUISettings {
-    return settings.map((page) => {
+    const pages = settings.map((page) => {
         if (page.id !== PAGE_IDS.EXPERIMENTS) {
             return page;
         }
@@ -153,6 +147,11 @@ function hideExperimentSetting(
             section.settings = section.settings.filter((s) => !isSettingWithKey(s, settingKey));
         });
     });
+    return pages.filter(
+        (page) =>
+            page.id !== PAGE_IDS.EXPERIMENTS ||
+            page.sections.some((section) => section.settings.length > 0),
+    );
 }
 
 export function applyDetailedStorageViewSettingAvailability(
@@ -234,11 +233,7 @@ export const appearanceSection: SettingsSection = {
 export const experimentsSection: SettingsSection = {
     id: SECTION_IDS.EXPERIMENTS,
     title: i18n('section.experiments'),
-    settings: [
-        enableBlobStorageCapacityMetricsSetting,
-        enableTenantNavigationV2Setting,
-        enableNewStorageViewSetting,
-    ],
+    settings: [enableBlobStorageCapacityMetricsSetting, enableNewStorageViewSetting],
 };
 
 export const devSettingsSection: SettingsSection = {

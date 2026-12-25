@@ -66,13 +66,18 @@ const databasePageParams = {
 export const paramSetup = {
     // Do not delete, without `global` params redux-location-state goes crazy
     global: {},
-    // Database page (current URL).
+    // redux-location-state matches paths literally, including the final slash.
+    // Both forms must be recognized on the initial read, before any redirect.
     '/database': databasePageParams,
+    '/database/': databasePageParams,
     '/*/database': databasePageParams,
+    '/*/database/': databasePageParams,
     // Legacy `/tenant` URL — kept so query params resolve correctly during the
     // brief moment before the redirect to `/database` runs.
     '/tenant': databasePageParams,
+    '/tenant/': databasePageParams,
     '/*/tenant': databasePageParams,
+    '/*/tenant/': databasePageParams,
 } as const;
 
 function mergeLocationToState<S>(state: S, location: Pick<LocationWithQuery, 'query'>): S {

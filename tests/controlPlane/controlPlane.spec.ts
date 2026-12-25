@@ -7,7 +7,6 @@ import {State} from '../../src/types/api/tenant';
 import type {DescribeTopicResult} from '../../src/types/api/topic';
 
 interface MockOptions {
-    navigationV2?: boolean;
     hasCp?: boolean;
     hasOperationsCapability?: boolean;
     distinctCpIds?: boolean;
@@ -17,12 +16,8 @@ interface MockOptions {
 
 async function mockApi(
     page: Page,
-    {hasCp = true, hasOperationsCapability = true, distinctCpIds, navigationV2 = true}: MockOptions,
+    {hasCp = true, hasOperationsCapability = true, distinctCpIds}: MockOptions,
 ) {
-    await page.addInitScript(
-        (enabled) => localStorage.setItem('enableTenantNavigationV2', String(enabled)),
-        navigationV2,
-    );
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
         const {pathname} = url;
@@ -81,35 +76,30 @@ async function mockApi(
     });
 }
 
-for (const navigationV2 of [false, true]) {
-    test(`opens the host's Replications tab in navigation V${navigationV2 ? 2 : 1}`, async ({
-        page,
-    }) => {
-        await mockApi(page, {navigationV2, hasCp: false});
-        const databasePage = navigationV2 ? 'database' : 'diagnostics';
-        const path = `/database?database=/db&clusterName=scope-a&databasePage=${databasePage}`;
-        const link = page.locator('a[data-tab="replications"]');
+test("opens the host's Replications tab", async ({page}) => {
+    await mockApi(page, {hasCp: false});
+    const databasePage = 'database';
+    const path = `/database?database=/db&clusterName=scope-a&databasePage=${databasePage}`;
+    const link = page.locator('a[data-tab="replications"]');
 
-        await page.goto(path + '&diagnosticsTab=replications');
-        await expect(
-            page.getByRole('tab', {name: navigationV2 ? 'Overview' : 'Info', selected: true}),
-        ).toBeVisible({timeout: 20000});
-        await expect(link).toHaveCount(0);
-        await expect(page.getByText('Replications for /db', {exact: true})).toHaveCount(0);
-
-        await page.goto(path + '&replicationsFixture');
-        await link.click();
-        await expect(page.getByText('Replications for /db', {exact: true})).toBeVisible();
-        await expect(page).toHaveURL(
-            (url) =>
-                url.searchParams.get('databasePage') === databasePage &&
-                url.searchParams.get('diagnosticsTab') === 'replications',
-        );
+    await page.goto(path + '&diagnosticsTab=replications');
+    await expect(page.getByRole('tab', {name: 'Overview', selected: true})).toBeVisible({
+        timeout: 20000,
     });
-}
+    await expect(link).toHaveCount(0);
+    await expect(page.getByText('Replications for /db', {exact: true})).toHaveCount(0);
 
-async function mockTopic(page: Page, navigationV2 = true) {
-    await mockApi(page, {navigationV2});
+    await page.goto(path + '&replicationsFixture');
+    await link.click();
+    await expect(page.getByText('Replications for /db', {exact: true})).toBeVisible();
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('databasePage') === databasePage &&
+            url.searchParams.get('diagnosticsTab') === 'replications',
+    );
+});
+async function mockTopic(page: Page) {
+    await mockApi(page, {});
     const path = '/db/events/orders';
     const url = `/database?database=/db&clusterName=scope-a&databasePage=diagnostics&schema=${path}`;
     const monitoringUrl = url + '&topicMonitoringFixture&diagnosticsTab=topicMonitoring';
@@ -426,8 +416,8 @@ test('topic monitoring uses manual refresh and keeps the last dashboard on error
     await expect.poll(dashboardProps).toEqual(lastDashboard);
 });
 
-test('topic monitoring is available only with a host renderer in navigation V1', async ({page}) => {
-    const {open, topic, url, select, dashboardProps, describeTopic} = await mockTopic(page, false);
+test('topic monitoring is available only with a host renderer', async ({page}) => {
+    const {open, topic, url, select, dashboardProps, describeTopic} = await mockTopic(page);
     const tab = page.locator('a[data-tab="topicMonitoring"]');
     await open(url + '&diagnosticsTab=topicMonitoring');
     await expect(tab).toHaveCount(0);

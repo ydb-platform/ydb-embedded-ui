@@ -8,14 +8,12 @@ import {DrawerContextProvider} from '../../../components/Drawer/DrawerContext';
 import {selectDatabaseCapabilities} from '../../../store/reducers/capabilities/capabilities';
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import {setDiagnosticsTab, useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
-import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 import {useScrollPosition, useTypedDispatch, useTypedSelector} from '../../../utils/hooks';
 import {useClusterNameFromQuery} from '../../../utils/hooks/useDatabaseFromQuery';
 import {useDatabaseRuntimeState} from '../DatabaseAvailability/useDatabaseAvailability';
 import i18n from '../i18n';
-import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
 
 import type {DatabasePagesDisplay} from './DiagnosticsPages';
 import {DiagnosticsTabs} from './DiagnosticsTabs/DiagnosticsTabs';
@@ -32,8 +30,7 @@ interface DiagnosticsProps {
     type?: EPathType;
     subType?: EPathSubType;
 
-    databasePagesDisplay?: DatabasePagesDisplay;
-    additionalTenantProps?: AdditionalTenantsProps;
+    databasePagesDisplay: DatabasePagesDisplay;
 }
 
 function Diagnostics({
@@ -43,7 +40,6 @@ function Diagnostics({
     type,
     subType,
     databasePagesDisplay,
-    additionalTenantProps,
 }: DiagnosticsProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
     const clusterName = useClusterNameFromQuery();
@@ -52,7 +48,6 @@ function Diagnostics({
         (state) => state.tenant,
     );
 
-    const isV2NavigationEnabled = useNavigationV2Enabled();
     const capabilities = useTypedSelector(
         (state) => selectDatabaseCapabilities(state, database).data,
     );
@@ -104,7 +99,6 @@ function Diagnostics({
             database,
             path,
             databaseFullPath,
-            additionalTenantProps,
             scrollContainerRef: containerRef,
         });
     };
@@ -116,7 +110,7 @@ function Diagnostics({
     );
 
     const renderDBName = () => {
-        if (isV2NavigationEnabled && databasePagesDisplay === 'database') {
+        if (databasePagesDisplay === 'database') {
             return (
                 <Flex
                     alignItems="center"

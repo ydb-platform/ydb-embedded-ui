@@ -4,15 +4,12 @@ import {StringParam, useQueryParams} from 'use-query-params';
 import routes from '../../routes';
 import {authenticationApi} from '../../store/reducers/authentication/authentication';
 import type {NodesListQueryArgs} from '../../store/reducers/nodesList';
-import {SETTING_KEYS} from '../../store/reducers/settings/constants';
-import {getSettingValue} from '../../store/reducers/settings/settings';
 import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
-import {tenantPageSchema} from '../../store/reducers/tenant/types';
 
 import {useDatabaseFromQuery} from './useDatabaseFromQuery';
 import {useTypedSelector} from './useTypedSelector';
 
-function isStoragePage(pathname: string, page: string, diagnosticsTab: string) {
+function isStoragePage(pathname: string, page: string | null | undefined, diagnosticsTab: string) {
     if (matchPath(pathname, {path: routes.storageGroup, exact: true})) {
         return true;
     }
@@ -48,18 +45,12 @@ export function useIsStoragePage() {
     const {pathname} = useLocation();
     const [query] = useQueryParams({
         databasePage: StringParam,
-        tenantPage: StringParam,
         diagnosticsTab: StringParam,
         activeTab: StringParam,
     });
-    const initialPage = useTypedSelector((state) =>
-        getSettingValue(state, SETTING_KEYS.TENANT_INITIAL_PAGE),
-    );
     const diagnosticsTab = useTypedSelector((state) => state.tenant.diagnosticsTab);
-    const defaultPage = tenantPageSchema.catch(TENANT_PAGES_IDS.query).parse(initialPage);
-    const page = tenantPageSchema.catch(defaultPage).parse(query.databasePage ?? query.tenantPage);
     return (
-        isStoragePage(pathname, page, query.diagnosticsTab ?? diagnosticsTab) ||
+        isStoragePage(pathname, query.databasePage, query.diagnosticsTab ?? diagnosticsTab) ||
         isClusterStoragePage(pathname) ||
         isNodeStoragePage(pathname) ||
         isDiskStoragePage(pathname, query.activeTab)

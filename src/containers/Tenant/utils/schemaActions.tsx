@@ -107,7 +107,6 @@ interface ActionsAdditionalParams {
     mayHaveDocumentTables?: boolean;
     showDeleteDocumentTableDialog?: (path: string) => void;
     hasMonitoring?: boolean;
-    isV2NavigationEnabled?: boolean;
     streamingQueryData?: IQueryResult;
     showCreateTableData?: string;
     isStreamingQueryTextLoading?: boolean;
@@ -222,12 +221,7 @@ const bindActions = (
             showCompactionDialog?.(params.path);
         },
         openMonitoring: () => {
-            setTenantPage(
-                getTenantPageForDiagnosticsTab(
-                    TENANT_DIAGNOSTICS_TABS_IDS.monitoring,
-                    Boolean(additionalEffects.isV2NavigationEnabled),
-                ),
-            );
+            setTenantPage(getTenantPageForDiagnosticsTab(TENANT_DIAGNOSTICS_TABS_IDS.monitoring));
             dispatch(setDiagnosticsTab(TENANT_DIAGNOSTICS_TABS_IDS.monitoring));
             setActivePath(params.path);
         },

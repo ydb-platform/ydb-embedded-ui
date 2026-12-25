@@ -21,7 +21,6 @@ import {formatDurationToShortTimeFormat} from '../../utils/timeParsers';
 import {parseOptionalNonNegativeNumber} from '../../utils/utils';
 import {TenantTabsGroups} from '../Tenant/TenantPages';
 import {getTenantPageForDiagnosticsTab} from '../Tenant/utils/diagnosticsNavigation';
-import {useNavigationV2Enabled} from '../Tenant/utils/useNavigationV2Enabled';
 
 import i18n from './i18n';
 
@@ -41,10 +40,9 @@ const GROUP_SYNC_STATUSES = [
 ];
 
 function DatabaseStorageGroupsButton({link, onClose}: {link: DatabaseLink; onClose: VoidFunction}) {
-    const isV2Enabled = useNavigationV2Enabled();
     const tab = TENANT_DIAGNOSTICS_TABS_IDS.storage;
     const href = link.getHref({
-        [TENANT_PAGE]: getTenantPageForDiagnosticsTab(tab, isV2Enabled),
+        [TENANT_PAGE]: getTenantPageForDiagnosticsTab(tab),
         [TenantTabsGroups.diagnosticsTab]: tab,
         type: STORAGE_TYPES.groups,
     });

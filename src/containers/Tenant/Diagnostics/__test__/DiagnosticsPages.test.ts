@@ -30,33 +30,40 @@ describe('DiagnosticsPages', () => {
         }
     });
 
-    test.each(['all', 'database'] as const)(
-        'includes Replications in the routable %s pages only when supplied by the host',
-        (databasePagesDisplay) => {
-            const options = {...BASE_OPTIONS, isDatabase: true, databasePagesDisplay};
-            const id = TENANT_DIAGNOSTICS_TABS_IDS.replications;
-            const getReplicationsPage = (hasReplications: boolean) =>
-                getPagesByType(undefined, undefined, {...options, hasReplications}).find(
-                    (page) => page.id === id,
-                );
+    test('includes Replications on the database page only when supplied by the host', () => {
+        const options = {
+            ...BASE_OPTIONS,
+            isDatabase: true,
+            databasePagesDisplay: 'database' as const,
+        };
+        const id = TENANT_DIAGNOSTICS_TABS_IDS.replications;
+        const getReplicationsPage = (hasReplications: boolean) =>
+            getPagesByType(undefined, undefined, {...options, hasReplications}).find(
+                (page) => page.id === id,
+            );
 
-            expect(getReplicationsPage(false)).toBeUndefined();
-            expect(getReplicationsPage(true)).toEqual({id, title: 'Replications'});
-        },
-    );
+        expect(getReplicationsPage(false)).toBeUndefined();
+        expect(getReplicationsPage(true)).toEqual({id, title: 'Replications'});
+    });
 
     test('applies badges by tab ID only to visible database pages', () => {
         const tabBadges = {access: {text: 'IAM'}, replications: {text: 'New'}};
         const options = {...BASE_OPTIONS, isDatabase: true, accessTitle: 'Permissions', tabBadges};
-        const getBadgedPages = (hasReplications: boolean) =>
-            getPagesByType(undefined, undefined, {...options, hasReplications}).filter(
-                (page) => page.badge,
-            );
+        const getBadgedPages = (
+            databasePagesDisplay: 'database' | 'diagnostics',
+            hasReplications: boolean,
+        ) =>
+            getPagesByType(undefined, undefined, {
+                ...options,
+                databasePagesDisplay,
+                hasReplications,
+            }).filter((page) => page.badge);
 
-        const access = {id: 'access', title: 'Permissions', badge: tabBadges.access};
-        expect(getBadgedPages(false)).toEqual([access]);
-        expect(getBadgedPages(true)).toEqual([
-            access,
+        expect(getBadgedPages('diagnostics', true)).toEqual([
+            {id: 'access', title: 'Permissions', badge: tabBadges.access},
+        ]);
+        expect(getBadgedPages('database', false)).toEqual([]);
+        expect(getBadgedPages('database', true)).toEqual([
             {id: 'replications', title: 'Replications', badge: tabBadges.replications},
         ]);
     });
@@ -121,26 +128,6 @@ describe('DiagnosticsPages', () => {
         ]);
     });
 
-    test('shows backups tab for serverless databases when backups are available', () => {
-        const pages = getPagesByType(EPathType.EPathTypeExtSubDomain, undefined, {
-            ...BASE_OPTIONS,
-            isDatabase: true,
-            databaseType: 'Serverless',
-        });
-
-        expect(pages.map((page) => page.id)).toContain(TENANT_DIAGNOSTICS_TABS_IDS.backups);
-    });
-
-    test('shows access tab for serverless databases when access is available', () => {
-        const pages = getPagesByType(EPathType.EPathTypeExtSubDomain, undefined, {
-            ...BASE_OPTIONS,
-            isDatabase: true,
-            databaseType: 'Serverless',
-        });
-
-        expect(pages.map((page) => page.id)).toContain(TENANT_DIAGNOSTICS_TABS_IDS.access);
-    });
-
     test('shows access tab for serverless databases in diagnostics pages display mode', () => {
         const pages = getPagesByType(EPathType.EPathTypeExtSubDomain, undefined, {
             ...BASE_OPTIONS,
@@ -169,6 +156,7 @@ describe('DiagnosticsPages', () => {
         const pages = getPagesByType(EPathType.EPathTypeExtSubDomain, undefined, {
             ...BASE_OPTIONS,
             hasAccess: false,
+            databasePagesDisplay: 'diagnostics',
             isDatabase: true,
             databaseType: 'Serverless',
         });
@@ -180,6 +168,7 @@ describe('DiagnosticsPages', () => {
         const pages = getPagesByType(EPathType.EPathTypeExtSubDomain, undefined, {
             ...BASE_OPTIONS,
             hasBackups: false,
+            databasePagesDisplay: 'database',
             isDatabase: true,
             databaseType: 'Serverless',
         });

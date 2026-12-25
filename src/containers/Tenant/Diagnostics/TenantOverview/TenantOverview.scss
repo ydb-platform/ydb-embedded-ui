@@ -9,25 +9,6 @@
         @include mixins.subheader-1-typography();
     }
 
-    &__top {
-        margin-bottom: 10px;
-
-        line-height: 24px;
-    }
-
-    &__top-label {
-        gap: 10px;
-
-        margin-bottom: var(--diagnostics-section-title-margin);
-
-        font-weight: 600;
-        line-height: 24px;
-    }
-
-    &__serverless-tag {
-        margin-left: var(--g-spacing-1);
-    }
-
     &__info {
         position: sticky;
         left: 0;

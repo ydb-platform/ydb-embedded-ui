@@ -211,6 +211,7 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
 
     illustrations?: Partial<Record<IllustrationName, IllustrationComponent>>;
 
+    /** @deprecated The database navigation announcement has been retired. */
     hideNewFeaturesNotifications?: {
         navigationV2?: boolean;
     };

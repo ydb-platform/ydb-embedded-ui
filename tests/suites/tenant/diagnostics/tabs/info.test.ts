@@ -1051,7 +1051,6 @@ async function setupDatabaseDatacentersMock(
 
 test.describe('Datacenter info screenshots', () => {
     test('hides datacenters for a serverless database', async ({page}) => {
-        await page.addInitScript(() => localStorage.setItem('enableTenantNavigationV2', 'true'));
         await setupDatabaseDatacentersMock(page, ['DC-A', 'DC-B'], 'Serverless');
         await new TenantPage(page).goto({
             database,
@@ -1071,7 +1070,6 @@ test.describe('Datacenter info screenshots', () => {
             test.beforeEach(async ({page}) => {
                 await page.addInitScript((value) => {
                     localStorage.setItem('theme', value);
-                    localStorage.setItem('enableTenantNavigationV2', 'true');
                 }, theme);
                 await page.setViewportSize({width: 1200, height: 800});
             });

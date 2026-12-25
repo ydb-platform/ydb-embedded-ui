@@ -1,5 +1,3 @@
-import {RuntimeUnavailableLabel} from '../Tenant/DatabaseAvailability/RuntimeUnavailableLabel';
-
 import {HeaderBreadcrumbs} from './HeaderBreadcrumbs';
 import {HeaderLeftControls} from './HeaderLeftControls';
 import {HeaderRightControls} from './HeaderRightControls';
@@ -21,7 +19,6 @@ export function Header() {
         singleClusterMode,
         isViewerUser,
         databasesPageAvailable,
-        isV2NavigationEnabled,
         savedHomePageTab,
         savedDatabasesEnvironment,
         homePageTabFromPath,
@@ -59,7 +56,6 @@ export function Header() {
         pageBreadcrumbsOptions,
         singleClusterMode,
         isViewerUser,
-        isV2NavigationEnabled,
         homePageTabFromPath,
         savedHomePageTab,
         savedDatabasesEnvironment,
@@ -86,23 +82,15 @@ export function Header() {
         if (!database || !isDatabasePage) {
             return null;
         }
-        if (isV2NavigationEnabled) {
-            return (
-                <HeaderLeftControls
-                    database={database}
-                    databaseData={databaseData}
-                    canRenderDatabaseExtension={canRenderDatabaseExtension}
-                    isDatabaseDataLoading={isDatabaseDataLoading}
-                    isRuntimeUnavailable={isRuntimeUnavailable}
-                />
-            );
-        }
-        // The previous navigation has no database controls here, the outage is still reported
-        return isRuntimeUnavailable ? (
-            <div className={b('left-controls')}>
-                <RuntimeUnavailableLabel />
-            </div>
-        ) : null;
+        return (
+            <HeaderLeftControls
+                database={database}
+                databaseData={databaseData}
+                canRenderDatabaseExtension={canRenderDatabaseExtension}
+                isDatabaseDataLoading={isDatabaseDataLoading}
+                isRuntimeUnavailable={isRuntimeUnavailable}
+            />
+        );
     };
 
     return (
@@ -122,7 +110,6 @@ export function Header() {
                 isClustersHomePage={isClustersHomePage}
                 isDatabaseDataLoading={isDatabaseDataLoading}
                 isAddClusterAvailable={isAddClusterAvailable}
-                isV2NavigationEnabled={isV2NavigationEnabled}
                 isViewerUser={isViewerUser}
                 prepareTenantBackend={prepareTenantBackend}
                 clusterLinks={clusterLinks}

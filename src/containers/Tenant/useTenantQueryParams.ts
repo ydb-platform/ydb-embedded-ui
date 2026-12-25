@@ -4,10 +4,9 @@ import {BooleanParam, StringParam, useQueryParams} from 'use-query-params';
 
 export function useTenantQueryParams() {
     const [
-        {showHealthcheck, database, schema, view, issuesFilter, showGrantAccess, aclSubject, name},
+        {showHealthcheck, database, schema, view, issuesFilter, showGrantAccess, aclSubject},
         setQueryParams,
     ] = useQueryParams({
-        name: StringParam,
         showHealthcheck: BooleanParam,
         database: StringParam,
         schema: StringParam,
@@ -61,16 +60,10 @@ export function useTenantQueryParams() {
         [setQueryParams],
     );
 
-    React.useEffect(() => {
-        if (name && !database) {
-            setQueryParams({database: name, name: undefined}, 'replaceIn');
-        }
-    }, [database, name, setQueryParams]);
-
     return {
         showHealthcheck,
         handleShowHealthcheckChange,
-        database: database || name,
+        database,
         handleDatabaseChange,
         showGrantAccess,
         handleShowGrantAccessChange,

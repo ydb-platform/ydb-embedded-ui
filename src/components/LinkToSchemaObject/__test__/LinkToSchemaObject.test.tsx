@@ -15,10 +15,6 @@ jest.mock('../../../containers/Tenant/Diagnostics/DiagnosticsPages', () => ({
     },
 }));
 
-jest.mock('../../../containers/Tenant/utils/useNavigationV2Enabled', () => ({
-    useNavigationV2Enabled: () => false,
-}));
-
 function TreeKeyValue() {
     return <span data-testid="tree-key">{useTreeKey()}</span>;
 }

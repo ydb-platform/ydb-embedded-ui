@@ -1,5 +1,3 @@
-import React from 'react';
-
 import type {LabelProps} from '@gravity-ui/uikit';
 import {useLocation} from 'react-router-dom';
 
@@ -12,10 +10,9 @@ import type {ETenantType} from '../../../types/api/tenant';
 import type {TenantQuery} from '../TenantPages';
 import {TenantTabsGroups} from '../TenantPages';
 import {
-    V2_DATABASE_PAGE_DIAGNOSTICS_TABS,
+    DATABASE_PAGE_DIAGNOSTICS_TABS,
     getTenantPageForDiagnosticsTab,
 } from '../utils/diagnosticsNavigation';
-import {useNavigationV2Enabled} from '../utils/useNavigationV2Enabled';
 
 import i18n from './i18n';
 
@@ -31,7 +28,7 @@ export type Page = {
     badge?: Badge;
 };
 
-export type DatabasePagesDisplay = 'all' | 'database' | 'diagnostics';
+export type DatabasePagesDisplay = 'database' | 'diagnostics';
 
 interface GetPagesOptions {
     hasTopicData?: boolean;
@@ -167,7 +164,7 @@ const ASYNC_REPLICATION_PAGES = [overview, tablets, describe, access];
 
 const TRANSFER_PAGES = [overview, tablets, describe, access];
 
-const ALL_DB_PAGES = [
+const COLUMN_STORE_PAGES = [
     overview,
     monitoring,
     topQueries,
@@ -196,25 +193,11 @@ const databasePageById = {
     [TENANT_DIAGNOSTICS_TABS_IDS.operations]: operations,
     [TENANT_DIAGNOSTICS_TABS_IDS.backups]: backups,
     [TENANT_DIAGNOSTICS_TABS_IDS.replications]: replications,
-} satisfies Record<(typeof V2_DATABASE_PAGE_DIAGNOSTICS_TABS)[number], Page>;
+} satisfies Record<(typeof DATABASE_PAGE_DIAGNOSTICS_TABS)[number], Page>;
 
-const DB_PAGES = V2_DATABASE_PAGE_DIAGNOSTICS_TABS.map((id) => databasePageById[id]);
+const DB_PAGES = DATABASE_PAGE_DIAGNOSTICS_TABS.map((id) => databasePageById[id]);
 
 const DIAGNOSTICS_DB_PAGES = [overview, topShards, nodes, tablets, describe, access];
-
-const ALL_SERVERLESS_DB_PAGES = [
-    overview,
-    monitoring,
-    topQueries,
-    topShards,
-    tablets,
-    describe,
-    configs,
-    access,
-    operations,
-    backups,
-    replications,
-];
 
 const SERVERLESS_DB_PAGES = [
     database,
@@ -282,9 +265,9 @@ const SECRET_PAGES = [overview, describe, access];
 const pathTypeToPages: Record<EPathType, Page[] | undefined> = {
     [EPathType.EPathTypeInvalid]: undefined,
 
-    [EPathType.EPathTypeSubDomain]: ALL_DB_PAGES,
-    [EPathType.EPathTypeExtSubDomain]: ALL_DB_PAGES,
-    [EPathType.EPathTypeColumnStore]: ALL_DB_PAGES,
+    [EPathType.EPathTypeSubDomain]: DIAGNOSTICS_DB_PAGES,
+    [EPathType.EPathTypeExtSubDomain]: DIAGNOSTICS_DB_PAGES,
+    [EPathType.EPathTypeColumnStore]: COLUMN_STORE_PAGES,
 
     [EPathType.EPathTypeTable]: TABLE_PAGES,
     [EPathType.EPathTypeColumnTable]: COLUMN_TABLE_PAGES,
@@ -326,24 +309,11 @@ function computeInitialPages(type?: EPathType, subType?: EPathSubType) {
     return subTypePages || typePages || DIR_PAGES;
 }
 
-function getDatabasePages(databaseType?: ETenantType, databasePagesDisplay?: DatabasePagesDisplay) {
-    if (databaseType === 'Serverless') {
-        if (databasePagesDisplay === 'diagnostics') {
-            return DIAGNOSTICS_SERVERLESS_DB_PAGES;
-        }
-        if (databasePagesDisplay === 'database') {
-            return SERVERLESS_DB_PAGES;
-        }
-        return ALL_SERVERLESS_DB_PAGES;
+function getDatabasePages(databaseType?: ETenantType, display?: DatabasePagesDisplay) {
+    if (display === 'database') {
+        return databaseType === 'Serverless' ? SERVERLESS_DB_PAGES : DB_PAGES;
     }
-
-    if (databasePagesDisplay === 'diagnostics') {
-        return DIAGNOSTICS_DB_PAGES;
-    }
-    if (databasePagesDisplay === 'database') {
-        return DB_PAGES;
-    }
-    return ALL_DB_PAGES;
+    return databaseType === 'Serverless' ? DIAGNOSTICS_SERVERLESS_DB_PAGES : DIAGNOSTICS_DB_PAGES;
 }
 
 function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
@@ -407,30 +377,14 @@ export const getPagesByType = (
 export const useDiagnosticsPageLinkGetter = () => {
     const location = useLocation();
     const queryParams = parseQuery(location);
-    const isV2Enabled = useNavigationV2Enabled();
+    const currentPage = tenantPageSchema.safeParse(queryParams[TENANT_PAGE]).data;
 
-    const getLink = React.useCallback(
-        (tab: TenantDiagnosticsTab, params?: TenantQuery) => {
-            return getTenantPath({
-                ...queryParams,
-                ...params,
-                // Make sure the link points to the page that actually owns this tab
-                // (database vs diagnostics in v2; always diagnostics in v1). Without
-                // this, switching only `diagnosticsTab` either does nothing (v2,
-                // staying on the database overview) or lands on a page where the
-                // tab does not exist (and gets silently replaced by the first tab).
-                // Spread after `params` so callers cannot accidentally override the
-                // page/tab the helper is responsible for.
-                [TENANT_PAGE]: getTenantPageForDiagnosticsTab(
-                    tab,
-                    isV2Enabled,
-                    tenantPageSchema.safeParse(queryParams[TENANT_PAGE]).data,
-                ),
-                [TenantTabsGroups.diagnosticsTab]: tab,
-            });
-        },
-        [queryParams, isV2Enabled],
-    );
-
-    return getLink;
+    return (tab: TenantDiagnosticsTab, params?: TenantQuery) =>
+        getTenantPath({
+            ...queryParams,
+            ...params,
+            // Set the owning page after params so callers cannot override the tab's destination.
+            [TENANT_PAGE]: getTenantPageForDiagnosticsTab(tab, currentPage),
+            [TenantTabsGroups.diagnosticsTab]: tab,
+        });
 };
