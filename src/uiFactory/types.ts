@@ -13,6 +13,8 @@ import type {
     HealthcheckAssistantActionProps,
     HealthcheckAssistantTarget,
 } from '../containers/Tenant/Healthcheck/types';
+import type {DOCUMENT_ATTRIBUTE_TYPES} from '../containers/Tenant/TableFormDialog/constants';
+import type {TenantContextType} from '../containers/Tenant/TenantContext';
 import type {MyDatabasesViewProps} from '../containers/Tenants/types';
 import type {RootState} from '../store';
 import type {ClusterInfo} from '../store/reducers/cluster/cluster';
@@ -51,6 +53,8 @@ export interface AccessPageContext {
  */
 export interface AccessErrorContext extends AccessPageContext {
     source: 'database' | 'schema-tree' | 'schema-object';
+    /** Original error passed to getErrorProps. */
+    error?: unknown;
 }
 
 type AccessDrawerProps = Pick<
@@ -73,7 +77,12 @@ export interface AccessUIConfig {
         context: AccessPageContext,
         onCloseDrawer: () => void,
     ) => AccessDrawerProps | undefined;
-    /** Customize a database or schema 403. Actions are appended to the configured defaults. */
+    /** Classify errors from database-scoped whoami and tenant info requests as access denials. */
+    isDatabaseAccessError?: (context: {
+        error: unknown;
+        capabilities?: CapabilitiesResponse;
+    }) => boolean;
+    /** Customize an access denial. Actions are appended to the configured defaults. */
     getErrorProps?: (
         context: AccessErrorContext,
     ) => Partial<Pick<EmptyStateProps, 'title' | 'description' | 'actions'>> | undefined;
@@ -84,6 +93,8 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     onEditDB?: HandleEditDB;
     onDeleteDB?: HandleDeleteDB;
     getAdditionalDatabaseInfoItems?: GetAdditionalDatabaseInfoItems;
+    getCreateTableTypes?: GetCreateTableTypes;
+    documentTables?: DocumentTableProvider;
 
     onAddCluster?: HandleAddCluster;
     onEditCluster?: HandleEditCluster;
@@ -106,6 +117,10 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     getDatabaseLinks?: GetDatabaseLinks;
     getClusterLinks?: GetClusterLinks;
 
+    /** Inline content next to the database status, or next to its name in the legacy overview. */
+    renderDatabaseHeaderExtension?: RenderDatabaseExtension;
+    /** Content above Queries Activity or the control plane summary on the database overview. */
+    renderDatabaseOverviewExtension?: RenderDatabaseExtension;
     renderBackups?: RenderDatabaseTab;
     replications?: {
         renderTabContent: RenderDatabaseTab;
@@ -126,6 +141,7 @@ export interface UIFactory<H extends string = CommonIssueCategory, T extends str
     renderMonitoring?: RenderMonitoring;
     renderNodeTooltipActions?: RenderNodeTooltipActions;
     renderChatPanel?: RenderChatPanel;
+    renderQueryAssistantAction?: RenderQueryAssistantAction;
     access?: AccessUIConfig;
     clusterOrDatabaseAccessError?: Partial<EmptyStateProps>;
 
@@ -244,6 +260,85 @@ export type GetAdditionalDatabaseInfoItems = (params: {
     databaseData: PreparedTenant;
 }) => YDBDefinitionListItem[];
 
+export interface DocumentTableContext extends TenantContextType {
+    relativePath: string;
+    clusterName?: string;
+    environment?: string;
+    backend?: string;
+    connectionId?: string;
+}
+
+export type GetCreateTableTypes = (
+    databaseData?: PreparedTenant,
+) => readonly ('row' | 'column' | 'document')[];
+
+export interface DocumentTableDefinition {
+    attributes: {
+        name: string;
+        type: (typeof DOCUMENT_ATTRIBUTE_TYPES)[number];
+        keyType?: 'partition' | 'sort';
+    }[];
+    indexes: {
+        name: string;
+        partitionKey: string;
+        sortKey?: string;
+    }[];
+}
+
+export interface DocumentTableProvider {
+    getDatabaseAccess: (database: PreparedTenant) => {
+        mayHaveDocumentTables: boolean;
+        connectionId?: string;
+    };
+    create?: (
+        context: DocumentTableContext,
+        definition: DocumentTableDefinition,
+        options: {signal: AbortSignal},
+    ) => Promise<void>;
+    onDelete?: (params: {
+        context: DocumentTableContext;
+        isCurrentContext: () => boolean;
+    }) => Promise<boolean>;
+    getSchema?: GetDocumentTableSchema;
+    getPreview?: GetDocumentTablePreview;
+}
+
+export interface DocumentTableIndex {
+    name: string;
+    status?: string;
+    partitionKey?: string;
+    sortKey?: string;
+}
+
+export interface DocumentTableSchema {
+    attributes: {
+        name: string;
+        type?: string;
+        keyType?: 'partition' | 'sort';
+    }[];
+    info?: {
+        status?: string;
+        itemCount?: number;
+        sizeBytes?: number;
+        globalSecondaryIndexes?: DocumentTableIndex[];
+    };
+}
+
+export type GetDocumentTableSchema = (
+    context: DocumentTableContext,
+    options: {signal: AbortSignal},
+) => Promise<DocumentTableSchema | null>;
+
+export interface DocumentTablePreviewData {
+    items: Record<string, string>[];
+    truncated: boolean;
+}
+
+export type GetDocumentTablePreview = (
+    context: DocumentTableContext,
+    options: {signal: AbortSignal; limit: number},
+) => Promise<DocumentTablePreviewData | null>;
+
 export type HandleAddCluster = () => Promise<boolean>;
 
 export type HandleEditCluster = (params: {clusterData: MetaBaseClusterInfo}) => Promise<boolean>;
@@ -272,6 +367,9 @@ export type HasAccess = (params: {
 
 export type IsDetailedStorageViewAvailable = (params: {clusterInfo: ClusterInfo}) => boolean;
 
+/** `database` is the path or ID used to open the page. */
+export type RenderDatabaseExtension = (props: {database: string}) => React.ReactNode;
+
 export type RenderDatabaseTab = (props: {
     database: string;
     scrollContainerRef: React.RefObject<HTMLDivElement>;
@@ -283,14 +381,37 @@ export type RenderEvents = (props: {
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }) => React.ReactNode;
 
-export type RenderMonitoring = (props: {
+export interface RenderMonitoring {
+    database?: (props: {database: string; databaseFullPath?: string}) => React.ReactNode;
+    topic?: (props: TopicMonitoringProps) => React.ReactNode;
+}
+
+export interface TopicMonitoringProps {
+    environment?: string;
+    clusterName?: string;
+    backend?: string;
     database: string;
-    databaseFullPath?: string;
-}) => React.ReactNode;
+    databaseFullPath: string;
+    /** Full schema path used by the topic API. */
+    path: string;
+    /** Topic path relative to the database, without a leading slash. */
+    topic: string;
+}
 
 export type RenderNodeTooltipActions = (props: {data?: PreparedStorageNode}) => React.ReactNode;
 
 export type RenderChatPanel = () => React.ReactNode;
+
+export type QueryAssistantActionProps = {
+    action: 'analyze-error';
+    /** Return the whole banner for result-issues; the other placements take only its action. */
+    placement: 'placeholder' | 'result-issues' | 'result-response';
+    database: string;
+    queryText?: string;
+    error: unknown;
+};
+
+export type RenderQueryAssistantAction = (props: QueryAssistantActionProps) => React.ReactNode;
 
 export interface HealthcheckDrawerExtensionProps {
     target?: HealthcheckAssistantTarget;
@@ -308,6 +429,8 @@ export interface UiMetricaGoals {
     /** Failed creation. Params: objectType, errorType (ydb, http, network, timeout, cancelled, unknown), httpStatus (HTTP errors only). */
     createObjectError?: string;
     runQuery?: string;
+    /** Validated, changed query settings confirmed with Apply; excludes query text and pool names. */
+    applyQuerySettings?: string;
     explainAnalyzeQuery?: string;
     stopQuery?: string;
     openManagePartitioning?: string;

@@ -3,7 +3,6 @@ import {skipToken} from '@reduxjs/toolkit/query';
 
 import {SERIAL_TYPES_MAP} from '../../../store/reducers/table/constants';
 import {prepareFormValues} from '../../../store/reducers/table/utils';
-import type {SchemaPathParam} from '../../../types/api/common';
 import type {TEvDescribeSchemeResult} from '../../../types/api/schema/schema';
 import {EPathType} from '../../../types/api/schema/schema';
 import type {TColumnDescription} from '../../../types/api/schema/shared';
@@ -13,6 +12,7 @@ import i18n from './i18n';
 import type {
     Column,
     ColumnField,
+    DialogFormValues,
     FormMode,
     FormValues,
     OriginalTableInfo,
@@ -84,7 +84,7 @@ export function generateColumnId() {
     return `col_${Date.now().toString(36)}_${columnIdCounter}`;
 }
 
-export function getInitialColumns(type: TableType): ColumnField[] {
+export function getInitialColumns(type: FormValues['type']): ColumnField[] {
     return [
         {
             _id: generateColumnId(),
@@ -98,7 +98,20 @@ export function getInitialColumns(type: TableType): ColumnField[] {
     ];
 }
 
-export function getCreateInitialValues(initialType: TableType = 'row'): FormValues {
+export function getCreateInitialValues(initialType: TableType = 'row'): DialogFormValues {
+    if (initialType === 'document') {
+        return {
+            name: '',
+            type: 'document',
+            document: {
+                attributes: [
+                    {name: 'id_shard', type: 'String', keyType: 'partition'},
+                    {name: 'id_sort', type: 'String', keyType: 'sort'},
+                ],
+                indexes: [],
+            },
+        };
+    }
     const columns = getInitialColumns(initialType);
     const firstName = columns[0]?.name ?? '';
 
@@ -133,13 +146,15 @@ export function getTableQueryArgs({
     database,
     databaseFullPath,
     useMetaProxy,
+    scopeKey,
 }: {
     mode: FormMode;
     path?: string;
     database: string;
     databaseFullPath: string;
     useMetaProxy: boolean;
-}): {database: string; path: SchemaPathParam} | typeof skipToken {
+    scopeKey?: string;
+}) {
     if (mode !== 'update' || !path) {
         return skipToken;
     }
@@ -147,6 +162,7 @@ export function getTableQueryArgs({
     return {
         database,
         path: {path, databaseFullPath, useMetaProxy},
+        scopeKey,
     };
 }
 

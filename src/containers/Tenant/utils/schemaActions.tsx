@@ -75,7 +75,7 @@ import {
     showCreateTableTemplate,
     upsertQueryTemplate,
 } from './schemaQueryTemplates';
-import type {YdbNavigationTreeProps} from './types';
+import type {TreeNodeMeta, YdbNavigationTreeProps} from './types';
 
 import MoniumIcon from '../../../assets/icons/monium.svg';
 
@@ -102,6 +102,10 @@ interface ActionsAdditionalParams {
     schemaDataPath?: string;
     isSchemaDataLoading?: boolean;
     isSchemaDataError?: boolean;
+    documentTablePath?: string;
+    showDocumentTableSqlActions?: boolean;
+    mayHaveDocumentTables?: boolean;
+    showDeleteDocumentTableDialog?: (path: string) => void;
     hasMonitoring?: boolean;
     isV2NavigationEnabled?: boolean;
     streamingQueryData?: IQueryResult;
@@ -121,10 +125,8 @@ interface BindActionParams {
 }
 
 function getSchemaDataForAction(
-    schemaData: SchemaData[] | undefined,
-    schemaDataPath: string | undefined,
+    {schemaData, schemaDataPath, isSchemaDataError}: ActionsAdditionalParams,
     actionPath: string,
-    isSchemaDataError: boolean,
 ) {
     if (isSchemaDataError || schemaDataPath !== actionPath) {
         return undefined;
@@ -153,12 +155,7 @@ const bindActions = (
         streamingQueryData,
         showCreateTableData,
     } = additionalEffects;
-    const schemaData = getSchemaDataForAction(
-        additionalEffects.schemaData,
-        additionalEffects.schemaDataPath,
-        params.path,
-        Boolean(additionalEffects.isSchemaDataError),
-    );
+    const schemaData = getSchemaDataForAction(additionalEffects, params.path);
 
     const inputQuery = (tmpl: TemplateFn, templateName?: string) => () => {
         const snippet = tmpl({
@@ -392,7 +389,7 @@ export const getActions =
         rootPath = '',
         database: string,
     ) =>
-    (path: string, type: NavigationTreeNodeType) => {
+    (path: string, type: NavigationTreeNodeType, meta?: TreeNodeMeta) => {
         const relativePath = transformPath(path, rootPath);
         const actions = bindActions(
             {
@@ -410,6 +407,14 @@ export const getActions =
             action: actions.copyPath,
             iconStart: <Copy />,
         };
+        if (
+            type === 'table' &&
+            additionalEffects.mayHaveDocumentTables &&
+            !getSchemaDataForAction(additionalEffects, path)
+        ) {
+            return [copyItem];
+        }
+
         const connectToDBItem = {
             text: i18n('action_connect-to-db'),
             action: actions.getConnectToDBDialog,
@@ -555,6 +560,11 @@ export const getActions =
             DIR_SET.splice(1, 0, [createMenuItem]);
         }
 
+        const selectQueryItem = getActionWithLoader({
+            text: i18n('action_select-query'),
+            action: actions.selectQuery,
+            isLoading: additionalEffects.isSchemaDataLoading,
+        });
         const showCreateTableItem = getActionWithLoader({
             text: i18n('action_show-create-sql'),
             action: actions.showCreateTable,
@@ -563,16 +573,17 @@ export const getActions =
         });
         const compactionItem = getActionWithLoader({
             text: i18n('action_compaction'),
-            action: actions.openCompactionDialog,
-            iconStart: <Icon data={GearPlay} />,
             isLoading: additionalEffects.isCompactionLoading,
             disabled: additionalEffects.hasRunningCompaction?.(path),
+            action: actions.openCompactionDialog,
+            iconStart: <Icon data={GearPlay} />,
         });
 
         const updateTableItem = {
             text: i18n('action_edit-table'),
             action: actions.updateTable,
             iconStart: <Pencil />,
+            disabled: !rootPath,
         };
 
         const updateTopicItem = {
@@ -587,11 +598,7 @@ export const getActions =
             [
                 alterRowTableGroupItem,
                 {text: i18n('action_drop-table'), action: actions.dropTable},
-                getActionWithLoader({
-                    text: i18n('action_select-query'),
-                    action: actions.selectQuery,
-                    isLoading: additionalEffects.isSchemaDataLoading,
-                }),
+                selectQueryItem,
                 getActionWithLoader({
                     text: i18n('action_upsert-query'),
                     action: actions.upsertQuery,
@@ -654,16 +661,7 @@ export const getActions =
             [{text: i18n('action_drop-view'), action: actions.dropView}],
         ];
 
-        const SYSTEM_VIEW_SET: ActionsSet = [
-            [copyItem],
-            [
-                getActionWithLoader({
-                    text: i18n('action_select-query'),
-                    action: actions.selectQuery,
-                    isLoading: additionalEffects.isSchemaDataLoading,
-                }),
-            ],
-        ];
+        const SYSTEM_VIEW_SET: ActionsSet = [[copyItem], [selectQueryItem]];
 
         const ASYNC_REPLICATION_SET: ActionsSet = [
             [copyItem],
@@ -715,6 +713,20 @@ export const getActions =
         ];
 
         const JUST_COPY: ActionsSet = [copyItem];
+        const deleteDocumentTable = additionalEffects.showDeleteDocumentTableDialog;
+        const DOCUMENT_TABLE_SET: ActionsSet = [[copyItem]];
+        if (additionalEffects.showDocumentTableSqlActions) {
+            DOCUMENT_TABLE_SET.push([selectQueryItem, showCreateTableItem]);
+        }
+        if (deleteDocumentTable) {
+            DOCUMENT_TABLE_SET.push([
+                {
+                    text: i18n('action_delete-document-table'),
+                    theme: 'danger',
+                    action: () => deleteDocumentTable(path),
+                },
+            ]);
+        }
 
         // verbose mapping to guarantee a correct actions set for new node types
         // TS will error when a new type is added in the lib but is not mapped here
@@ -732,7 +744,8 @@ export const getActions =
             resource_pool: JUST_COPY,
             secret: additionalEffects.schemaSecretsEnabled ? SECRET_SET : JUST_COPY,
 
-            table: ROW_TABLE_SET,
+            table:
+                additionalEffects.documentTablePath === path ? DOCUMENT_TABLE_SET : ROW_TABLE_SET,
             column_table: COLUMN_TABLE_SET,
             system_table: SYSTEM_VIEW_SET,
 
@@ -740,7 +753,7 @@ export const getActions =
             topic: TOPIC_SET,
             stream: JUST_COPY,
 
-            index: INDEX_SET,
+            index: meta?.parentIsDocumentTable ? JUST_COPY : INDEX_SET,
 
             external_table: EXTERNAL_TABLE_SET,
             external_data_source: EXTERNAL_DATA_SOURCE_SET,

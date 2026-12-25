@@ -18,6 +18,7 @@ jest.mock('../../../utils/hooks/useTypedSelector', () => ({
 
 const originalAccess = uiFactory.access;
 const originalErrorProps = uiFactory.clusterOrDatabaseAccessError;
+const databaseLookupError = {status: 400, data: 'Failed to resolve database'};
 const getErrorProps = jest.fn(() => ({
     title: undefined,
     description: undefined,
@@ -27,7 +28,7 @@ const getErrorProps = jest.fn(() => ({
 beforeEach(() => {
     getErrorProps.mockClear();
     configureUIFactory({
-        access: {getErrorProps},
+        access: {getErrorProps, isDatabaseAccessError: ({error}) => error === databaseLookupError},
         clusterOrDatabaseAccessError: {
             title: 'Host error title',
             description: 'Host error description',
@@ -40,10 +41,10 @@ afterEach(() => {
     configureUIFactory({access: originalAccess, clusterOrDatabaseAccessError: originalErrorProps});
 });
 
-function renderWhoamiError(database: string | undefined, status: number) {
+function renderWhoamiError(database: string | undefined, error: {status: number; data?: string}) {
     jest.mocked(useDatabaseFromQuery).mockReturnValue(database);
     jest.mocked(authenticationApi.useWhoamiQuery).mockReturnValue({
-        error: {status},
+        error,
         isFetching: false,
         isLoading: false,
         isError: true,
@@ -59,27 +60,31 @@ function renderWhoamiError(database: string | undefined, status: number) {
     );
 }
 
-test('database whoami 403 adds the custom action and keeps the host defaults', () => {
-    const markup = renderWhoamiError('/Root/db', 403);
+test.each([{status: 403}, databaseLookupError])(
+    'database whoami $status passes the error, adds the custom action and keeps the host defaults',
+    (error) => {
+        const markup = renderWhoamiError('/Root/db', error);
 
-    expect(getErrorProps).toHaveBeenCalledWith({
-        source: 'database',
-        database: '/Root/db',
-        databaseFullPath: '/Root/db',
-        path: '/Root/db',
-        capabilities: undefined,
-    });
-    expect(markup).toContain('Host error title');
-    expect(markup).toContain('Host error description');
-    expect(markup).toContain('<button>Get help</button>');
-    expect(markup).toContain('<button>Request access</button>');
-});
+        expect(getErrorProps).toHaveBeenCalledWith({
+            source: 'database',
+            database: '/Root/db',
+            databaseFullPath: '/Root/db',
+            path: '/Root/db',
+            capabilities: undefined,
+            error,
+        });
+        expect(markup).toContain('Host error title');
+        expect(markup).toContain('Host error description');
+        expect(markup).toContain('<button>Get help</button>');
+        expect(markup).toContain('<button>Request access</button>');
+    },
+);
 
 test.each([
     {name: 'cluster whoami 403', database: undefined, status: 403},
     {name: 'database whoami 401', database: '/Root/db', status: 401},
 ])('$name keeps the default error screen', ({database, status}) => {
-    const markup = renderWhoamiError(database, status);
+    const markup = renderWhoamiError(database, {status});
 
     expect(getErrorProps).not.toHaveBeenCalled();
     expect(markup).toContain('Host error title');

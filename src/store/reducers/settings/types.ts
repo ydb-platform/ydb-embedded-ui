@@ -8,6 +8,7 @@ export interface SettingsState {
 export type SettingSaveTarget = 'local' | 'remote';
 
 export interface SettingOptions {
+    validateRemoteValue?: (value: unknown) => boolean;
     normalizeForMigration?: (value: unknown) => unknown;
     /** Apply local-only changes in memory after they are persisted. */
     requireLocalPersistence?: boolean;

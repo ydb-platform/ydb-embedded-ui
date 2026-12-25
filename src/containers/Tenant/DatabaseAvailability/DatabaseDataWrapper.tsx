@@ -7,6 +7,7 @@ import {PageError} from '../../../components/Errors/PageError/PageError';
 import {LoaderWrapper} from '../../../components/LoaderWrapper/LoaderWrapper';
 import {useMetaCapabilitiesQuery} from '../../../store/reducers/capabilities/hooks';
 import type {DatabaseAvailability} from '../../../store/reducers/tenant/availability';
+import {resolveDatabasePath} from '../../../store/reducers/tenant/availability';
 import {setRuntimeSeenScope} from '../../../store/reducers/tenant/tenant';
 import {useTypedDispatch} from '../../../utils/hooks';
 import {useDatabaseFromQuery} from '../../../utils/hooks/useDatabaseFromQuery';
@@ -28,15 +29,13 @@ export function DatabaseDataWrapper({children}: {children: React.ReactNode}) {
 
 function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
     useMetaCapabilitiesQuery();
-    const {availability, retry, scope, runtimeUnavailable, coldStart, databasePath} =
+    const {availability, retry, scope, runtimeSeen, runtimeUnavailable, coldStart, databasePath} =
         useDatabaseRuntimeState();
-    useResetRuntimeSeen(availability.status);
+    useResetRuntimeSeen(availability.status, scope);
     const database = useDatabaseFromQuery() ?? '';
-    // The link may have the database id instead of the path. An unknown path stays empty:
-    // the control plane display name is not a path.
-    const databaseAccessPath = databasePath || (database.startsWith('/') ? database : '');
+    const databaseAccessPath = resolveDatabasePath(database, databasePath);
 
-    if (availability.status === 'loading') {
+    if (availability.status === 'loading' && !runtimeSeen) {
         return (
             <LoaderWrapper loading size="l">
                 {null}
@@ -77,7 +76,10 @@ function MetaDatabaseDataWrapper({children}: {children: React.ReactNode}) {
     // plane data, so an operational whoami failure must not replace it.
     return (
         <DataWrapper runtimeUnavailable={runtimeUnavailable}>
-            <TrackRegularPage shown={availability.status === 'runtime'} scope={scope} />
+            <TrackRegularPage
+                shown={availability.status === 'runtime' || availability.status === 'legacy'}
+                scope={scope}
+            />
             {children}
         </DataWrapper>
     );
@@ -100,12 +102,12 @@ function TrackRegularPage({shown, scope}: {shown: boolean; scope: string}) {
     return null;
 }
 
-/** Forgets the shown page when the database is loaded anew, denied or left. */
-function useResetRuntimeSeen(status: DatabaseAvailability['status']) {
+/** Forgets the shown page when access is denied or the user leaves this database. */
+function useResetRuntimeSeen(status: DatabaseAvailability['status'], scope: string) {
     const dispatch = useTypedDispatch();
 
     React.useEffect(() => {
-        if (status === 'loading' || status === 'access-error') {
+        if (status === 'access-error') {
             dispatch(setRuntimeSeenScope(undefined));
         }
     }, [dispatch, status]);
@@ -114,5 +116,5 @@ function useResetRuntimeSeen(status: DatabaseAvailability['status']) {
         return () => {
             dispatch(setRuntimeSeenScope(undefined));
         };
-    }, [dispatch]);
+    }, [dispatch, scope]);
 }

@@ -11,6 +11,7 @@ import {STORAGE_TYPES} from '../../store/reducers/storage/constants';
 import type {StorageType, VisibleEntities} from '../../store/reducers/storage/types';
 import {storageTypeSchema, visibleEntitiesSchema} from '../../store/reducers/storage/types';
 import {useSetting} from '../../utils/hooks';
+import {useDatabaseFromQuery} from '../../utils/hooks/useDatabaseFromQuery';
 import {useIsUserAllowedToMakeChanges} from '../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {NodesUptimeFilterValues, nodesUptimeFilterValuesSchema} from '../../utils/nodes';
 
@@ -22,6 +23,8 @@ import {storageNodesGroupByParamSchema} from './PaginatedStorageNodesTable/colum
 import {
     DEFAULT_PDISKS_GROUP_BY,
     DEFAULT_VDISKS_GROUP_BY,
+    PDisksGroupBy,
+    VDisksGroupBy,
     nodesPdisksGroupBySchema,
     nodesVdisksGroupBySchema,
     pdisksGroupBySchema,
@@ -75,6 +78,20 @@ export function getStorageGroupByCleanupPatch({
     return patch;
 }
 
+function useVDisksGroupBy(value: string | null | undefined) {
+    const database = useDatabaseFromQuery();
+    return database && value === VDisksGroupBy.Datacenter
+        ? DEFAULT_VDISKS_GROUP_BY
+        : vdisksGroupBySchema.parse(value);
+}
+
+function usePDisksGroupBy(value: string | null | undefined) {
+    const database = useDatabaseFromQuery();
+    return database && value === PDisksGroupBy.Datacenter
+        ? DEFAULT_PDISKS_GROUP_BY
+        : pdisksGroupBySchema.parse(value);
+}
+
 export function useStorageQueryParams() {
     const [queryParams, setQueryParams] = useQueryParams({
         type: StringParam,
@@ -124,18 +141,14 @@ export function useStorageQueryParams() {
         DEFAULT_VDISKS_GROUP_BY,
     );
 
-    const vdisksGroupBy = vdisksGroupBySchema.parse(
-        queryParams.vdisksGroupBy ?? savedVDisksGroupBy,
-    );
+    const vdisksGroupBy = useVDisksGroupBy(queryParams.vdisksGroupBy ?? savedVDisksGroupBy);
 
     const [savedPDisksGroupBy, setSavedPDisksGroupBy] = useSetting<PDisksGroupByValue>(
         SETTING_KEYS.STORAGE_PDISKS_GROUP_BY,
         DEFAULT_PDISKS_GROUP_BY,
     );
 
-    const pdisksGroupBy = pdisksGroupBySchema.parse(
-        queryParams.pdisksGroupBy ?? savedPDisksGroupBy,
-    );
+    const pdisksGroupBy = usePDisksGroupBy(queryParams.pdisksGroupBy ?? savedPDisksGroupBy);
 
     const [savedNodesVDisksGroupBy, setSavedNodesVDisksGroupBy] =
         useSetting<NodesVDisksGroupByValue>(
@@ -322,10 +335,7 @@ export function useVDisksGroupByParam() {
         DEFAULT_VDISKS_GROUP_BY,
     );
 
-    return React.useMemo(
-        () => vdisksGroupBySchema.parse(queryVDisksGroupBy ?? savedVDisksGroupBy),
-        [queryVDisksGroupBy, savedVDisksGroupBy],
-    );
+    return useVDisksGroupBy(queryVDisksGroupBy ?? savedVDisksGroupBy);
 }
 
 export function usePDisksGroupByParam() {
@@ -335,10 +345,7 @@ export function usePDisksGroupByParam() {
         DEFAULT_PDISKS_GROUP_BY,
     );
 
-    return React.useMemo(
-        () => pdisksGroupBySchema.parse(queryPDisksGroupBy ?? savedPDisksGroupBy),
-        [queryPDisksGroupBy, savedPDisksGroupBy],
-    );
+    return usePDisksGroupBy(queryPDisksGroupBy ?? savedPDisksGroupBy);
 }
 
 export function useNodesVDisksGroupByParam() {
@@ -374,10 +381,7 @@ export function useSaveVDisksGroupBy() {
         DEFAULT_VDISKS_GROUP_BY,
     );
 
-    const normalizedVDisksGroupBy = React.useMemo(
-        () => vdisksGroupBySchema.parse(queryVDisksGroupBy ?? savedVDisksGroupBy),
-        [queryVDisksGroupBy, savedVDisksGroupBy],
-    );
+    const normalizedVDisksGroupBy = useVDisksGroupBy(queryVDisksGroupBy ?? savedVDisksGroupBy);
 
     React.useEffect(() => {
         if (normalizedVDisksGroupBy !== queryVDisksGroupBy) {
@@ -393,10 +397,7 @@ export function useSavePDisksGroupBy() {
         DEFAULT_PDISKS_GROUP_BY,
     );
 
-    const normalizedPDisksGroupBy = React.useMemo(
-        () => pdisksGroupBySchema.parse(queryPDisksGroupBy ?? savedPDisksGroupBy),
-        [queryPDisksGroupBy, savedPDisksGroupBy],
-    );
+    const normalizedPDisksGroupBy = usePDisksGroupBy(queryPDisksGroupBy ?? savedPDisksGroupBy);
 
     React.useEffect(() => {
         if (normalizedPDisksGroupBy !== queryPDisksGroupBy) {

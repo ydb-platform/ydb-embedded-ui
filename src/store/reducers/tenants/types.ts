@@ -6,6 +6,8 @@ import type {METRIC_STATUS} from './contants';
 export interface PreparedTenant extends TTenant {
     /** Partial errors for the meta response this database was loaded from. */
     metaErrors?: TTenantInfo['errors'];
+    transitionStatus?: 'PROVISIONING' | 'DELETING';
+    isControlPlaneOnly?: true;
     sharedTenantName: string | undefined;
     sharedNodeIds: number[] | undefined;
     sharedControlPlane?: TTenant['ControlPlane'];

@@ -8,6 +8,7 @@ import {ClusterStorageTable} from '../paginatedTable/paginatedTable';
 import {Sidebar} from '../sidebar/Sidebar';
 
 import {
+    CLUSTER_VDISK_PAGE_PATH,
     DONOR_VDISK_ID,
     GROUP_ID,
     LONG_DATACENTER,
@@ -866,7 +867,7 @@ test.describe('Storage disk popup snapshots', () => {
                     storagePoolName: 'storage-pool-'.repeat(40),
                 });
                 await setupDiskNodeMetadataMock(page, {host, rack, datacenter: LONG_DATACENTER});
-                await page.goto(VDISK_PAGE_PATH);
+                await page.goto(CLUSTER_VDISK_PAGE_PATH);
                 const table = new ClusterStorageTable(page);
                 await table.waitForTableData();
                 const trigger = page
@@ -1002,7 +1003,7 @@ test.describe('Storage disk popup snapshots', () => {
                 pDiskBscTotalSize: '18000000000000000000',
             });
             await setupDiskNodeMetadataMock(page, {host, rack});
-            await page.goto(VDISK_PAGE_PATH);
+            await page.goto(CLUSTER_VDISK_PAGE_PATH);
             await new ClusterStorageTable(page).waitForTableData();
             await page
                 .locator(
@@ -1180,7 +1181,7 @@ test.describe('Storage disk popup snapshots', () => {
     test('renders redesigned VDisk popup actions', async ({page}) => {
         await page.setViewportSize({width: 1500, height: 1000});
         await setupVDiskPageMocks(page);
-        await page.goto(VDISK_PAGE_PATH);
+        await page.goto(CLUSTER_VDISK_PAGE_PATH);
 
         const storageTable = new ClusterStorageTable(page);
         await storageTable.waitForTableToLoad();
@@ -1417,7 +1418,7 @@ test.describe('Storage disk popup snapshots', () => {
     test('renders redesigned PDisk popup actions', async ({page}) => {
         await page.setViewportSize({width: 1500, height: 1000});
         await setupVDiskPageMocks(page);
-        await page.goto(VDISK_PAGE_PATH);
+        await page.goto(CLUSTER_VDISK_PAGE_PATH);
 
         const storageTable = new ClusterStorageTable(page);
         await storageTable.waitForTableToLoad();

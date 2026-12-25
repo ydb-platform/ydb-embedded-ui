@@ -53,6 +53,10 @@ function getMockResponse(url: URL, state: MockState): {status: number; body: unk
     if (pathname.endsWith('/meta/databases') || pathname.endsWith('/meta/cp_databases')) {
         return getCompositeResponse(url, state);
     }
+    if (pathname.endsWith('/tenantinfo')) {
+        const database = url.searchParams.get('database');
+        return {status: 200, body: {TenantInfo: [{Name: database, Type: 'Dedicated'}]}};
+    }
     if (pathname.endsWith('/whoami')) {
         const status = state.whoamiStatus || (state.healthy ? 200 : 400);
         return {
@@ -141,6 +145,48 @@ function countCalls(state: MockState, pattern: RegExp) {
 }
 
 const RUNTIME_REQUESTS = /nodes|nodelist|describe|healthcheck|selfcheck|query/;
+const EXTENSIONS_URL = '/database?clusterName=scope-a&databaseExtensions';
+
+for (const navigationV2 of [false, true]) {
+    test(`database extensions in navigation V${navigationV2 ? 2 : 1}`, async ({page}) => {
+        await mockApi(page, {calls: [], healthy: true}, {navigationV2});
+        const section = navigationV2 ? 'database' : 'diagnostics';
+        const path = `${EXTENSIONS_URL}&databasePage=${section}&database=`;
+        await page.goto(path + '/db');
+
+        const badge = page.getByTestId('host-database');
+        const notice = page.getByTestId('host-overview');
+        const activity = page.getByText('Queries Activity', {exact: true});
+        await expect(activity).toBeVisible({timeout: 20000});
+        await expect(badge).toHaveText('/db');
+        await expect(notice).toBeVisible();
+        await expect(notice).toHaveText('/db');
+        const noticeBottom = await notice.evaluate((node) => node.getBoundingClientRect().bottom);
+        const activityTop = await activity.evaluate((node) => node.getBoundingClientRect().top);
+        expect(noticeBottom).toBeLessThanOrEqual(activityTop);
+
+        await page.evaluate((url) => window.controlPlaneTest.navigate(url), path + '/other');
+        await expect(badge).toHaveText('/other');
+        await expect(notice).toHaveText('/other');
+
+        await page.getByRole('tab', {name: 'Monitoring'}).click();
+        await expect(notice).toHaveCount(0);
+        await expect(badge).toHaveCount(navigationV2 ? 1 : 0);
+    });
+}
+
+test('extra database labels leave room for the header actions', async ({page}) => {
+    await mockApi(page, {calls: [], healthy: true});
+    await page.setViewportSize({width: 560, height: 820});
+    await page.goto(`${EXTENSIONS_URL}&database=/db&databasePage=database`);
+    await expect(page.getByText('Queries Activity', {exact: true})).toBeVisible();
+    const header = page.locator('header');
+    await expect(header.getByText('0 issues')).toBeVisible();
+    await expect(header.getByText('Scheduled maintenance')).toBeVisible();
+    await expect(page.locator('.header__actions-menu')).toBeInViewport({ratio: 1});
+    await page.locator('.header__breadcrumbs').evaluate((row) => row.scrollTo(row.scrollWidth, 0));
+    await expect(header.getByTestId('host-database')).toBeInViewport({ratio: 1});
+});
 
 test('cold runtime outage shows control plane data in the regular page without runtime requests', async ({
     page,
@@ -184,8 +230,10 @@ test('a display name is shown to the user and is never passed as the database pa
 test('the previous navigation reports the outage and offers a retry', async ({page}) => {
     const state: MockState = {calls: []};
     await mockApi(page, state, {navigationV2: false});
-    await page.goto('/database?database=/db&clusterName=scope-a');
+    await page.goto(`${EXTENSIONS_URL}&database=/db`);
     await expect(cpInfo(page)).toBeVisible();
+    await expect(cpInfo(page).getByTestId('host-database')).toHaveText('/db');
+    await expect(cpInfo(page).getByTestId('host-overview')).toHaveText('/db');
     await expect(runtimeLabel(page)).toBeVisible();
     // The section switch stays, the section that needs the runtime is disabled
     await expect(page.getByRole('radio', {name: 'Diagnostics'})).toBeChecked();
@@ -418,18 +466,41 @@ test('retry shows the actual composite failure until the runtime recovers', asyn
     await expect(page.getByTestId('cp-extension-backups')).toHaveText('cp-id:scope-a-display');
 });
 
+test('a denied whoami hides the header extension despite cached Viewer data', async ({page}) => {
+    const state: MockState = {calls: [], healthy: true};
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&databasePage=database&databaseExtensions');
+    const badge = page.locator('header').getByTestId('host-database');
+    await expect(badge).toHaveText('/db');
+    await expect(page.getByTestId('host-overview')).toBeVisible();
+
+    state.whoamiStatus = 403;
+    await page.evaluate(() => window.controlPlaneTest.refreshWhoami());
+    await expect(page.getByText('Request access to the database')).toBeVisible();
+    await expect(badge).toHaveCount(0);
+
+    state.whoamiStatus = 200;
+    await page.evaluate(() => window.controlPlaneTest.refreshWhoami());
+    await expect(badge).toHaveText('/db');
+    expect(countCalls(state, /\/tenantinfo/)).toBe(1);
+});
+
 test('an access error hides control plane data and keeps the custom access error', async ({
     page,
 }) => {
     const state: MockState = {calls: []};
     await mockApi(page, state);
-    await page.goto('/database?database=/db&clusterName=scope-a');
+    await page.goto(`${EXTENSIONS_URL}&database=/db`);
     await expect(cpInfo(page)).toBeVisible();
+    await expect(page.locator('header').getByTestId('host-database')).toHaveText('/db');
+    await expect(cpInfo(page).getByTestId('host-overview')).toHaveText('/db');
 
     state.whoamiStatus = 403;
     await retry(page);
     await expect(page.getByText('Request access to the database')).toBeVisible();
     await expect(cpInfo(page)).toHaveCount(0);
+    await expect(page.getByTestId('host-database')).toHaveCount(0);
+    await expect(page.getByTestId('host-overview')).toHaveCount(0);
     await expect(page.getByText('scope-a-display', {exact: true})).toHaveCount(0);
     expect(countCalls(state, RUNTIME_REQUESTS)).toBe(0);
 });

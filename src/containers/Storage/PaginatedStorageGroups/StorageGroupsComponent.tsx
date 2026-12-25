@@ -1,4 +1,4 @@
-import {DataIssuesIndicator} from '../../../components/DataIssuesAlert/DataIssuesIndicator';
+import {useDataIssuesToast} from '../../../components/DataIssuesAlert/useDataIssuesToast';
 import {PaginatedTableWithLayout} from '../../../components/PaginatedTable/PaginatedTableWithLayout';
 import {TableColumnSetup} from '../../../components/TableColumnSetup/TableColumnSetup';
 import {useStorageGroupsHandlerHasGrouping} from '../../../store/reducers/capabilities/hooks';
@@ -33,6 +33,8 @@ export function StorageGroupsComponent({
         type: 'storageGroups',
     });
 
+    useDataIssuesToast({issues, problems, database});
+
     return (
         <PaginatedTableWithLayout
             controls={
@@ -40,9 +42,6 @@ export function StorageGroupsComponent({
                     withTypeSelector
                     withGroupBySelect={storageGroupsHandlerHasGrouping}
                     columns={columnsToShow}
-                    dataIssuesIndicator={
-                        <DataIssuesIndicator compact issues={issues} problems={problems} />
-                    }
                 />
             }
             extraControls={

@@ -38,14 +38,19 @@ export function useHeaderData({
         isClustersHomePage,
     });
 
-    const {databaseData, isDatabaseDataLoading, isRuntimeUnavailable, monitoringLinkUrl} =
-        useDatabaseData({
-            metaCapabilitiesLoaded,
-            database,
-            clusterName,
-            isDatabasePage,
-            monitoring,
-        });
+    const {
+        databaseData,
+        canRenderDatabaseExtension,
+        isDatabaseDataLoading,
+        isRuntimeUnavailable,
+        monitoringLinkUrl,
+    } = useDatabaseData({
+        metaCapabilitiesLoaded,
+        database,
+        clusterName,
+        isDatabasePage,
+        monitoring,
+    });
 
     const clusterLinks = useHeaderClusterLinks();
 
@@ -80,6 +85,7 @@ export function useHeaderData({
         handleEditCluster,
         handleDeleteCluster,
         databaseData,
+        canRenderDatabaseExtension,
         isDatabaseDataLoading,
         isRuntimeUnavailable,
         clusterLinks,

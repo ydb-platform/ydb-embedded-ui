@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {Card, DefinitionList, Divider, Flex, Text} from '@gravity-ui/uikit';
+import {Card, DefinitionList, Divider, Flex, Label, Text} from '@gravity-ui/uikit';
 
 import {ResponseError} from '../../../components/Errors/ResponseError';
 import {LinkWithIcon} from '../../../components/LinkWithIcon/LinkWithIcon';
@@ -12,6 +12,7 @@ import {isClusterInfoV5} from '../../../types/api/cluster';
 import type {IResponseError} from '../../../types/api/error';
 import {useClusterLinks} from '../../../utils/clusterLinks/useClusterLinks';
 import {formatNumber} from '../../../utils/dataFormatters/dataFormatters';
+import {parseOptionalNonNegativeNumber} from '../../../utils/utils';
 import {BridgeInfoTable} from '../ClusterOverview/components/BridgeInfoTable';
 import i18n from '../i18n';
 
@@ -48,7 +49,12 @@ export const ClusterInfo = ({
         [groupStats],
     );
 
-    const noDetails = (error && !cluster) || (!info.length && !clusterLinks.length);
+    const bridgeInfo = isClusterInfoV5(cluster) ? cluster.BridgeInfo : undefined;
+    const bridgeDatabases = parseOptionalNonNegativeNumber(bridgeInfo?.BridgeDatabases);
+    const nonBridgeDatabases = parseOptionalNonNegativeNumber(bridgeInfo?.NonBridgeDatabases);
+    const hasDatabaseCounts = bridgeDatabases !== undefined || nonBridgeDatabases !== undefined;
+    const noDetails =
+        (error && !cluster) || (!info.length && !clusterLinks.length && !hasDatabaseCounts);
 
     const renderDetailSection = () => {
         if (loading) {
@@ -65,13 +71,13 @@ export const ClusterInfo = ({
         }
 
         return (
-            <InfoSection className={b('detail-section')}>
+            <InfoSection className={b('detail-section')} dataQa="cluster-details">
                 <Text as="div" variant="subheader-2" className={b('section-title')}>
                     {i18n('title_details')}
                 </Text>
                 <Card view="outlined" className={b('section')}>
                     <Flex direction="column" gap={3}>
-                        {info.length > 0 && (
+                        {(info.length > 0 || hasDatabaseCounts) && (
                             <DefinitionList nameMaxWidth={200} className={b('details')}>
                                 {info.map(({label, value}) => {
                                     return (
@@ -80,6 +86,37 @@ export const ClusterInfo = ({
                                         </DefinitionList.Item>
                                     );
                                 })}
+                                {hasDatabaseCounts && (
+                                    <DefinitionList.Item
+                                        name={i18n('field_databases')}
+                                        qa="cluster-database-counts"
+                                    >
+                                        <Flex gap={1} alignItems="center" wrap>
+                                            {nonBridgeDatabases !== undefined && (
+                                                <Label
+                                                    theme="normal"
+                                                    size="xs"
+                                                    qa="non-bridge-databases-count"
+                                                >
+                                                    {i18n('value_non-bridge-databases', {
+                                                        count: formatNumber(nonBridgeDatabases),
+                                                    })}
+                                                </Label>
+                                            )}
+                                            {bridgeDatabases !== undefined && (
+                                                <Label
+                                                    theme="utility"
+                                                    size="xs"
+                                                    qa="bridge-databases-count"
+                                                >
+                                                    {i18n('value_bridge-databases', {
+                                                        count: formatNumber(bridgeDatabases),
+                                                    })}
+                                                </Label>
+                                            )}
+                                        </Flex>
+                                    </DefinitionList.Item>
+                                )}
                             </DefinitionList>
                         )}
                         {clusterLinks.length > 0 && (
@@ -136,7 +173,7 @@ export const ClusterInfo = ({
                 </Text>
                 <BridgeInfoTable
                     piles={bridgePiles}
-                    bridgeInfo={isClusterInfoV5(cluster) ? cluster.BridgeInfo : undefined}
+                    bridgeInfo={bridgeInfo}
                     database={cluster?.Domain}
                     clusterName={clusterName}
                 />

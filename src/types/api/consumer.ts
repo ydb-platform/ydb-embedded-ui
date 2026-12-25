@@ -141,6 +141,10 @@ export interface Consumer {
     /** Must have valid not empty name as a key. */
     name?: string;
 
+    /** The presence of either message identifies the consumer type, even for an empty object. */
+    streaming_consumer_type?: Record<string, unknown>;
+    shared_consumer_type?: Record<string, unknown>;
+
     /** Consumer may be marked as 'important'. It means messages for this consumer will never expire due to retention. */
     important?: boolean;
 

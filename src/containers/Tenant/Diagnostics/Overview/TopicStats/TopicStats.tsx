@@ -4,12 +4,13 @@ import {InfoViewer} from '../../../../../components/InfoViewer';
 import {LabelWithPopover} from '../../../../../components/LabelWithPopover';
 import {LagPopoverContent} from '../../../../../components/LagPopoverContent';
 import {Loader} from '../../../../../components/Loader';
-import {useClusterWithProxy} from '../../../../../store/reducers/cluster/cluster';
-import {selectPreparedTopicStats, topicApi} from '../../../../../store/reducers/topic/topic';
+import type {TopicParams} from '../../../../../store/reducers/topic/topic';
+import {selectPreparedTopicStats} from '../../../../../store/reducers/topic/topic';
+import {useTopic} from '../../../../../store/reducers/topic/useTopic';
 import type {IPreparedTopicStats} from '../../../../../types/store/topic';
 import {cn} from '../../../../../utils/cn';
 import {formatBps, formatBytes} from '../../../../../utils/dataFormatters/dataFormatters';
-import {useAutoRefreshInterval, useTypedSelector} from '../../../../../utils/hooks';
+import {useAutoRefreshInterval} from '../../../../../utils/hooks';
 import {formatDurationToShortTimeFormat} from '../../../../../utils/timeParsers';
 
 import i18n from './i18n';
@@ -65,25 +66,12 @@ const prepareBytesWrittenInfo = (data: IPreparedTopicStats): Array<InfoViewerIte
     ];
 };
 
-interface TopicStatsProps {
-    path: string;
-    database: string;
-    databaseFullPath: string;
-}
+export const TopicStats = (params: TopicParams) => {
+    const [pollingInterval] = useAutoRefreshInterval();
+    const {currentData, isLoading, error} = useTopic(params, {pollingInterval});
+    const data = selectPreparedTopicStats(currentData);
 
-export const TopicStats = ({path, database, databaseFullPath}: TopicStatsProps) => {
-    const useMetaProxy = useClusterWithProxy();
-    const [autoRefreshInterval] = useAutoRefreshInterval();
-    const {currentData, isFetching, error} = topicApi.useGetTopicQuery(
-        {path, database, databaseFullPath, useMetaProxy},
-        {pollingInterval: autoRefreshInterval},
-    );
-    const loading = isFetching && currentData === undefined;
-    const data = useTypedSelector((state) =>
-        selectPreparedTopicStats(state, path, database, databaseFullPath, useMetaProxy),
-    );
-
-    if (loading) {
+    if (isLoading) {
         return (
             <div className={b()}>
                 <Loader size="s" />

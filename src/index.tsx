@@ -38,7 +38,9 @@ function applyE2EMonitoringOverride() {
     }
 
     configureUIFactory({
-        renderMonitoring: () => <ResponseError error={window.e2eMonitoringError} />,
+        renderMonitoring: {
+            database: () => <ResponseError error={window.e2eMonitoringError} />,
+        },
     });
 }
 

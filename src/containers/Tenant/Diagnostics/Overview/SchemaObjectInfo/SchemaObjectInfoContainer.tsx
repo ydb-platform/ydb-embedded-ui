@@ -60,8 +60,6 @@ export function SchemaObjectInfoContainer({data, type, path}: SchemaObjectInfoCo
                 return columnTableDescription
                     ? prepareColumnTableGeneralInfo(columnTableDescription)
                     : undefined;
-            case EPathType.EPathTypeCdcStream:
-                return prepareChangefeedInfo(data);
             case EPathType.EPathTypeExternalDataSource:
                 return data ? prepareExternalDataSourceInfo(data) : undefined;
             case EPathType.EPathTypeExternalTable:
@@ -72,6 +70,10 @@ export function SchemaObjectInfoContainer({data, type, path}: SchemaObjectInfoCo
                 return tableIndexOverviewInfo?.additionalItems;
         }
     }, [data, externalTableInfoItems, tableIndexOverviewInfo, type]);
+    const secondaryItems = React.useMemo(
+        () => (type === EPathType.EPathTypeCdcStream ? prepareChangefeedInfo(data) : undefined),
+        [data, type],
+    );
 
     return (
         <SchemaObjectInfo
@@ -80,6 +82,7 @@ export function SchemaObjectInfoContainer({data, type, path}: SchemaObjectInfoCo
             path={path}
             itemsAfterType={itemsAfterType}
             additionalItems={additionalItems}
+            secondaryItems={secondaryItems}
         />
     );
 }

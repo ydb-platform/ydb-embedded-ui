@@ -23,6 +23,15 @@ const DEFAULT_DRAWER_WIDTH = 600;
 const DRAWER_WIDTH_KEY = 'drawer-width';
 const SAVE_DEBOUNCE_MS = 200;
 const b = cn('ydb-drawer');
+const DrawerEscapeKeyDownContext = React.createContext<(() => () => void) | null>(null);
+
+export function useDisableDrawerEscapeKeyDown(disabled: boolean) {
+    const lockEscapeKeyDown = React.useContext(DrawerEscapeKeyDownContext);
+
+    React.useLayoutEffect(() => {
+        return disabled ? lockEscapeKeyDown?.() : undefined;
+    }, [disabled, lockEscapeKeyDown]);
+}
 
 type DrawerEvent = MouseEvent & {
     _capturedInsideDrawer?: boolean;
@@ -68,6 +77,12 @@ const DrawerPaneContentWrapper = ({
 }: DrawerPaneContentWrapperProps) => {
     const [savedWidthString, setSavedWidthString] = useSetting<string | undefined>(storageKey);
     const [userDrawerWidth, setUserDrawerWidth] = React.useState<number | undefined>(undefined);
+    const [escapeKeyDownLocks, setEscapeKeyDownLocks] = React.useState(0);
+
+    const lockEscapeKeyDown = React.useCallback(() => {
+        setEscapeKeyDownLocks((count) => count + 1);
+        return () => setEscapeKeyDownLocks((count) => count - 1);
+    }, []);
 
     const drawerRef = React.useRef<HTMLDivElement>(null);
     const {containerWidth, itemContainerRef, rightInset, visibleRightInset} =
@@ -197,12 +212,15 @@ const DrawerPaneContentWrapper = ({
             size={calculatedWidth}
             onResizeEnd={handleResizeDrawer}
             disableBodyScrollLock
+            disableEscapeKeyDown={escapeKeyDownLocks > 0}
             disableOutsideClick={detectClickOutside}
             floatingRef={detectClickOutside ? drawerRef : undefined}
         >
-            <div className={b('click-handler')} onClickCapture={handleClickInsideDrawer}>
-                {children}
-            </div>
+            <DrawerEscapeKeyDownContext.Provider value={lockEscapeKeyDown}>
+                <div className={b('click-handler')} onClickCapture={handleClickInsideDrawer}>
+                    {children}
+                </div>
+            </DrawerEscapeKeyDownContext.Provider>
         </GravityDrawer>
     );
 };

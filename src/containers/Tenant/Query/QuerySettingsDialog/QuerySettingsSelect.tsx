@@ -1,15 +1,9 @@
 import type {SelectOption} from '@gravity-ui/uikit';
-import {Select} from '@gravity-ui/uikit';
+import {Label, Select} from '@gravity-ui/uikit';
 
-import type {
-    QueryMode,
-    StatisticsMode,
-    TracingLevel,
-    TransactionMode,
-} from '../../../../types/store/query';
 import {cn} from '../../../../utils/cn';
-import type {ResourcePoolValue} from '../../../../utils/query';
 
+import type {QuerySettingsBadge} from './constants';
 import i18n from './i18n';
 
 import './QuerySettingsSelect.scss';
@@ -20,39 +14,53 @@ export const getOptionHeight = () => -1;
 
 const b = cn('ydb-query-settings-select');
 
-type SelectType = QueryMode | TransactionMode | StatisticsMode | TracingLevel | ResourcePoolValue;
-type QuerySettingSelectOption<T> = SelectOption<T> & {isDefault?: boolean};
+type QuerySettingSelectOption<T> = SelectOption<T> & {
+    badge?: QuerySettingsBadge;
+    separatorBefore?: boolean;
+};
 
-interface QuerySettingsSelectProps<T extends SelectType> {
+interface QuerySettingsSelectProps<T extends string> {
     id?: string;
-    setting: T;
+    ariaLabel: string;
+    setting: T | undefined;
+    placeholder?: string;
     settingOptions: QuerySettingSelectOption<T>[];
     disabled?: boolean;
     onUpdateSetting: (mode: T) => void;
 }
 
-export function QuerySettingsSelect<T extends SelectType>(props: QuerySettingsSelectProps<T>) {
+export function QuerySettingsSelect<T extends string>(props: QuerySettingsSelectProps<T>) {
     return (
         <div className={b('selector')}>
             <Select<T>
                 id={props.id}
+                aria-label={props.ariaLabel}
                 disabled={props.disabled}
                 options={props.settingOptions}
-                value={[props.setting]}
+                value={props.setting === undefined ? [] : [props.setting]}
+                placeholder={props.placeholder}
                 onUpdate={(value) => {
                     props.onUpdateSetting(value[0] as T);
                 }}
                 getOptionHeight={getOptionHeight}
-                popupClassName={b('popup')}
+                popupClassName={b('popup', {field: props.id})}
                 renderOption={(option: QuerySettingSelectOption<T>) => (
-                    <div className={b('item', {type: option.value, disabled: option.disabled})}>
-                        <div className={b('item-title')}>
-                            {option.content}
-                            {option.isDefault ? i18n('description.default') : ''}
+                    <div
+                        className={b('item', {
+                            type: option.value,
+                            disabled: option.disabled,
+                            separator: option.separatorBefore,
+                        })}
+                    >
+                        <div className={b('item-content')}>
+                            <div className={b('item-title')}>{option.content}</div>
+                            {option.badge && (
+                                <Label theme={option.badge.theme} className={b('badge')} size="xs">
+                                    {i18n(option.badge.labelKey)}
+                                </Label>
+                            )}
                         </div>
-                        {option.text && (
-                            <span className={b('item-description')}>{option.text}</span>
-                        )}
+                        {option.text && <div className={b('item-description')}>{option.text}</div>}
                     </div>
                 )}
                 width="max"

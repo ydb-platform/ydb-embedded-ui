@@ -16,6 +16,7 @@ import type {TViewDescription} from './view';
  * source: https://github.com/ydb-platform/ydb/blob/main/ydb/core/protos/flat_tx_scheme.proto
  */
 export interface TEvDescribeSchemeResult {
+    Source?: 'SchemeShard' | 'Cache';
     Status?: EStatus;
     Reason?: string;
     Path?: string;

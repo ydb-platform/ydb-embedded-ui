@@ -1,8 +1,21 @@
 import type {Page} from '@playwright/test';
 
+import type {TSystemStateInfo} from '../../../src/types/api/nodes';
+import type {TEvNodesInfo} from '../../../src/types/api/nodesList';
+
 import {NODE_ID, setupPDiskInfoMock, setupVDiskPageMocks} from './vdiskPageMocks';
 
-export async function setupDatacenterDiskMocks(page: Page, theme: string, withNodeList = true) {
+interface DatacenterMocks {
+    nodes?: Readonly<TEvNodesInfo>;
+    sysinfo?: TSystemStateInfo | null;
+    donorNodeId?: number;
+}
+
+export async function setupDatacenterDiskMocks(
+    page: Page,
+    theme: string,
+    {nodes, sysinfo, donorNodeId}: DatacenterMocks = {},
+) {
     await page.addInitScript((value) => {
         localStorage.setItem('theme', value);
         localStorage.setItem('enableNewStorageView', 'true');
@@ -19,29 +32,17 @@ export async function setupDatacenterDiskMocks(page: Page, theme: string, withNo
             ]),
         );
     }, theme);
-    await setupVDiskPageMocks(page, {datacenter: 'dc-a', host: 'dc-node', rack: 'rack-a'});
+    await setupVDiskPageMocks(page, {withDonors: donorNodeId !== undefined, donorNodeId});
     await setupPDiskInfoMock(page);
     const location = {DataCenter: 'dc-a', BridgePileName: 'pile-a', Rack: 'rack-a'};
+    const node = {Host: 'dc-node', Location: location};
     const nodeListRequests: string[] = [];
     await page.route('**/viewer/json/nodelist?*', (route) => {
         nodeListRequests.push(route.request().url());
-        return route.fulfill({
-            json: withNodeList ? [{Id: Number(NODE_ID), Host: 'dc-node', Location: location}] : [],
-        });
+        return route.fulfill({json: nodes ?? [{Id: Number(NODE_ID), ...node}]});
     });
-    await page.route('**/viewer/json/sysinfo?*', (route) =>
-        route.fulfill({
-            json: {
-                SystemStateInfo: [
-                    {
-                        NodeId: Number(NODE_ID),
-                        Host: 'dc-node',
-                        Roles: ['Storage'],
-                        Location: location,
-                    },
-                ],
-            },
-        }),
-    );
+    const systemState = {NodeId: Number(NODE_ID), Roles: ['Storage'], ...(sysinfo ?? node)};
+    const json = sysinfo === null ? {Error: 'Undelivered'} : {SystemStateInfo: [systemState]};
+    await page.route('**/viewer/json/sysinfo?*', (route) => route.fulfill({json}));
     return {nodeListRequests};
 }

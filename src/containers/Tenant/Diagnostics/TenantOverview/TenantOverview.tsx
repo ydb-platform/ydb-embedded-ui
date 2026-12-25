@@ -28,6 +28,8 @@ import type {EFlag} from '../../../../types/api/enums';
 import type {SelfCheckResult} from '../../../../types/api/healthcheck';
 import type {TMemoryStats} from '../../../../types/api/nodes';
 import type {ETenantType, TTenant, TTenantResource} from '../../../../types/api/tenant';
+import {uiFactory} from '../../../../uiFactory/uiFactory';
+import {useCanRenderDatabaseExtension} from '../../../../uiFactory/useDatabaseAccessErrorCheck';
 import {getInfoTabLinks} from '../../../../utils/additionalProps';
 import {TENANT_DEFAULT_TITLE} from '../../../../utils/constants';
 import {useAutoRefreshInterval, useTypedDispatch, useTypedSelector} from '../../../../utils/hooks';
@@ -42,6 +44,7 @@ import {useTenantPage} from '../../TenantNavigation/useTenantNavigation';
 import {getTenantPageForDiagnosticsTab} from '../../utils/diagnosticsNavigation';
 import {mapDatabaseTypeToDBName} from '../../utils/schema';
 import {useNavigationV2Enabled} from '../../utils/useNavigationV2Enabled';
+import diagnosticsKeyset from '../i18n';
 
 import {HealthcheckPreview} from './Healthcheck/HealthcheckPreview';
 import {MetricsTabs} from './MetricsTabs/MetricsTabs';
@@ -122,8 +125,10 @@ function renderTenantError(error: unknown, defaultMessage: string) {
 }
 
 function renderOverviewHead({
+    database,
     databaseStatus,
     handleOpenMonitoring,
+    hasExtensionAccess,
     hasTenant,
     isServerless,
     isV2NavigationEnabled,
@@ -132,8 +137,10 @@ function renderOverviewHead({
     name,
     tenantType,
 }: {
+    database: string;
     databaseStatus?: EFlag;
     handleOpenMonitoring: () => void;
+    hasExtensionAccess: boolean;
     hasTenant: boolean;
     isServerless: boolean;
     isV2NavigationEnabled: boolean;
@@ -164,6 +171,7 @@ function renderOverviewHead({
                     hasTenant={hasTenant}
                     isServerless={isServerless}
                 />
+                {hasExtensionAccess && uiFactory.renderDatabaseHeaderExtension?.({database})}
                 {links.length > 0 && (
                     <Flex gap="2">
                         {links.map(({title, url, icon}) => (
@@ -285,6 +293,7 @@ export function TenantOverview({
         {pollingInterval: autoRefreshInterval},
     );
 
+    const hasExtensionAccess = useCanRenderDatabaseExtension(database, error, Boolean(tenant));
     const tenantLoading = isTenantLoading(isFetching, tenant, error);
     const {Name, Type, Overall, CoresTotal} = tenant || {};
     const isServerless = Type === 'Serverless';
@@ -370,13 +379,18 @@ export function TenantOverview({
 
     return (
         <LoaderWrapper loading={tenantLoading}>
-            {renderTenantError(error, i18n('alert_database-information-not-available'))}
+            {renderTenantError(
+                error,
+                diagnosticsKeyset('alert_database-information-not-available'),
+            )}
             {tenant ? (
                 <div className={b()}>
                     <div className={b('info')}>
                         {renderOverviewHead({
+                            database,
                             databaseStatus,
                             handleOpenMonitoring,
+                            hasExtensionAccess,
                             hasTenant: Boolean(tenant),
                             isServerless,
                             isV2NavigationEnabled,
@@ -387,6 +401,8 @@ export function TenantOverview({
                         })}
                         <Flex direction="column" gap={4}>
                             {showHealthcheck && <HealthcheckPreview database={database} />}
+                            {hasExtensionAccess &&
+                                uiFactory.renderDatabaseOverviewExtension?.({database})}
                             <QueriesActivityBar database={database} />
                             <MetricsTabs
                                 metrics={metricOverview}

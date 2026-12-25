@@ -10,12 +10,12 @@ import {
     MapPin,
 } from '@gravity-ui/icons';
 import {
-    ActionTooltip,
     Card,
     DefinitionList,
     Flex,
     Icon,
     Label,
+    Popover,
     Progress,
     Text,
     Tooltip,
@@ -24,7 +24,6 @@ import {
 import type {LabelProps} from '@gravity-ui/uikit';
 
 import {EFlagToStatusName, EntityStatus} from '../../../../components/EntityStatus/EntityStatus';
-import {LabelWithHelpMark} from '../../../../components/LabelWithHelpMark/LabelWithHelpMark';
 import {Skeleton} from '../../../../components/Skeleton/Skeleton';
 import {
     healthcheckApi,
@@ -43,6 +42,7 @@ import {useClusterHealthcheckQueryParams} from '../../ClusterDrawerHealthcheck';
 import i18n from '../../i18n';
 
 import {BridgeDatabasesSummary} from './BridgeDatabasesSummary';
+import {BridgePileSyncDetails} from './BridgePileSyncDetails';
 import {getBridgeNodesProgress} from './bridgeInfo';
 import type {BridgePileHealthcheckTarget} from './bridgePileHealthcheck';
 import {getBridgePileHealthcheck} from './bridgePileHealthcheck';
@@ -115,6 +115,55 @@ function getBridgePileStateInfo(state?: BridgePileState): BridgePileStateInfo {
     }
 }
 
+function BridgePileStateLabel({pile}: {pile: TBridgePile}) {
+    const {label, theme, icon, help} = getBridgePileStateInfo(pile.State);
+    if (!label) {
+        return null;
+    }
+
+    if (!help && !pile.Sync) {
+        return (
+            <Label theme={theme} size="xs" icon={icon} className={b('state-label')}>
+                {label}
+            </Label>
+        );
+    }
+
+    const title =
+        pile.State === BridgePileState.PRIMARY && !pile.Sync
+            ? undefined
+            : i18n('title_bridge-pile-sync');
+
+    return (
+        <Popover
+            aria-label={title ?? label}
+            placement={['right-start', 'left-start', 'bottom-start']}
+            className={b('state-help-popover')}
+            hasArrow
+            enableSafePolygon
+            content={<BridgePileSyncDetails title={title} description={help} sync={pile.Sync} />}
+        >
+            <span
+                className={b('state-label')}
+                role="button"
+                tabIndex={0}
+                aria-label={
+                    title
+                        ? i18n('label_bridge-pile-sync-details', {
+                              status: label,
+                              pileName: pile.Name?.trim() || label,
+                          })
+                        : label
+                }
+            >
+                <Label theme={theme} size="xs" icon={icon} type="info">
+                    {label}
+                </Label>
+            </span>
+        </Popover>
+    );
+}
+
 interface BridgeInfoTableProps {
     piles: TBridgePile[];
     bridgeInfo?: TBridgeInfo;
@@ -143,45 +192,6 @@ const BridgePileCard = React.memo(function BridgePileCard({
     leavesIssues,
     onHealthcheckClick,
 }: BridgePileCardProps) {
-    const stateStatus = React.useMemo(() => {
-        const {label, theme, icon, help} = getBridgePileStateInfo(pile.State);
-        if (!label) {
-            return null;
-        }
-
-        if (pile.State === BridgePileState.PRIMARY && help) {
-            return (
-                <ActionTooltip title={help}>
-                    <span className={b('state-label')} tabIndex={0}>
-                        <Label theme={theme} size="xs" icon={icon}>
-                            {label}
-                        </Label>
-                    </span>
-                </ActionTooltip>
-            );
-        }
-
-        return (
-            <LabelWithHelpMark
-                theme={theme}
-                size="xs"
-                icon={icon}
-                className={b('state-label')}
-                contentGap={2}
-                help={help}
-                helpMarkProps={{
-                    className: b('state-help'),
-                    popoverProps: {
-                        placement: ['top', 'bottom'],
-                        className: b('state-help-popover'),
-                    },
-                }}
-            >
-                {label}
-            </LabelWithHelpMark>
-        );
-    }, [pile.State]);
-
     const pileHealthcheck = React.useMemo(
         () =>
             getBridgePileHealthcheck(
@@ -241,7 +251,7 @@ const BridgePileCard = React.memo(function BridgePileCard({
                         </Tooltip>
                     ) : null}
                 </Flex>
-                {stateStatus}
+                <BridgePileStateLabel pile={pile} />
             </Flex>
             <DefinitionList nameMaxWidth={115} className={text({variant: 'body-1'}, b('details'))}>
                 {hasRoleCounters ? (

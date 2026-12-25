@@ -188,7 +188,7 @@ export class ViewerAPI extends BaseYdbAPI {
 
     getSchema(
         {path, database}: {path: SchemaPathParam; database: string},
-        {concurrentId, signal}: AxiosOptions = {},
+        {concurrentId, timeout, signal}: AxiosOptions = {},
     ) {
         return this.get<Nullable<TEvDescribeSchemeResult>>(
             this.getPath('/viewer/json/describe'),
@@ -203,12 +203,22 @@ export class ViewerAPI extends BaseYdbAPI {
                 partitioning_info: false,
                 subs: 1,
             },
-            {concurrentId, requestConfig: {signal}},
+            {concurrentId, requestConfig: {signal}, timeout},
         );
     }
 
     getDescribe(
-        {path, database, timeout}: {path: SchemaPathParam; database: string; timeout?: number},
+        {
+            path,
+            database,
+            timeout,
+            askSchemeCache,
+        }: {
+            path: SchemaPathParam;
+            database: string;
+            timeout?: number;
+            askSchemeCache?: 'never';
+        },
         {concurrentId, signal}: AxiosOptions = {},
     ) {
         const schemaPath = this.getSchemaPath(path);
@@ -221,6 +231,7 @@ export class ViewerAPI extends BaseYdbAPI {
                 enums: true,
                 partition_stats: false,
                 subs: 0,
+                ask_scheme_cache: askSchemeCache,
             },
             {
                 concurrentId: concurrentId || `getDescribe|${database}|${schemaPath}`,

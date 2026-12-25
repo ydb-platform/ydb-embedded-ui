@@ -13,7 +13,7 @@ const testQuery = 'SELECT 1;';
 async function setStatisticsMode(queryEditor: QueryEditor, statisticsMode: StatisticsMode) {
     await queryEditor.clickGearButton();
     await queryEditor.settingsDialog.changeStatsLevel(statisticsMode);
-    await queryEditor.settingsDialog.clickButton(ButtonNames.Save);
+    await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
 }
 
 async function runQuery(queryEditor: QueryEditor) {
@@ -32,6 +32,14 @@ async function openResultActions(page: Page) {
     return controls;
 }
 
+function executionPlanSvg(page: Page) {
+    return page
+        .getByTitle('Execution Plan', {exact: true})
+        .contentFrame()
+        .frameLocator('iframe')
+        .locator('svg:root');
+}
+
 async function downloadExecutionPlan(page: Page) {
     const statuses: number[] = [];
     page.on('response', (response) => {
@@ -43,19 +51,7 @@ async function downloadExecutionPlan(page: Page) {
         }
     });
     await openResultActions(page);
-    const image = page.getByRole('img', {name: 'Execution Plan', exact: true});
-    await expect(image).toBeVisible();
-    await expect
-        .poll(() =>
-            image.evaluate(
-                (element) =>
-                    element instanceof HTMLImageElement &&
-                    element.complete &&
-                    element.naturalWidth > 0 &&
-                    element.naturalHeight > 0,
-            ),
-        )
-        .toBe(true);
+    await expect(executionPlanSvg(page)).toBeVisible();
     expect(statuses).toEqual([200]);
 
     const downloadPromise = page.waitForEvent('download');
@@ -84,7 +80,7 @@ test.describe('Plan to SVG functionality @query-editor-redesign', () => {
 
         const downloadButton = page.getByRole('button', {name: 'Download .SVG', exact: true});
         await expect(downloadButton).toBeVisible();
-        await expect(page.getByRole('img', {name: 'Execution Plan'})).toBeVisible();
+        await expect(executionPlanSvg(page)).toBeVisible();
     });
 
     test('downloads a Profile execution plan as SVG', async ({page}) => {
@@ -100,7 +96,7 @@ test.describe('Plan to SVG functionality @query-editor-redesign', () => {
             await queryEditor.clickGearButton();
             await queryEditor.settingsDialog.changeQueryMode(mode);
             await queryEditor.settingsDialog.changeStatsLevel(STATISTICS_MODES.none);
-            await queryEditor.settingsDialog.clickButton(ButtonNames.Save);
+            await queryEditor.settingsDialog.clickButton(ButtonNames.Apply);
             const query = `SELECT NodeId FROM \`${database}/.sys/nodes\` LIMIT 1;`;
             await queryEditor.setQuery(query);
 

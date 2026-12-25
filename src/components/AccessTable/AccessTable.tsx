@@ -32,11 +32,8 @@ export interface AccessTableProps<Row extends AccessTableRow = AccessTableRow> {
     columnOptions?: Partial<
         Record<'subject' | 'explicit' | 'effective', Pick<Column<Row>, 'header' | 'width'>>
     >;
-    /**
-     * Render a custom avatar in the Subject cell.
-     * Return `null` or `undefined` to use the default initials avatar.
-     */
-    renderSubjectAvatar?: (row: Row) => React.ReactNode;
+    /** Render the Subject cell, including any custom avatar. Return `null` or `undefined` for the default cell. */
+    renderSubject?: (row: Row) => React.ReactNode;
     /** Actions inside the Explicit rights cell. Supply accessible names for interactive controls. */
     renderExplicitActions?: (row: Row) => React.ReactNode;
     /** Optional chip themes for the two rights columns. */
@@ -54,7 +51,7 @@ export function AccessTable<Row extends AccessTableRow>({
     data,
     additionalColumns,
     columnOptions,
-    renderSubjectAvatar,
+    renderSubject,
     renderExplicitActions,
     renderRowActions,
     rightsChipTheme,
@@ -67,16 +64,19 @@ export function AccessTable<Row extends AccessTableRow>({
             {
                 name: 'subject',
                 width: columnOptions?.subject?.width ?? 210,
+                className: b('subject-cell'),
                 get header() {
                     return columnOptions?.subject?.header ?? i18n('field_subject');
                 },
-                render: ({row}) => (
-                    <SubjectWithAvatar
-                        subject={row.subject}
-                        title={row.subjectDescription}
-                        avatar={renderSubjectAvatar?.(row)}
-                    />
-                ),
+                render: ({row}) =>
+                    renderSubject?.(row) ?? (
+                        <SubjectWithAvatar
+                            subject={row.subject}
+                            title={row.subjectDescription}
+                            avatarSize="s"
+                            textVariant="body-short"
+                        />
+                    ),
             },
             ...(additionalColumns ?? []),
             {
@@ -93,7 +93,7 @@ export function AccessTable<Row extends AccessTableRow>({
                     );
                 },
                 render: ({row}) => (
-                    <Flex alignItems="center" className={b('explicit')}>
+                    <Flex alignItems="flex-start" className={b('explicit')}>
                         <Rights
                             rights={row.explicit}
                             theme={rightsChipTheme?.explicit ?? 'normal'}
@@ -142,7 +142,7 @@ export function AccessTable<Row extends AccessTableRow>({
         [
             additionalColumns,
             columnOptions,
-            renderSubjectAvatar,
+            renderSubject,
             renderExplicitActions,
             renderRowActions,
             rightsChipTheme,

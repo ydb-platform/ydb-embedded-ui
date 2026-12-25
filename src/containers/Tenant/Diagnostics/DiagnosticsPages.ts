@@ -35,6 +35,7 @@ export type DatabasePagesDisplay = 'all' | 'database' | 'diagnostics';
 
 interface GetPagesOptions {
     hasTopicData?: boolean;
+    hasTopicMonitoring?: boolean;
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
@@ -141,6 +142,10 @@ const partitions = {
 const topicData = {
     id: TENANT_DIAGNOSTICS_TABS_IDS.topicData,
     title: i18n('title_data'),
+};
+const topicMonitoring = {
+    id: TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring,
+    title: i18n('title_monitoring'),
 };
 
 const configs = {
@@ -252,7 +257,17 @@ const DIR_PAGES = [overview, topShards, nodes, describe, access];
 
 const CDC_STREAM_PAGES = [overview, consumers, partitions, topicData, nodes, describe, access];
 const CDC_STREAM_IMPL_PAGES = [overview, nodes, tablets, describe, access];
-const TOPIC_PAGES = [overview, consumers, partitions, topicData, nodes, tablets, describe, access];
+const TOPIC_PAGES = [
+    overview,
+    consumers,
+    partitions,
+    topicData,
+    topicMonitoring,
+    nodes,
+    tablets,
+    describe,
+    access,
+];
 
 const EXTERNAL_DATA_SOURCE_PAGES = [overview, describe, access];
 const EXTERNAL_TABLE_PAGES = [overview, schema, describe, access];
@@ -338,6 +353,9 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
 
     if (!options.hasTopicData) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.topicData);
+    }
+    if (!options.hasTopicMonitoring) {
+        removals.push(TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring);
     }
     if (!options.hasStorageUsage) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.storageUsage);

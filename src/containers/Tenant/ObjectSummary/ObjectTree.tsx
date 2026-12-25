@@ -1,6 +1,9 @@
+import React from 'react';
+
 import {Loader} from '../../../components/Loader';
 import {useClusterWithProxy} from '../../../store/reducers/cluster/cluster';
 import {useGetSchemaQuery} from '../../../store/reducers/schema/schema';
+import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import {useTenantQueryParams} from '../useTenantQueryParams';
 
 import {SchemaTree} from './SchemaTree/SchemaTree';
@@ -22,6 +25,16 @@ function prepareSchemaRootName(name: string | undefined, fallback: string): stri
 }
 
 export function ObjectTree({database, path, databaseFullPath}: ObjectTreeProps) {
+    const {scope} = useTenantBaseInfo(database);
+    const [treeIdentity, setTreeIdentity] = React.useState({scope, path: databaseFullPath});
+
+    if (
+        treeIdentity.scope !== scope ||
+        (databaseFullPath && treeIdentity.path !== databaseFullPath)
+    ) {
+        setTreeIdentity({scope, path: databaseFullPath});
+    }
+
     const useMetaProxy = useClusterWithProxy();
     const {data: tenantData = {}, isLoading} = useGetSchemaQuery({
         path: databaseFullPath,
@@ -29,34 +42,27 @@ export function ObjectTree({database, path, databaseFullPath}: ObjectTreeProps) 
         database,
         useMetaProxy,
     });
-    const pathData = tenantData?.PathDescription?.Self;
-
+    const pathData = tenantData.PathDescription?.Self;
+    const showLoader = !pathData && isLoading;
     const {handleSchemaChange} = useTenantQueryParams();
-
-    if (!pathData && isLoading) {
-        // If Loader isn't wrapped with div, SplitPane doesn't calculate panes height correctly
-        return (
-            <div>
-                <Loader />
-            </div>
-        );
-    }
 
     return (
         <div className={b('tree-wrapper')}>
-            <div className={b('tree-header')}>{i18n('title_navigation')}</div>
-            <div className={b('tree')}>
-                {pathData ? (
-                    <SchemaTree
-                        database={database}
-                        databaseFullPath={databaseFullPath}
-                        // ensure it has the leading slash
-                        rootName={prepareSchemaRootName(pathData.Name, databaseFullPath)}
-                        rootType={pathData.PathType}
-                        currentPath={path}
-                        onActivePathUpdate={handleSchemaChange}
-                    />
-                ) : null}
+            {showLoader ? (
+                <Loader />
+            ) : (
+                <div className={b('tree-header')}>{i18n('title_navigation')}</div>
+            )}
+            <div className={b('tree')} hidden={showLoader}>
+                <SchemaTree
+                    key={JSON.stringify(treeIdentity)}
+                    database={database}
+                    databaseFullPath={databaseFullPath}
+                    rootName={pathData && prepareSchemaRootName(pathData.Name, databaseFullPath)}
+                    rootType={pathData?.PathType}
+                    currentPath={path}
+                    onActivePathUpdate={handleSchemaChange}
+                />
             </div>
         </div>
     );

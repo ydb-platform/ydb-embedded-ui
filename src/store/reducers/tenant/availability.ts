@@ -26,6 +26,11 @@ export function getDatabasePath(tenant?: TTenant) {
     return tenant?.Name || tenant?.ControlPlane?.labels?.database_path || undefined;
 }
 
+/** A link can identify the database by its absolute path or by its ID. */
+export function resolveDatabasePath(database: string, databaseFullPath?: string) {
+    return databaseFullPath || (database.startsWith('/') ? database : '');
+}
+
 /**
  * Database name to show. Without a path the control plane display name is used,
  * which is a title and never a path or an identity.
@@ -69,12 +74,14 @@ export function isTenantRequestReady({
     whoamiData,
     whoamiError,
     clusterInfoResolved,
+    isDatabaseAccessError,
 }: {
     whoamiData?: TUserToken;
     whoamiError?: unknown;
     clusterInfoResolved: boolean;
+    isDatabaseAccessError?: (error: unknown) => boolean;
 }) {
-    if (isAccessError(whoamiError)) {
+    if (isAccessError(whoamiError) || isDatabaseAccessError?.(whoamiError)) {
         return false;
     }
     if (!whoamiData && !whoamiError) {
@@ -85,48 +92,55 @@ export function isTenantRequestReady({
     return whoamiData?.IsViewerAllowed !== true || clusterInfoResolved;
 }
 
-interface DatabaseAvailabilityParams {
+interface DatabaseAccessErrorParams {
+    whoamiError?: unknown;
+    capabilitiesError?: unknown;
+    tenantError?: unknown;
+    isDatabaseAccessError?: (error: unknown) => boolean;
+}
+
+interface DatabaseAvailabilityParams extends DatabaseAccessErrorParams {
     database: string;
     /** Control plane id of the database when the link provides it */
     databaseId?: string;
     /** Whether the composite (runtime + control plane) tenant API is used */
     composite: boolean;
     whoamiData?: TUserToken;
-    whoamiError?: unknown;
-    capabilitiesError?: unknown;
     clusterInfoResolved: boolean;
     tenantData?: TenantInfoData;
-    tenantError?: unknown;
 }
 
-export function getDatabaseAvailability({
-    database,
-    databaseId,
-    composite,
-    whoamiData,
+export function getDatabaseAccessError({
     whoamiError,
     capabilitiesError,
-    clusterInfoResolved,
-    tenantData,
     tenantError,
-}: DatabaseAvailabilityParams): DatabaseAvailability {
-    // An authorization failure from any source wins over data retained from earlier requests.
+    isDatabaseAccessError,
+}: DatabaseAccessErrorParams) {
     const requests = [
         {source: 'whoami', error: whoamiError},
         {source: 'capabilities', error: capabilitiesError},
         {source: 'tenant', error: tenantError},
     ] as const;
-    const denied = requests.find(({error}) => isAccessError(error));
+    return requests.find(
+        ({source, error}) =>
+            isAccessError(error) || (source !== 'capabilities' && isDatabaseAccessError?.(error)),
+    );
+}
+
+export function getDatabaseAvailability(params: DatabaseAvailabilityParams): DatabaseAvailability {
+    // An authorization failure from any source wins over data retained from earlier requests.
+    const denied = getDatabaseAccessError(params);
     if (denied) {
         return {status: 'access-error', ...denied};
     }
-    if (!isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved})) {
+    if (!isTenantRequestReady(params)) {
         return {status: 'loading'};
     }
-    if (!composite) {
+    if (!params.composite) {
         return {status: 'legacy'};
     }
 
+    const {database, databaseId, whoamiError, tenantData, tenantError} = params;
     // The composite API answered without a record of this database and without the runtime.
     const viewerError = getReportedViewerError(tenantError);
     if (viewerError) {

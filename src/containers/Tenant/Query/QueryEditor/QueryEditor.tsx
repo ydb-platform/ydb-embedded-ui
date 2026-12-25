@@ -126,7 +126,7 @@ export default function QueryEditor({
 
     const isResultLoaded = Boolean(result);
 
-    const [querySettings, setQuerySettings] = useQueryExecutionSettings();
+    const [savedQuerySettings, updateQuerySettings, profileConfirmed] = useQueryExecutionSettings();
     const enableTracingLevel = useTracingLevelOptionAvailable();
     const [lastQueryExecutionSettings, setLastQueryExecutionSettings] =
         useLastQueryExecutionSettings();
@@ -142,11 +142,14 @@ export default function QueryEditor({
         SETTING_KEYS.BINARY_DATA_IN_PLAIN_TEXT_DISPLAY,
     );
 
-    const {
-        resourcePools,
-        normalizedResourcePool,
-        isLoading: isResourcePoolsLoading,
-    } = useResourcePools(database, querySettings.resourcePool);
+    const {normalizedResourcePool, isLoading: isResourcePoolsLoading} = useResourcePools(
+        database,
+        savedQuerySettings.resourcePool,
+    );
+    const querySettings =
+        profileConfirmed || isResourcePoolsLoading
+            ? savedQuerySettings
+            : {...savedQuerySettings, resourcePool: normalizedResourcePool};
 
     const encodeTextWithBase64 = !binaryDataInPlainTextDisplay;
 
@@ -244,20 +247,16 @@ export default function QueryEditor({
             return;
         }
 
-        if (querySettings.resourcePool === normalizedResourcePool) {
+        if (savedQuerySettings.resourcePool === normalizedResourcePool) {
             return;
         }
 
-        setQuerySettings({
-            ...querySettings,
-            resourcePool: normalizedResourcePool,
-        });
+        updateQuerySettings({resourcePool: normalizedResourcePool});
     }, [
         isResourcePoolsLoading,
         normalizedResourcePool,
-        querySettings,
-        resourcePools.length,
-        setQuerySettings,
+        savedQuerySettings.resourcePool,
+        updateQuerySettings,
     ]);
 
     const tableSettings = React.useMemo(() => {
@@ -733,7 +732,6 @@ export default function QueryEditor({
                             type={type}
                             subType={subType}
                             theme={theme}
-                            key={result?.queryId}
                             result={result}
                             database={database}
                             databaseFullPath={databaseFullPath}
@@ -797,6 +795,7 @@ function Result({
     if (result) {
         return (
             <QueryResultViewer
+                key={result.queryId}
                 result={result}
                 resultType={result?.type}
                 theme={theme}

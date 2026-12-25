@@ -6,16 +6,16 @@ import {ResponseError} from '../../../../components/Errors/ResponseError';
 import {Loader} from '../../../../components/Loader';
 import {ResizeableDataTable} from '../../../../components/ResizeableDataTable/ResizeableDataTable';
 import {Search} from '../../../../components/Search';
-import {useClusterWithProxy} from '../../../../store/reducers/cluster/cluster';
+import type {TopicParams} from '../../../../store/reducers/topic/topic';
 import {
     selectPreparedConsumersData,
     selectPreparedTopicStats,
-    topicApi,
 } from '../../../../store/reducers/topic/topic';
+import {useTopic} from '../../../../store/reducers/topic/useTopic';
 import type {EPathType} from '../../../../types/api/schema';
 import {cn} from '../../../../utils/cn';
 import {DEFAULT_TABLE_SETTINGS} from '../../../../utils/constants';
-import {useAutoRefreshInterval, useTypedSelector} from '../../../../utils/hooks';
+import {useAutoRefreshInterval} from '../../../../utils/hooks';
 import {isCdcStreamEntityType} from '../../utils/schema';
 
 import {ConsumersTopicStats} from './TopicStats';
@@ -26,31 +26,19 @@ import './Consumers.scss';
 
 const b = cn('ydb-diagnostics-consumers');
 
-interface ConsumersProps {
-    path: string;
-    database: string;
-    databaseFullPath: string;
+interface ConsumersProps extends TopicParams {
     type?: EPathType;
 }
 
-export const Consumers = ({path, database, type, databaseFullPath}: ConsumersProps) => {
+export const Consumers = ({type, ...params}: ConsumersProps) => {
     const isCdcStream = isCdcStreamEntityType(type);
-    const useMetaProxy = useClusterWithProxy();
 
     const [searchValue, setSearchValue] = React.useState('');
 
-    const [autoRefreshInterval] = useAutoRefreshInterval();
-    const {currentData, isFetching, error} = topicApi.useGetTopicQuery(
-        {path, database, databaseFullPath, useMetaProxy},
-        {pollingInterval: autoRefreshInterval},
-    );
-    const loading = isFetching && currentData === undefined;
-    const consumers = useTypedSelector((state) =>
-        selectPreparedConsumersData(state, path, database, databaseFullPath, useMetaProxy),
-    );
-    const topic = useTypedSelector((state) =>
-        selectPreparedTopicStats(state, path, database, databaseFullPath, useMetaProxy),
-    );
+    const [pollingInterval] = useAutoRefreshInterval();
+    const {currentData, isLoading, error} = useTopic(params, {pollingInterval});
+    const consumers = selectPreparedConsumersData(currentData);
+    const topic = selectPreparedTopicStats(currentData);
 
     const dataToRender = React.useMemo(() => {
         if (!consumers) {
@@ -68,7 +56,7 @@ export const Consumers = ({path, database, type, databaseFullPath}: ConsumersPro
         setSearchValue(value);
     };
 
-    if (loading) {
+    if (isLoading) {
         return <Loader size="m" />;
     }
 

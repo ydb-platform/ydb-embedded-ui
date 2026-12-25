@@ -1,5 +1,6 @@
 import {isNil} from 'lodash';
 
+import type {TransitioningTenant} from '../../../types/api/meta';
 import type {PoolName, TPoolStats} from '../../../types/api/nodes';
 import type {TTenant} from '../../../types/api/tenant';
 import {EType} from '../../../types/api/tenant';
@@ -401,6 +402,46 @@ export const prepareTenants = (
         };
     });
 };
+
+export function mergeTenantTransitions(
+    tenants: PreparedTenant[],
+    transitions: TransitioningTenant[],
+    metaErrors?: PreparedTenant['metaErrors'],
+): PreparedTenant[] {
+    const deletingViewerTenants = new Set<string>();
+    const controlPlaneOnly: Array<Omit<TransitioningTenant, 'ViewerName'>> = [];
+    for (const {Cluster, ControlPlane, Id, Name, Type, ViewerName} of transitions) {
+        const {status} = ControlPlane;
+        if (ViewerName) {
+            // An overlay belongs to an existing Viewer row, even when that row is absent here.
+            if (status === 'DELETING') {
+                deletingViewerTenants.add(JSON.stringify([Cluster, ViewerName]));
+            }
+        } else if (status === 'PROVISIONING' || status === 'DELETING') {
+            controlPlaneOnly.push({Cluster, ControlPlane, Id, Name, Type});
+        }
+    }
+
+    return [
+        ...tenants.map(
+            (tenant): PreparedTenant =>
+                deletingViewerTenants.has(JSON.stringify([tenant.Cluster, tenant.Name]))
+                    ? {...tenant, transitionStatus: 'DELETING'}
+                    : tenant,
+        ),
+        ...prepareTenants(controlPlaneOnly, metaErrors).map(
+            (tenant, index): PreparedTenant => ({
+                ...tenant,
+                controlPlaneName:
+                    tenant.Name || tenant.ControlPlane?.name
+                        ? tenant.controlPlaneName
+                        : controlPlaneOnly[index].Id,
+                transitionStatus: controlPlaneOnly[index].ControlPlane.status,
+                isControlPlaneOnly: true,
+            }),
+        ),
+    ];
+}
 
 function calculateUsage(valueUsed?: number, valueLimit?: number): number | undefined {
     if (valueUsed && valueLimit) {

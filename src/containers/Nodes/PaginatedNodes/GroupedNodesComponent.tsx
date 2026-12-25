@@ -2,8 +2,8 @@ import React from 'react';
 
 import {isNil} from 'lodash';
 
-import {DataIssuesIndicator} from '../../../components/DataIssuesAlert/DataIssuesIndicator';
 import {EmptyTableGroups} from '../../../components/DataIssuesAlert/EmptyTableGroups';
+import {useDataIssuesToast} from '../../../components/DataIssuesAlert/useDataIssuesToast';
 import {ResponseError} from '../../../components/Errors/ResponseError';
 import type {PaginatedTableData} from '../../../components/PaginatedTable';
 import {PaginatedTableWithLayout} from '../../../components/PaginatedTable/PaginatedTableWithLayout';
@@ -192,6 +192,8 @@ export function GroupedNodesComponent({
     const {issues, problems, rowsMayBeMissing, getGroupChunkDataChangeHandler} =
         useGroupedTableDataIssues({type: 'nodes', hasDatabase: Boolean(database)}, currentData);
 
+    useDataIssuesToast({issues, problems, database});
+
     // Initialize the table state with the API data
     const initialState = React.useMemo(
         () => ({
@@ -251,9 +253,6 @@ export function GroupedNodesComponent({
                     entitiesCountCurrent={found}
                     entitiesCountTotal={total}
                     entitiesLoading={isLoading}
-                    dataIssuesIndicator={
-                        <DataIssuesIndicator compact issues={issues} problems={problems} />
-                    }
                     withGroupBySelect
                 />
             }

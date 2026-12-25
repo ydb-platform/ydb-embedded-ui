@@ -40,6 +40,7 @@ export function Header() {
         handleEditCluster,
         handleDeleteCluster,
         databaseData,
+        canRenderDatabaseExtension,
         isDatabaseDataLoading,
         isRuntimeUnavailable,
         clusterLinks,
@@ -90,6 +91,7 @@ export function Header() {
                 <HeaderLeftControls
                     database={database}
                     databaseData={databaseData}
+                    canRenderDatabaseExtension={canRenderDatabaseExtension}
                     isDatabaseDataLoading={isDatabaseDataLoading}
                     isRuntimeUnavailable={isRuntimeUnavailable}
                 />
