@@ -13,7 +13,10 @@ import {HealthcheckDrawer} from '../HealthcheckDrawer';
 jest.mock('../HealthcheckDrawer', () => ({
     HealthcheckDrawer: jest.fn(({children}: {children: React.ReactNode}) => children),
 }));
-jest.mock('../../../../../utils/hooks', () => ({useTypedSelector: () => undefined}));
+jest.mock('../../../../../utils/hooks', () => ({
+    useTypedSelector: () => undefined,
+    useTypedDispatch: () => jest.fn(),
+}));
 jest.mock('../../../../../utils/hooks/useWhoami', () => ({
     useIsUserAllowedToMakeChanges: () => true,
 }));

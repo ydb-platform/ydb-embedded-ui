@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 
+import {EFlag} from '../../src/types/api/enums';
 import type {MetaTenants, TransitioningTenant} from '../../src/types/api/meta';
 import type {TTenant} from '../../src/types/api/tenant';
 import {State} from '../../src/types/api/tenant';
@@ -1007,7 +1008,87 @@ test('My databases opens the right healthcheck for rows with empty IDs', async (
     await expect(page.getByTestId('database-list-healthcheck-details')).toContainText('/db/second');
 });
 
-for (const scenario of ['removed', 'serverless', 'other cluster', 'renamed'] as const) {
+const viewerOrders = {...ordersDatabase, Id: 'viewer-orders', Overall: EFlag.Green};
+const metaOrders = {
+    ...viewerOrders,
+    Id: 'cp-orders',
+    KnownIds: [viewerOrders.Id],
+    ControlPlane: {id: 'cp-orders', status: 'RUNNING'},
+};
+
+async function openPollingHealthcheck(page: Page, response: MetaTenants) {
+    await page.clock.install();
+    await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '15000'));
+    await mockDatabaseTransitions(page, response);
+    await page.goto(databasesUrl + '&healthcheckFixture');
+    await transitionRow(page, 'orders').getByText('Good', {exact: true}).click();
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    await expect(drawer).toContainText('/db/orders');
+    return drawer;
+}
+
+for (const change of ['lost', 'restored'] as const) {
+    test(`My databases keeps healthcheck filters when Control Plane data is ${change}`, async ({
+        page,
+    }) => {
+        const full = {databases: [metaOrders], errors: undefined};
+        const partial = {
+            databases: [viewerOrders],
+            errors: {control_plane: 'Control plane unavailable'},
+        };
+        const response = {...(change === 'lost' ? full : partial)};
+        const drawer = await openPollingHealthcheck(page, response);
+        const search = drawer.getByPlaceholder('Search issue...');
+        await drawer.getByRole('radio', {name: /Compute/}).check();
+        await drawer.getByRole('radio', {name: /Storage/}).check();
+        await search.fill('warning');
+        const hasFilter = (url: URL) =>
+            url.searchParams.get('view') === 'storage' &&
+            url.searchParams.get('issuesFilter') === 'warning';
+        await expect(page).toHaveURL(hasFilter);
+
+        Object.assign(response, change === 'lost' ? partial : full);
+        const database = change === 'lost' ? '/db/orders' : 'cp-orders';
+        const [request] = await Promise.all([
+            page.waitForRequest('**/viewer/json/healthcheck?*'),
+            page.clock.fastForward(15000),
+        ]);
+        expect(new URL(request.url()).searchParams.get('database')).toBe(database);
+        const warning = page.getByTestId('data-issues-alert');
+        await expect(warning).toHaveCount(change === 'lost' ? 1 : 0);
+        await expect(drawer).toBeVisible();
+        await expect(search).toHaveValue('warning');
+        await expect(page).toHaveURL(hasFilter);
+    });
+}
+
+test('My databases leaves fullscreen when the selected healthcheck database disappears', async ({
+    page,
+}) => {
+    const sales = {...viewerOrders, Name: '/db/sales', Id: 'sales'};
+    const response = {databases: [viewerOrders, sales]};
+    const drawer = await openPollingHealthcheck(page, response);
+    await drawer.getByRole('button', {name: 'Fullscreen'}).click();
+    const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+    await expect(fullscreen.getByPlaceholder('Search issue...')).toBeVisible();
+
+    response.databases = [sales];
+    await page.clock.fastForward(15000);
+    await expect(drawer).toBeHidden();
+    await transitionRow(page, 'sales').getByText('Good', {exact: true}).click();
+    await expect(drawer).toContainText('/db/sales');
+    await expect(fullscreen).toHaveCount(0);
+    await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+});
+
+for (const scenario of [
+    'removed',
+    'serverless',
+    'other cluster',
+    'renamed',
+    'recreated',
+    'ambiguous',
+] as const) {
     test(`My databases revalidates the open healthcheck after refresh (${scenario})`, async ({
         page,
     }) => {
@@ -1016,6 +1097,8 @@ for (const scenario of ['removed', 'serverless', 'other cluster', 'renamed'] as 
             ...(scenario === 'serverless' && {Type: 'Serverless'}),
             ...(scenario === 'other cluster' && {Cluster: 'beta'}),
             ...(scenario === 'renamed' && {Name: '/db/archive'}),
+            ...(scenario === 'recreated' && {Id: 'new-id'}),
+            ...(scenario === 'ambiguous' && {Id: 'first', KnownIds: ['db-id-1']}),
         };
         await mockDatabases(page, [ordersDatabase]);
         await page.goto(healthcheckListUrl + '&search=orders');
@@ -1030,7 +1113,11 @@ for (const scenario of ['removed', 'serverless', 'other cluster', 'renamed'] as 
         });
         await page.route('**/meta/databases?*', async (route) => {
             await pending;
-            await route.fulfill({json: {databases: scenario === 'removed' ? [] : [updated]}});
+            const databases = scenario === 'removed' ? [] : [updated];
+            if (scenario === 'ambiguous') {
+                databases.push({...updated, Id: 'second', Name: '/db/another'});
+            }
+            await route.fulfill({json: {databases}});
         });
         try {
             const request = page.waitForRequest('**/meta/databases?*');
@@ -1051,7 +1138,9 @@ for (const scenario of ['removed', 'serverless', 'other cluster', 'renamed'] as 
             await expect(drawer).toBeVisible();
         } else {
             await expect(drawer).toBeHidden();
-            await expect(check).toHaveCount(scenario === 'other cluster' ? 1 : 0);
+            await expect(check).toHaveCount(
+                scenario === 'removed' || scenario === 'serverless' ? 0 : 1,
+            );
         }
     });
 }

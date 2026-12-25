@@ -1,18 +1,48 @@
 import React from 'react';
 
+import {disableFullscreen} from '../../store/reducers/fullscreen';
 import {
     selectAllHealthcheckInfo,
     selectCheckStatus,
 } from '../../store/reducers/healthcheckInfo/healthcheckInfo';
-import {useTypedSelector} from '../../utils/hooks';
+import {useTypedDispatch, useTypedSelector} from '../../utils/hooks';
 import {Healthcheck} from '../Tenant/Healthcheck/Healthcheck';
 import {HealthcheckDrawer} from '../Tenant/Healthcheck/components/HealthcheckDrawer';
 import {getDatabaseHealthcheckAssistantTarget} from '../Tenant/Healthcheck/utils';
 import tenantI18n from '../Tenant/i18n';
 import {useTenantQueryParams} from '../Tenant/useTenantQueryParams';
 
-import {getDatabaseRowKey} from './databaseRowKey';
 import type {DatabaseListState, DatabaseRow} from './types';
+
+function getHealthcheckSelection({Cluster, Id, KnownIds, ControlPlane, Name}: DatabaseRow) {
+    // Meta can move the Viewer ID between Id and KnownIds on a partial response.
+    const ids = new Set([Id, ControlPlane?.id, ...(KnownIds ?? [])].filter(Boolean));
+    return {cluster: Cluster, path: Name, ids};
+}
+
+function findHealthcheckRow(
+    rows: DatabaseRow[],
+    {cluster, path, ids}: ReturnType<typeof getHealthcheckSelection>,
+) {
+    const matchesId = (id?: string) => ids.has(id);
+    let match: DatabaseRow | undefined;
+    for (const row of rows) {
+        if (!row.canOpenHealthcheck || row.Cluster !== cluster) {
+            continue;
+        }
+        // A path may be reused after deletion. Only use it when neither row has IDs.
+        const matches = ids.size
+            ? matchesId(row.Id) || matchesId(row.ControlPlane?.id) || row.KnownIds?.some(matchesId)
+            : row.Name === path && !row.Id && !row.ControlPlane?.id && !row.KnownIds?.some(Boolean);
+        if (matches) {
+            if (match) {
+                return undefined;
+            }
+            match = row;
+        }
+    }
+    return match;
+}
 
 interface DatabaseDrawerHealthcheckProps {
     children: (openHealthcheck: DatabaseListState['openHealthcheck']) => React.ReactNode;
@@ -25,18 +55,14 @@ export function DatabaseDrawerHealthcheck({
     clusterName,
     rows,
 }: DatabaseDrawerHealthcheckProps) {
-    const [selectedKey, setSelectedKey] = React.useState<string>();
+    const dispatch = useTypedDispatch();
+    const [selection, setSelection] = React.useState<ReturnType<typeof getHealthcheckSelection>>();
     const {handleIssuesFilterChange, handleHealthcheckViewChange} = useTenantQueryParams();
 
     // Resolve against the unfiltered list so a search cannot hide the selected database.
     const selectedTenant = React.useMemo(
-        () =>
-            selectedKey
-                ? rows.find(
-                      (row) => row.canOpenHealthcheck && getDatabaseRowKey(row) === selectedKey,
-                  )
-                : undefined,
-        [rows, selectedKey],
+        () => (selection ? findHealthcheckRow(rows, selection) : undefined),
+        [rows, selection],
     );
     const database = selectedTenant?.link?.database ?? '';
     const databaseName = selectedTenant?.Name ?? '';
@@ -52,21 +78,23 @@ export function DatabaseDrawerHealthcheck({
 
     const openHealthcheck = React.useCallback((row: DatabaseRow) => {
         if (row.canOpenHealthcheck && row.link?.database) {
-            setSelectedKey(getDatabaseRowKey(row));
+            setSelection(getHealthcheckSelection(row));
         }
     }, []);
 
     const handleCloseDrawer = React.useCallback(() => {
-        setSelectedKey(undefined);
+        setSelection(undefined);
         handleIssuesFilterChange(undefined);
         handleHealthcheckViewChange(undefined);
     }, [handleHealthcheckViewChange, handleIssuesFilterChange]);
 
     React.useEffect(() => {
-        if (selectedKey && !selectedTenant) {
+        if (selection && !selectedTenant) {
+            // The drawer can disappear before the user exits fullscreen.
+            dispatch(disableFullscreen());
             handleCloseDrawer();
         }
-    }, [selectedKey, selectedTenant, handleCloseDrawer]);
+    }, [selection, selectedTenant, dispatch, handleCloseDrawer]);
 
     const renderDrawerContent = React.useCallback(() => {
         if (!database) {
