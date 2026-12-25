@@ -1,7 +1,7 @@
 import {authenticationApi} from '../store/reducers/authentication/authentication';
 import {selectDatabaseCapabilities} from '../store/reducers/capabilities/capabilities';
+import {getDatabaseAccessError} from '../store/reducers/tenant/availability';
 import {useTypedSelector} from '../utils/hooks/useTypedSelector';
-import {isAccessError} from '../utils/response';
 
 import {uiFactory} from './uiFactory';
 
@@ -27,11 +27,18 @@ export function useCanRenderDatabaseExtension(
         !database ||
         (!uiFactory.renderDatabaseHeaderExtension && !uiFactory.renderDatabaseOverviewExtension);
     const whoami = authenticationApi.endpoints.whoami.useQueryState({database}, {skip});
-    const capabilitiesDenied = useTypedSelector(
-        (state) => !skip && isAccessError(selectDatabaseCapabilities(state, database).error),
+    const capabilitiesError = useTypedSelector((state) =>
+        skip ? undefined : selectDatabaseCapabilities(state, database).error,
     );
-    const checkDatabaseAccessError = useDatabaseAccessErrorCheck(skip ? undefined : database);
-    const denied = (error: unknown) => isAccessError(error) || checkDatabaseAccessError?.(error);
+    const isDatabaseAccessError = useDatabaseAccessErrorCheck(skip ? undefined : database);
 
-    return !skip && !capabilitiesDenied && !denied(whoami.error) && !denied(tenantError);
+    return (
+        !skip &&
+        !getDatabaseAccessError({
+            whoamiError: whoami.error,
+            capabilitiesError,
+            tenantError,
+            isDatabaseAccessError,
+        })
+    );
 }
