@@ -87,7 +87,10 @@ export const selectCheckStatus = createSelector(
     (state: RootState) => state,
     (_state: RootState, database: string, clusterName?: string) =>
         createGetHealthcheckInfoSelector(database, clusterName),
-    (state: RootState, selectGetPost) => selectGetPost(state).data?.self_check_result,
+    (state: RootState, selectHealthcheck) => {
+        const {data, error} = selectHealthcheck(state);
+        return error ? undefined : data?.self_check_result;
+    },
 );
 
 const getIssuesLog = createSelector(

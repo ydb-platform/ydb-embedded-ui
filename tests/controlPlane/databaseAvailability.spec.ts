@@ -246,6 +246,82 @@ test('the previous navigation reports the outage and offers a retry', async ({pa
     await expect(page.getByRole('radio', {name: 'Query'})).toBeEnabled();
 });
 
+test('a failed healthcheck stays clickable during refresh and recovers without a reload', async ({
+    page,
+}) => {
+    await mockApi(page, {calls: [], healthy: true});
+    const healthcheck = '**/viewer/json/healthcheck?*';
+    await page.route(healthcheck, (route) =>
+        route.fulfill({status: 503, contentType: 'text/plain', body: 'NodeDisconnected'}),
+    );
+    await page.goto(
+        '/database?database=/db&clusterName=scope-a&databasePage=diagnostics&diagnosticsTab=nodes',
+    );
+    const header = page.getByRole('banner');
+    const label = header.getByRole('button', {name: 'Healthcheck unavailable', exact: true});
+    await expect(label).toBeVisible();
+
+    const response = Promise.withResolvers<void>();
+    await page.route(healthcheck, async (route) => {
+        await response.promise;
+        await route.fulfill({json: {self_check_result: 'GOOD', issue_log: []}});
+    });
+    try {
+        await Promise.all([
+            page.waitForRequest(healthcheck),
+            page.getByRole('button', {name: 'Refresh', exact: true}).click(),
+        ]);
+        const drawer = page.getByTestId('tenant-healthcheck-details');
+        const checkDetails = async () => {
+            await expect(label).toBeVisible();
+            await label.click();
+            await expect(drawer).toContainText('NodeDisconnected');
+            await page.keyboard.press('Escape');
+            await expect(drawer).toBeHidden();
+        };
+        await checkDetails();
+        await checkDetails();
+    } finally {
+        response.resolve();
+    }
+    await expect(header.getByRole('button', {name: 'Good: 0 issues', exact: true})).toBeVisible();
+});
+
+test('a failed healthcheck refresh clears the previous status in the header and drawer', async ({
+    page,
+}) => {
+    await mockApi(page, {calls: [], healthy: true});
+    await page.route('**/viewer/json/healthcheck?*', (route) =>
+        route.fulfill({
+            json: {
+                self_check_result: 'DEGRADED',
+                issue_log: [
+                    {id: 'one', status: 'YELLOW', type: 'NODE', message: 'Node unavailable'},
+                ],
+            },
+        }),
+    );
+    await page.goto(
+        '/database?database=/db&clusterName=scope-a&databasePage=diagnostics&diagnosticsTab=nodes',
+    );
+    const header = page.getByRole('banner');
+    await header.getByRole('button', {name: 'Degraded: 1 issue', exact: true}).click();
+    const drawer = page.getByTestId('tenant-healthcheck-details');
+    const previousStatus = 'Some issues, but still working';
+    await expect(drawer).toContainText(previousStatus);
+
+    await page.route('**/viewer/json/healthcheck?*', (route) =>
+        route.fulfill({status: 503, contentType: 'text/plain', body: 'NodeDisconnected'}),
+    );
+    await drawer.getByRole('button', {name: 'Refresh', exact: true}).click();
+    await expect(drawer).toContainText('NodeDisconnected');
+    await expect(drawer).not.toContainText(previousStatus);
+    await page.keyboard.press('Escape');
+    await expect(
+        header.getByRole('button', {name: 'Healthcheck unavailable', exact: true}),
+    ).toBeVisible();
+});
+
 test('a healthcheck link does not open the drawer without the runtime', async ({page}) => {
     // The user is known, so healthcheck itself is allowed
     const state: MockState = {calls: [], whoamiStatus: 200};
