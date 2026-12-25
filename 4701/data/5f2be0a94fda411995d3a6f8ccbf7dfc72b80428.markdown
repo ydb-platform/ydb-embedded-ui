@@ -1,0 +1,607 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e5]:
+  - generic [ref=e8]:
+    - img [ref=e13] [cursor=pointer]:
+      - img [ref=e14]
+    - generic [ref=e18]:
+      - button "Information" [ref=e19] [cursor=pointer]:
+        - img [ref=e22]:
+          - img [ref=e23]
+        - generic "Information":
+          - generic: Information
+      - button "Settings" [ref=e25] [cursor=pointer]:
+        - img [ref=e28]:
+          - img [ref=e29]
+        - generic "Settings":
+          - generic: Settings
+      - button "Account" [ref=e31] [cursor=pointer]:
+        - img [ref=e34]:
+          - img [ref=e35]
+        - generic "Account":
+          - generic: Account
+    - button "Expand" [ref=e37] [cursor=pointer]:
+      - img [ref=e38]:
+        - img [ref=e39]
+  - generic [ref=e42]:
+    - banner [ref=e43]:
+      - list [ref=e44]:
+        - listitem [ref=e45]:
+          - link "Cluster" [disabled] [ref=e46]:
+            - generic [ref=e48]: Cluster
+      - link "Developer UI" [ref=e50] [cursor=pointer]:
+        - /url: http://localhost:8765/internal
+        - img [ref=e53]:
+          - img [ref=e54]
+        - generic [ref=e56]: Developer UI
+    - main [ref=e57]:
+      - generic [ref=e59]:
+        - generic [ref=e61]:
+          - text: LOCAL
+          - generic [ref=e62] [cursor=pointer]:
+            - img [ref=e64]:
+              - img [ref=e65]
+            - button "Good" [ref=e67]:
+              - generic [ref=e70]: Good
+        - generic [ref=e71]:
+          - button "Refresh" [ref=e72] [cursor=pointer]:
+            - img [ref=e75]
+          - group [ref=e78] [cursor=pointer]:
+            - combobox [ref=e79]:
+              - generic [ref=e80]: None
+            - img [ref=e81]:
+              - img [ref=e82]
+        - tablist [ref=e85]:
+          - tab "Databases" [ref=e86] [cursor=pointer]:
+            - link "Databases" [ref=e89]:
+              - /url: /cluster/databases
+          - tab "Nodes" [ref=e90] [cursor=pointer]:
+            - link "Nodes" [ref=e93]:
+              - /url: /cluster/nodes
+          - tab "Storage" [selected] [ref=e94] [cursor=pointer]:
+            - link "Storage" [ref=e97]:
+              - /url: /cluster/storage
+          - tab "Network" [ref=e98] [cursor=pointer]:
+            - link "Network" [ref=e101]:
+              - /url: /cluster/network
+          - tab "Tablets" [ref=e102] [cursor=pointer]:
+            - link "Tablets" [ref=e105]:
+              - /url: /cluster/tablets
+          - tab "Versions" [ref=e106] [cursor=pointer]:
+            - link "Versions" [ref=e109]:
+              - /url: /cluster/versions
+        - generic [ref=e110]:
+          - generic [ref=e111]:
+            - generic [ref=e112]:
+              - generic [ref=e116]:
+                - textbox "Group ID, Pool name" [active] [ref=e119]
+                - radiogroup [ref=e120]:
+                  - generic [ref=e121]:
+                    - radio "Groups" [checked] [ref=e122]
+                    - generic [ref=e123]: Groups
+                  - generic [ref=e124] [cursor=pointer]:
+                    - radio "Nodes" [ref=e125]
+                    - generic [ref=e126]: Nodes
+                - generic [ref=e127]: "Group by:"
+                - group [ref=e129] [cursor=pointer]:
+                  - combobox [ref=e130]:
+                    - generic [ref=e131]: "-"
+                  - img [ref=e132]:
+                    - img [ref=e133]
+                - generic [ref=e137]: "Groups: 245"
+                - button "Expert mode" [ref=e138] [cursor=pointer]:
+                  - img [ref=e141]:
+                    - img [ref=e142]
+                  - generic [ref=e144]: Expert mode
+              - button "1/19" [ref=e147] [cursor=pointer]:
+                - img [ref=e150]:
+                  - img [ref=e151]
+                - generic [ref=e154]: 1/19
+            - table [ref=e157]:
+              - rowgroup [ref=e158]:
+                - row "Group ID" [ref=e159]:
+                  - columnheader "Group ID" [ref=e160]:
+                    - generic [ref=e161] [cursor=pointer]:
+                      - generic [ref=e163]: Group ID
+                      - img [ref=e165]
+              - rowgroup [ref=e167]:
+                - row [ref=e168]:
+                  - cell [ref=e169]
+                - row "9000000200 Copy" [ref=e170]:
+                  - cell "9000000200 Copy" [ref=e171]:
+                    - generic [ref=e173]:
+                      - generic "9000000200" [ref=e174]:
+                        - link "9000000200" [ref=e175] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000200&database=%2FRoot
+                      - button "Copy" [ref=e176] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000201 Copy" [ref=e177]:
+                  - cell "9000000201 Copy" [ref=e178]:
+                    - generic [ref=e180]:
+                      - generic "9000000201" [ref=e181]:
+                        - link "9000000201" [ref=e182] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000201&database=%2FRoot
+                      - button "Copy" [ref=e183] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000202 Copy" [ref=e184]:
+                  - cell "9000000202 Copy" [ref=e185]:
+                    - generic [ref=e187]:
+                      - generic "9000000202" [ref=e188]:
+                        - link "9000000202" [ref=e189] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000202&database=%2FRoot
+                      - button "Copy" [ref=e190] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000203 Copy" [ref=e191]:
+                  - cell "9000000203 Copy" [ref=e192]:
+                    - generic [ref=e194]:
+                      - generic "9000000203" [ref=e195]:
+                        - link "9000000203" [ref=e196] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000203&database=%2FRoot
+                      - button "Copy" [ref=e197] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000204 Copy" [ref=e198]:
+                  - cell "9000000204 Copy" [ref=e199]:
+                    - generic [ref=e201]:
+                      - generic "9000000204" [ref=e202]:
+                        - link "9000000204" [ref=e203] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000204&database=%2FRoot
+                      - button "Copy" [ref=e204] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000205 Copy" [ref=e205]:
+                  - cell "9000000205 Copy" [ref=e206]:
+                    - generic [ref=e208]:
+                      - generic "9000000205" [ref=e209]:
+                        - link "9000000205" [ref=e210] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000205&database=%2FRoot
+                      - button "Copy" [ref=e211] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000206 Copy" [ref=e212]:
+                  - cell "9000000206 Copy" [ref=e213]:
+                    - generic [ref=e215]:
+                      - generic "9000000206" [ref=e216]:
+                        - link "9000000206" [ref=e217] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000206&database=%2FRoot
+                      - button "Copy" [ref=e218] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000207 Copy" [ref=e219]:
+                  - cell "9000000207 Copy" [ref=e220]:
+                    - generic [ref=e222]:
+                      - generic "9000000207" [ref=e223]:
+                        - link "9000000207" [ref=e224] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000207&database=%2FRoot
+                      - button "Copy" [ref=e225] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000208 Copy" [ref=e226]:
+                  - cell "9000000208 Copy" [ref=e227]:
+                    - generic [ref=e229]:
+                      - generic "9000000208" [ref=e230]:
+                        - link "9000000208" [ref=e231] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000208&database=%2FRoot
+                      - button "Copy" [ref=e232] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000209 Copy" [ref=e233]:
+                  - cell "9000000209 Copy" [ref=e234]:
+                    - generic [ref=e236]:
+                      - generic "9000000209" [ref=e237]:
+                        - link "9000000209" [ref=e238] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000209&database=%2FRoot
+                      - button "Copy" [ref=e239] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000210 Copy" [ref=e240]:
+                  - cell "9000000210 Copy" [ref=e241]:
+                    - generic [ref=e243]:
+                      - generic "9000000210" [ref=e244]:
+                        - link "9000000210" [ref=e245] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000210&database=%2FRoot
+                      - button "Copy" [ref=e246] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000211 Copy" [ref=e247]:
+                  - cell "9000000211 Copy" [ref=e248]:
+                    - generic [ref=e250]:
+                      - generic "9000000211" [ref=e251]:
+                        - link "9000000211" [ref=e252] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000211&database=%2FRoot
+                      - button "Copy" [ref=e253] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000212 Copy" [ref=e254]:
+                  - cell "9000000212 Copy" [ref=e255]:
+                    - generic [ref=e257]:
+                      - generic "9000000212" [ref=e258]:
+                        - link "9000000212" [ref=e259] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000212&database=%2FRoot
+                      - button "Copy" [ref=e260] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000213 Copy" [ref=e261]:
+                  - cell "9000000213 Copy" [ref=e262]:
+                    - generic [ref=e264]:
+                      - generic "9000000213" [ref=e265]:
+                        - link "9000000213" [ref=e266] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000213&database=%2FRoot
+                      - button "Copy" [ref=e267] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000214 Copy" [ref=e268]:
+                  - cell "9000000214 Copy" [ref=e269]:
+                    - generic [ref=e271]:
+                      - generic "9000000214" [ref=e272]:
+                        - link "9000000214" [ref=e273] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000214&database=%2FRoot
+                      - button "Copy" [ref=e274] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000215 Copy" [ref=e275]:
+                  - cell "9000000215 Copy" [ref=e276]:
+                    - generic [ref=e278]:
+                      - generic "9000000215" [ref=e279]:
+                        - link "9000000215" [ref=e280] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000215&database=%2FRoot
+                      - button "Copy" [ref=e281] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000216 Copy" [ref=e282]:
+                  - cell "9000000216 Copy" [ref=e283]:
+                    - generic [ref=e285]:
+                      - generic "9000000216" [ref=e286]:
+                        - link "9000000216" [ref=e287] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000216&database=%2FRoot
+                      - button "Copy" [ref=e288] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000217 Copy" [ref=e289]:
+                  - cell "9000000217 Copy" [ref=e290]:
+                    - generic [ref=e292]:
+                      - generic "9000000217" [ref=e293]:
+                        - link "9000000217" [ref=e294] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000217&database=%2FRoot
+                      - button "Copy" [ref=e295] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000218 Copy" [ref=e296]:
+                  - cell "9000000218 Copy" [ref=e297]:
+                    - generic [ref=e299]:
+                      - generic "9000000218" [ref=e300]:
+                        - link "9000000218" [ref=e301] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000218&database=%2FRoot
+                      - button "Copy" [ref=e302] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000219 Copy" [ref=e303]:
+                  - cell "9000000219 Copy" [ref=e304]:
+                    - generic [ref=e306]:
+                      - generic "9000000219" [ref=e307]:
+                        - link "9000000219" [ref=e308] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000219&database=%2FRoot
+                      - button "Copy" [ref=e309] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000220 Copy" [ref=e310]:
+                  - cell "9000000220 Copy" [ref=e311]:
+                    - generic [ref=e313]:
+                      - generic "9000000220" [ref=e314]:
+                        - link "9000000220" [ref=e315] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000220&database=%2FRoot
+                      - button "Copy" [ref=e316] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000221 Copy" [ref=e317]:
+                  - cell "9000000221 Copy" [ref=e318]:
+                    - generic [ref=e320]:
+                      - generic "9000000221" [ref=e321]:
+                        - link "9000000221" [ref=e322] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000221&database=%2FRoot
+                      - button "Copy" [ref=e323] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000222 Copy" [ref=e324]:
+                  - cell "9000000222 Copy" [ref=e325]:
+                    - generic [ref=e327]:
+                      - generic "9000000222" [ref=e328]:
+                        - link "9000000222" [ref=e329] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000222&database=%2FRoot
+                      - button "Copy" [ref=e330] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000223 Copy" [ref=e331]:
+                  - cell "9000000223 Copy" [ref=e332]:
+                    - generic [ref=e334]:
+                      - generic "9000000223" [ref=e335]:
+                        - link "9000000223" [ref=e336] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000223&database=%2FRoot
+                      - button "Copy" [ref=e337] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000224 Copy" [ref=e338]:
+                  - cell "9000000224 Copy" [ref=e339]:
+                    - generic [ref=e341]:
+                      - generic "9000000224" [ref=e342]:
+                        - link "9000000224" [ref=e343] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000224&database=%2FRoot
+                      - button "Copy" [ref=e344] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000225 Copy" [ref=e345]:
+                  - cell "9000000225 Copy" [ref=e346]:
+                    - generic [ref=e348]:
+                      - generic "9000000225" [ref=e349]:
+                        - link "9000000225" [ref=e350] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000225&database=%2FRoot
+                      - button "Copy" [ref=e351] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000226 Copy" [ref=e352]:
+                  - cell "9000000226 Copy" [ref=e353]:
+                    - generic [ref=e355]:
+                      - generic "9000000226" [ref=e356]:
+                        - link "9000000226" [ref=e357] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000226&database=%2FRoot
+                      - button "Copy" [ref=e358] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000227 Copy" [ref=e359]:
+                  - cell "9000000227 Copy" [ref=e360]:
+                    - generic [ref=e362]:
+                      - generic "9000000227" [ref=e363]:
+                        - link "9000000227" [ref=e364] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000227&database=%2FRoot
+                      - button "Copy" [ref=e365] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000228 Copy" [ref=e366]:
+                  - cell "9000000228 Copy" [ref=e367]:
+                    - generic [ref=e369]:
+                      - generic "9000000228" [ref=e370]:
+                        - link "9000000228" [ref=e371] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000228&database=%2FRoot
+                      - button "Copy" [ref=e372] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000229 Copy" [ref=e373]:
+                  - cell "9000000229 Copy" [ref=e374]:
+                    - generic [ref=e376]:
+                      - generic "9000000229" [ref=e377]:
+                        - link "9000000229" [ref=e378] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000229&database=%2FRoot
+                      - button "Copy" [ref=e379] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000230 Copy" [ref=e380]:
+                  - cell "9000000230 Copy" [ref=e381]:
+                    - generic [ref=e383]:
+                      - generic "9000000230" [ref=e384]:
+                        - link "9000000230" [ref=e385] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000230&database=%2FRoot
+                      - button "Copy" [ref=e386] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000231 Copy" [ref=e387]:
+                  - cell "9000000231 Copy" [ref=e388]:
+                    - generic [ref=e390]:
+                      - generic "9000000231" [ref=e391]:
+                        - link "9000000231" [ref=e392] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000231&database=%2FRoot
+                      - button "Copy" [ref=e393] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000232 Copy" [ref=e394]:
+                  - cell "9000000232 Copy" [ref=e395]:
+                    - generic [ref=e397]:
+                      - generic "9000000232" [ref=e398]:
+                        - link "9000000232" [ref=e399] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000232&database=%2FRoot
+                      - button "Copy" [ref=e400] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000233 Copy" [ref=e401]:
+                  - cell "9000000233 Copy" [ref=e402]:
+                    - generic [ref=e404]:
+                      - generic "9000000233" [ref=e405]:
+                        - link "9000000233" [ref=e406] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000233&database=%2FRoot
+                      - button "Copy" [ref=e407] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000234 Copy" [ref=e408]:
+                  - cell "9000000234 Copy" [ref=e409]:
+                    - generic [ref=e411]:
+                      - generic "9000000234" [ref=e412]:
+                        - link "9000000234" [ref=e413] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000234&database=%2FRoot
+                      - button "Copy" [ref=e414] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000235 Copy" [ref=e415]:
+                  - cell "9000000235 Copy" [ref=e416]:
+                    - generic [ref=e418]:
+                      - generic "9000000235" [ref=e419]:
+                        - link "9000000235" [ref=e420] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000235&database=%2FRoot
+                      - button "Copy" [ref=e421] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000236 Copy" [ref=e422]:
+                  - cell "9000000236 Copy" [ref=e423]:
+                    - generic [ref=e425]:
+                      - generic "9000000236" [ref=e426]:
+                        - link "9000000236" [ref=e427] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000236&database=%2FRoot
+                      - button "Copy" [ref=e428] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000237 Copy" [ref=e429]:
+                  - cell "9000000237 Copy" [ref=e430]:
+                    - generic [ref=e432]:
+                      - generic "9000000237" [ref=e433]:
+                        - link "9000000237" [ref=e434] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000237&database=%2FRoot
+                      - button "Copy" [ref=e435] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000238 Copy" [ref=e436]:
+                  - cell "9000000238 Copy" [ref=e437]:
+                    - generic [ref=e439]:
+                      - generic "9000000238" [ref=e440]:
+                        - link "9000000238" [ref=e441] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000238&database=%2FRoot
+                      - button "Copy" [ref=e442] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000239 Copy" [ref=e443]:
+                  - cell "9000000239 Copy" [ref=e444]:
+                    - generic [ref=e446]:
+                      - generic "9000000239" [ref=e447]:
+                        - link "9000000239" [ref=e448] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000239&database=%2FRoot
+                      - button "Copy" [ref=e449] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000240 Copy" [ref=e450]:
+                  - cell "9000000240 Copy" [ref=e451]:
+                    - generic [ref=e453]:
+                      - generic "9000000240" [ref=e454]:
+                        - link "9000000240" [ref=e455] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000240&database=%2FRoot
+                      - button "Copy" [ref=e456] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000241 Copy" [ref=e457]:
+                  - cell "9000000241 Copy" [ref=e458]:
+                    - generic [ref=e460]:
+                      - generic "9000000241" [ref=e461]:
+                        - link "9000000241" [ref=e462] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000241&database=%2FRoot
+                      - button "Copy" [ref=e463] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000242 Copy" [ref=e464]:
+                  - cell "9000000242 Copy" [ref=e465]:
+                    - generic [ref=e467]:
+                      - generic "9000000242" [ref=e468]:
+                        - link "9000000242" [ref=e469] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000242&database=%2FRoot
+                      - button "Copy" [ref=e470] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000243 Copy" [ref=e471]:
+                  - cell "9000000243 Copy" [ref=e472]:
+                    - generic [ref=e474]:
+                      - generic "9000000243" [ref=e475]:
+                        - link "9000000243" [ref=e476] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000243&database=%2FRoot
+                      - button "Copy" [ref=e477] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                - row "9000000244 Copy" [ref=e478]:
+                  - cell "9000000244 Copy" [ref=e479]:
+                    - generic [ref=e481]:
+                      - generic "9000000244" [ref=e482]:
+                        - link "9000000244" [ref=e483] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=9000000244&database=%2FRoot
+                      - button "Copy" [ref=e484] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+          - status [ref=e485]
+```

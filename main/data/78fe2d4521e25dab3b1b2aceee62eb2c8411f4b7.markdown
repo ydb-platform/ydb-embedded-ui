@@ -1,0 +1,216 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e5]:
+    - generic [ref=e8]:
+      - img [ref=e13] [cursor=pointer]:
+        - img [ref=e14]
+      - list [ref=e21]:
+        - generic [ref=e22]:
+          - listitem [ref=e23]:
+            - link "Database" [ref=e28] [cursor=pointer]:
+              - /url: /database?diagnosticsTab=overview&schema=%2Flocal&database=%2Flocal&databasePage=database
+              - img [ref=e31]:
+                - img [ref=e32]
+              - generic "Database":
+                - generic: Database
+          - listitem [ref=e34]:
+            - link "Diagnostics" [ref=e39] [cursor=pointer]:
+              - /url: /database?diagnosticsTab=overview&schema=%2Flocal&database=%2Flocal&databasePage=diagnostics
+              - img [ref=e42]:
+                - img [ref=e43]
+              - generic "Diagnostics":
+                - generic: Diagnostics
+          - listitem [ref=e45]:
+            - link "SQL Editor" [ref=e50] [cursor=pointer]:
+              - /url: /database?diagnosticsTab=overview&schema=%2Flocal&database=%2Flocal&databasePage=query
+              - img [ref=e53]:
+                - img [ref=e54]
+              - generic "SQL Editor":
+                - generic: SQL Editor
+      - generic [ref=e56]:
+        - button "Information" [ref=e57] [cursor=pointer]:
+          - img [ref=e60]:
+            - img [ref=e61]
+          - generic "Information":
+            - generic: Information
+        - button "Settings" [ref=e63] [cursor=pointer]:
+          - img [ref=e66]:
+            - img [ref=e67]
+          - generic "Settings":
+            - generic: Settings
+        - button "Account" [ref=e69] [cursor=pointer]:
+          - img [ref=e72]:
+            - img [ref=e73]
+          - generic "Account":
+            - generic: Account
+      - button "Expand" [ref=e75] [cursor=pointer]:
+        - img [ref=e76]:
+          - img [ref=e77]
+    - generic [ref=e80]:
+      - banner [ref=e81]:
+        - list [ref=e82]:
+          - listitem [ref=e83]:
+            - link "Cluster" [ref=e84] [cursor=pointer]:
+              - link "Cluster" [ref=e85]:
+                - /url: /cluster
+                - generic [ref=e86]: Cluster
+            - generic [ref=e87]: /
+          - listitem [ref=e88]:
+            - link "local" [disabled] [ref=e89]:
+              - generic [ref=e91]: local
+          - listitem [ref=e92]:
+            - generic [ref=e93]:
+              - generic [ref=e94]:
+                - button "Copy path" [ref=e95] [cursor=pointer]:
+                  - generic:
+                    - generic:
+                      - img:
+                        - img
+                - button [ref=e96] [cursor=pointer]:
+                  - img [ref=e99]:
+                    - img [ref=e100]
+              - generic [ref=e103] [cursor=pointer]:
+                - img [ref=e105]:
+                  - img [ref=e106]
+                - 'button "Good: 1 issue" [ref=e108]':
+                  - generic [ref=e111]:
+                    - text: "Good: 1 issue"
+                    - img [ref=e112]:
+                      - img [ref=e113]
+        - generic [ref=e115]:
+          - link "Developer UI" [ref=e116] [cursor=pointer]:
+            - /url: http://localhost:8765/internal
+            - img [ref=e119]:
+              - img [ref=e120]
+            - generic [ref=e122]: Developer UI
+          - button [ref=e125] [cursor=pointer]:
+            - img [ref=e128]:
+              - img [ref=e129]
+      - main [ref=e131]:
+        - generic [ref=e134]:
+          - generic [ref=e135]:
+            - generic [ref=e138]:
+              - generic [ref=e139]: Navigation
+              - generic [ref=e143]:
+                - generic [ref=e146] [cursor=pointer]:
+                  - button [ref=e147]
+                  - generic [ref=e149]:
+                    - img [ref=e151]
+                    - generic [ref=e153]: /local
+                - generic [ref=e156] [cursor=pointer]:
+                  - button [ref=e157]
+                  - generic [ref=e159]:
+                    - img [ref=e161]
+                    - generic [ref=e163]: .metadata
+                - generic [ref=e166] [cursor=pointer]:
+                  - button [ref=e167]
+                  - generic [ref=e169]:
+                    - img [ref=e171]
+                    - generic [ref=e173]: .sys
+            - generic [ref=e174]:
+              - button [ref=e175] [cursor=pointer]:
+                - img [ref=e178]:
+                  - img [ref=e179]
+              - button "Collapse navigation panel" [ref=e181] [cursor=pointer]:
+                - img [ref=e184]:
+                  - img [ref=e185]
+          - generic [ref=e190]:
+            - tablist [ref=e192]:
+              - tab "Editor" [selected] [ref=e193] [cursor=pointer]:
+                - link "Editor" [ref=e196]:
+                  - /url: /database?diagnosticsTab=overview&schema=%2Flocal&database=%2Flocal&databasePage=query&queryTab=newQuery
+              - tab "History" [ref=e197] [cursor=pointer]:
+                - link "History" [ref=e200]:
+                  - /url: /database?diagnosticsTab=overview&schema=%2Flocal&database=%2Flocal&databasePage=query&queryTab=history
+              - tab "Saved" [ref=e201] [cursor=pointer]:
+                - link "Saved" [ref=e204]:
+                  - /url: /database?diagnosticsTab=overview&schema=%2Flocal&database=%2Flocal&databasePage=query&queryTab=saved
+            - generic [ref=e207]:
+              - generic [ref=e208]:
+                - generic [ref=e209]:
+                  - tablist [ref=e210]:
+                    - tab "New Query" [selected] [ref=e211] [cursor=pointer]:
+                      - generic [ref=e215]: New Query
+                  - button "New editor tab" [ref=e217] [cursor=pointer]:
+                    - img [ref=e220]:
+                      - img [ref=e221]
+                - code [ref=e226]:
+                  - generic [ref=e227]:
+                    - generic [ref=e283]:
+                      - generic [ref=e285]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e287]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e289]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e291]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e293]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e295]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e297]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e299]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e301]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e303]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e305]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e307]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                      - generic [ref=e309]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                    - textbox "Editor content" [ref=e312]: SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;SELECT 1;
+                - generic [ref=e314]:
+                  - generic [ref=e315]:
+                    - generic [ref=e316]:
+                      - button "Run" [disabled]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                        - generic: Run
+                    - generic [ref=e317]:
+                      - button "Explain" [disabled]:
+                        - generic: Explain
+                    - button "Stop" [ref=e319] [cursor=pointer]:
+                      - img [ref=e322]:
+                        - img [ref=e323]
+                      - generic [ref=e325]: Stop
+                    - button "Query settings" [disabled]:
+                      - generic:
+                        - generic:
+                          - img:
+                            - img
+                    - separator [ref=e326]
+                    - button "Save query" [ref=e327] [cursor=pointer]:
+                      - img [ref=e330]:
+                        - img [ref=e331]
+                  - button "New query" [ref=e335] [cursor=pointer]:
+                    - img [ref=e338]
+                    - generic [ref=e340]: New query
+              - generic [ref=e343]:
+                - generic [ref=e344]:
+                  - radiogroup "Result views" [ref=e345]:
+                    - generic [ref=e346] [cursor=pointer]:
+                      - radio "Result 0" [ref=e347]
+                      - generic [ref=e348]:
+                        - text: Result
+                        - generic [ref=e349]: "0"
+                    - generic [ref=e350]:
+                      - radio "Query Plan" [checked] [ref=e351]
+                      - generic [ref=e352]: Query Plan
+                    - generic [ref=e353] [cursor=pointer]:
+                      - radio "Execution Plan" [ref=e354]
+                      - generic [ref=e355]: Execution Plan
+                    - generic [ref=e356] [cursor=pointer]:
+                      - radio "Stats" [ref=e357]
+                      - generic [ref=e358]: Stats
+                  - generic [ref=e363]:
+                    - generic [ref=e364]: Running
+                    - generic [ref=e365]:
+                      - generic [ref=e366]: ":"
+                      - generic [ref=e367]: 00:02.316
+                - generic [ref=e368]:
+                  - button "Fullscreen" [ref=e369] [cursor=pointer]:
+                    - img [ref=e372]:
+                      - img [ref=e373]
+                  - button "Collapse results" [ref=e375] [cursor=pointer]:
+                    - img [ref=e378]:
+                      - img [ref=e379]
+  - generic [ref=e386]:
+    - alert
+    - alert
+```
