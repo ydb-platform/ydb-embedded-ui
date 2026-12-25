@@ -159,9 +159,14 @@ export function getPDiskPagePath(
     pDiskId: string | number,
     nodeId: string | number,
     query: Query = {},
-    options?: CreateHrefOptions,
+    options?: CreateHrefOptions & {environment?: string},
 ) {
-    return createHref(routes.pDisk, undefined, {...query, nodeId, pDiskId}, options);
+    return createHref(
+        routes.pDisk,
+        {environment: options?.environment},
+        {...query, nodeId, pDiskId},
+        options,
+    );
 }
 
 export function getStorageGroupPath(groupId: string | number, query: Query = {}) {
@@ -228,7 +233,7 @@ export const tabletPageQueryParams = {
 
 type TabletPageQuery = QueryParamsTypeFromQueryObject<typeof tabletPageQueryParams>;
 
-export function useVDiskPagePath(databaseOverride?: string) {
+export function useVDiskPagePath(databaseOverride?: string, routeEnvironment?: string) {
     const databaseFromQuery = useDatabaseFromQuery();
     const database = databaseOverride ?? databaseFromQuery;
 
@@ -243,9 +248,13 @@ export function useVDiskPagePath(databaseOverride?: string) {
             if (!params.vDiskId) {
                 return undefined;
             }
-            return createHref(routes.vDisk, undefined, {...query, ...params, database});
+            return createHref(
+                routes.vDisk,
+                {environment: routeEnvironment},
+                {...query, ...params, database},
+            );
         },
-        [database],
+        [database, routeEnvironment],
     );
 }
 
@@ -260,15 +269,19 @@ export function useStorageGroupPath() {
     );
 }
 
-export function useTabletPagePath(databaseOverride?: string) {
+export function useTabletPagePath(databaseOverride?: string, routeEnvironment?: string) {
     const databaseFromQuery = useDatabaseFromQuery();
     const database = databaseOverride ?? databaseFromQuery;
 
     return React.useCallback(
         (tabletId: string | number, query: TabletPageQuery = {}) => {
-            return createHref(routes.tablet, {id: tabletId}, {...query, database});
+            return createHref(
+                routes.tablet,
+                {id: tabletId, environment: routeEnvironment},
+                {...query, database},
+            );
         },
-        [database],
+        [database, routeEnvironment],
     );
 }
 

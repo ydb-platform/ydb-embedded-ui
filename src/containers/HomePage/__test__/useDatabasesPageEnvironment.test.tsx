@@ -6,6 +6,7 @@ import {Router} from 'react-router-dom';
 import {QueryParamProvider} from 'use-query-params';
 import {ReactRouter5Adapter} from 'use-query-params/adapters/react-router-5';
 
+import {configureUIFactory, uiFactory} from '../../../uiFactory/uiFactory';
 import {useDatabasesPageEnvironment} from '../useDatabasesPageEnvironment';
 
 jest.mock('../../../store/reducers/capabilities/hooks', () => ({
@@ -30,11 +31,22 @@ function setup(query: string, environments = ['prod', 'test']) {
     return {change, search};
 }
 
-const filters = 'cluster=alpha&cloudId=cloud-a&databaseType=Dedicated&search=db';
-const keptFilters = {databaseType: 'Dedicated', search: 'db'};
-const allFilters = {...keptFilters, cluster: 'alpha', cloudId: 'cloud-a'};
+const initialConfig = uiFactory.databasesEnvironmentsConfig;
+beforeEach(() => {
+    configureUIFactory({
+        databasesEnvironmentsConfig: {
+            getSupportedEnvironments: () => undefined,
+            resetQueryParams: ['project'],
+        },
+    });
+});
+afterEach(() => configureUIFactory({databasesEnvironmentsConfig: initialConfig}));
 
-test('drops the filters by clusters and clouds when another environment is opened', () => {
+const filters = 'cluster=alpha&project=north&project=south&databaseType=Dedicated&search=db';
+const keptFilters = {databaseType: 'Dedicated', search: 'db'};
+const allFilters = {...keptFilters, cluster: 'alpha', project: 'south'};
+
+test('drops the filters by cluster and the configured environment-specific keys when another environment is opened', () => {
     const {change, search} = setup(`env=prod&${filters}`);
 
     change('test');
@@ -56,4 +68,11 @@ test.each([
 
 test('does not write the only environment to the URL', () => {
     expect(setup(filters, ['prod']).search()).toEqual(allFilters);
+});
+
+test('keeps additional query parameters when no reset keys are configured', () => {
+    configureUIFactory({databasesEnvironmentsConfig: undefined});
+    const {change, search} = setup(`env=prod&${filters}`);
+    change('test');
+    expect(search()).toEqual({env: 'test', ...keptFilters, project: 'south'});
 });

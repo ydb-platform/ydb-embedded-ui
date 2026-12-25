@@ -2,13 +2,17 @@ import {createSelector} from '@reduxjs/toolkit';
 
 import type {IssueLog, StatusFlag} from '../../../types/api/healthcheck';
 import type {RootState} from '../../defaultStore';
+import {getRouteEnvironment} from '../../runtimeParams';
 import {api} from '../api';
 
 import {getLeavesFromTree, linkStateStorageSummaries} from './utils';
 
 type DatabaseHealthcheckQuery = {
     database: string;
+    /** Cache discriminator for databases addressed by path. Never sent to Viewer. */
+    databaseId?: string;
     maxLevel?: number;
+    environmentName?: string;
     clusterName?: string;
 };
 
@@ -16,12 +20,17 @@ export const healthcheckApi = api.injectEndpoints({
     endpoints: (builder) => ({
         getHealthcheckInfo: builder.query({
             queryFn: async (
-                {database, maxLevel, clusterName}: DatabaseHealthcheckQuery,
+                {database, maxLevel, clusterName, environmentName}: DatabaseHealthcheckQuery,
                 {signal},
             ) => {
                 try {
                     const data = await window.api.viewer.getHealthcheckInfo(
-                        {database, maxLevel, clusterName},
+                        {
+                            database,
+                            maxLevel,
+                            clusterName,
+                            environment: getRouteEnvironment(environmentName),
+                        },
                         {signal},
                     );
                     return {
@@ -79,23 +88,37 @@ const getRoots = (data: IssueLog[]): IssueLog[] => {
 const createGetHealthcheckInfoSelector = createSelector(
     (database: string) => database,
     (_database: string, clusterName?: string) => clusterName,
-    (database, clusterName) =>
-        healthcheckApi.endpoints.getHealthcheckInfo.select({database, clusterName}),
+    (_database: string, _clusterName?: string, environmentName?: string) => environmentName,
+    (_database: string, _clusterName?: string, _environmentName?: string, databaseId?: string) =>
+        databaseId,
+    (database, clusterName, environmentName, databaseId) =>
+        healthcheckApi.endpoints.getHealthcheckInfo.select({
+            database,
+            clusterName,
+            environmentName,
+            databaseId,
+        }),
+);
+
+export const selectAllHealthcheckInfo = createSelector(
+    (state: RootState) => state,
+    (
+        _state: RootState,
+        database: string,
+        clusterName?: string,
+        environmentName?: string,
+        databaseId?: string,
+    ) => createGetHealthcheckInfoSelector(database, clusterName, environmentName, databaseId),
+    (state, selectQuery) => selectQuery(state).data,
 );
 
 export const selectCheckStatus = createSelector(
-    (state: RootState) => state,
-    (_state: RootState, database: string, clusterName?: string) =>
-        createGetHealthcheckInfoSelector(database, clusterName),
-    (state: RootState, selectGetPost) => selectGetPost(state).data?.self_check_result,
+    selectAllHealthcheckInfo,
+    (data) => data?.self_check_result,
 );
 
-const getIssuesLog = createSelector(
-    (state: RootState) => state,
-    (_state: RootState, database: string, clusterName?: string) =>
-        createGetHealthcheckInfoSelector(database, clusterName),
-    (state: RootState, selectGetPost) =>
-        linkStateStorageSummaries(selectGetPost(state).data?.issue_log || []),
+const getIssuesLog = createSelector(selectAllHealthcheckInfo, (data) =>
+    linkStateStorageSummaries(data?.issue_log || []),
 );
 
 const selectIssuesTreesRoots = createSelector(getIssuesLog, (issues = []) => getRoots(issues));
@@ -105,13 +128,6 @@ export const selectLeavesIssues = createSelector(
     (data = [], roots = []) => {
         return roots.map((root) => sortIssues(getLeavesFromTree(data, root))).flat();
     },
-);
-
-export const selectAllHealthcheckInfo = createSelector(
-    (state: RootState) => state,
-    (_state: RootState, database: string, clusterName?: string) =>
-        createGetHealthcheckInfoSelector(database, clusterName),
-    (state: RootState, selectGetPost) => selectGetPost(state).data,
 );
 
 const createGetClusterHealthcheckInfoSelector = createSelector(

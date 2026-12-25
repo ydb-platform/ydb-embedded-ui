@@ -101,8 +101,8 @@ function GroupInfo({location}: StorageSectionProps) {
 }
 
 function VDiskInfo({location}: StorageSectionProps) {
-    const {clusterName, database} = useHealthcheckContext();
-    const getVDiskPagePath = useVDiskPagePath(database);
+    const {clusterName, database, environment} = useHealthcheckContext();
+    const getVDiskPagePath = useVDiskPagePath(database, environment);
     const {node, pool} = location ?? {};
     const {group} = pool ?? {};
     const {vdisk} = group ?? {};
@@ -142,7 +142,7 @@ function VDiskInfo({location}: StorageSectionProps) {
     );
 }
 function PDiskInfo({location}: StorageSectionProps) {
-    const {clusterName, database} = useHealthcheckContext();
+    const {clusterName, database, environment} = useHealthcheckContext();
     const {pool} = location ?? {};
     const {group} = pool ?? {};
     const {vdisk} = group ?? {};
@@ -169,10 +169,12 @@ function PDiskInfo({location}: StorageSectionProps) {
                         value:
                             nodeId && pdiskId ? (
                                 <InternalLink
-                                    to={getPDiskPagePath(pdiskId, nodeId, {
-                                        clusterName,
-                                        database,
-                                    })}
+                                    to={getPDiskPagePath(
+                                        pdiskId,
+                                        nodeId,
+                                        {clusterName, database},
+                                        {environment},
+                                    )}
                                 >
                                     {disk.id}
                                 </InternalLink>

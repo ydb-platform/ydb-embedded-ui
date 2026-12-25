@@ -5,14 +5,17 @@ import {Alert, Button, Icon, Label, Link, Text} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
 import {ResponseError} from '../../src/components/Errors/ResponseError';
-import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
+import type {
+    DatabasesViewProps,
+    QueryAssistantActionProps,
+    TopicMonitoringProps,
+} from '../../src/lib';
 import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {api} from '../../src/store/reducers/api';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
 import {tenantApi} from '../../src/store/reducers/tenant/tenant';
 import {backend, environment} from '../../src/store/runtimeParams';
-import type {UIFactory} from '../../src/uiFactory/types';
 import {configureUIFactory} from '../../src/uiFactory/uiFactory';
 import {useDatabaseIdFromQuery} from '../../src/utils/hooks/useDatabaseFromQuery';
 import {useDatabasesV2} from '../../src/utils/hooks/useDatabasesV2';
@@ -20,6 +23,10 @@ import {useDatabasesV2} from '../../src/utils/hooks/useDatabasesV2';
 import '../../src/styles/index.scss';
 
 const databasesFixture = new URLSearchParams(window.location.search);
+// Only env-a and env-b are registered as route prefixes in configureStore below.
+const listEnvironments = databasesFixture.has('multipleEnvironments')
+    ? ['env-a', 'env-b', 'local-a', 'local-b']
+    : ['env-a'];
 
 // Mirrors package consumers that read tenant data themselves: the database id from the link
 // is a part of the request, without it the response is neither shared nor matched by the id.
@@ -122,12 +129,61 @@ function QueryAssistantExtension(props: QueryAssistantActionProps) {
     );
 }
 
+function DatabasesViewExtension({
+    environmentName,
+    rows,
+    filteredRows,
+    filters,
+    hasData,
+    error,
+    openDatabase,
+    openHealthcheck,
+}: DatabasesViewProps) {
+    const {value, update, reset} = filters;
+    return (
+        <section aria-label="Database list">
+            {error ? <ResponseError error={error} /> : null}
+            {hasData && (
+                <output>
+                    {environmentName}: {filteredRows.length} of {rows.length}
+                </output>
+            )}
+            <input
+                aria-label="Find database"
+                value={value.search}
+                onChange={(event) => update({search: event.target.value})}
+            />
+            <Button
+                selected={value.clusters.includes('beta') && value.databaseType === 'Serverless'}
+                onClick={() => update({clusters: ['beta'], databaseType: 'Serverless'})}
+            >
+                Serverless in beta
+            </Button>
+            <Button onClick={reset}>Reset filters</Button>
+            <ul>
+                {filteredRows.map((row) => (
+                    <li key={row.Name}>
+                        <Button onClick={() => openDatabase(row)}>{row.Name}</Button>
+                        {row.canOpenHealthcheck && (
+                            <Button onClick={() => openHealthcheck(row)}>Check {row.Name}</Button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 configureUIFactory({
-    databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
-        ? {getSupportedEnvironments: () => ['env-a'], getEnvironments: () => ['env-a']}
+    useMetaProxy: databasesFixture.has('healthcheckFixture'),
+    DatabasesView: databasesFixture.has('databasesViewFixture')
+        ? DatabasesViewExtension
         : undefined,
-    resolveCloudName: databasesFixture.has('resolveCloudNames')
-        ? window.resolveTestCloudNames
+    databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
+        ? {
+              getSupportedEnvironments: () => listEnvironments,
+              getEnvironments: () => listEnvironments,
+          }
         : undefined,
     emMetaAvailable: true,
     replications: databasesFixture.has('replicationsFixture')
@@ -190,7 +246,6 @@ const {store, history} = configureStore({environments: ['env-a', 'env-b']});
 
 declare global {
     interface Window {
-        resolveTestCloudNames?: UIFactory['resolveCloudName'];
         onAnalyzeQuery?: (props: QueryAssistantActionProps) => void;
         controlPlaneTest: {
             navigate: (path: string) => void;

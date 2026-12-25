@@ -4,18 +4,23 @@ export function useDebouncedValue<T extends string | number | null>({
     value,
     onUpdate,
     debounce = 200,
+    resetVersion,
 }: {
     value: T;
     onUpdate?: (value: T) => void;
     debounce?: number;
+    resetVersion?: number;
 }) {
     const [currentValue, setCurrentValue] = React.useState<T>(value);
 
     const timer = React.useRef<number>();
     const submittedValue = React.useRef<T>();
+    const lastReset = React.useRef(resetVersion);
 
     React.useEffect(() => {
-        const isAcknowledgement = submittedValue.current === value;
+        const isAcknowledgement =
+            lastReset.current === resetVersion && submittedValue.current === value;
+        lastReset.current = resetVersion;
         submittedValue.current = undefined;
 
         // Preserve a newer pending edit when the parent acknowledges an earlier one.
@@ -33,7 +38,7 @@ export function useDebouncedValue<T extends string | number | null>({
 
             return prevValue;
         });
-    }, [value]);
+    }, [value, resetVersion]);
 
     React.useEffect(() => () => window.clearTimeout(timer.current), []);
 

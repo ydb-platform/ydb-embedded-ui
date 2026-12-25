@@ -19,7 +19,6 @@ import {
 import {useMetaEnvironmentsAvailable} from '../../store/reducers/capabilities/hooks';
 import {environmentsApi} from '../../store/reducers/environments/environments';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
-import {setHomePageSearch} from '../../store/reducers/homePageSearch';
 import {SETTING_KEYS} from '../../store/reducers/settings/constants';
 import {uiFactory} from '../../uiFactory/uiFactory';
 import {cn} from '../../utils/cn';
@@ -29,7 +28,7 @@ import {getRedirectLocation} from '../../utils/queryParams';
 import {isAccessError} from '../../utils/response';
 import {Clusters} from '../Clusters/Clusters';
 import {GetMetaUser} from '../GetUserWrapper/GetUserWrapper';
-import {TenantsTable} from '../Tenants/TenantsTable';
+import {DatabasesPage} from '../Tenants/DatabasesPage';
 
 import i18n from './i18n';
 import {useDatabasesPageEnvironment} from './useDatabasesPageEnvironment';
@@ -107,18 +106,10 @@ export function HomePage() {
     const handleTabChange = React.useCallback(
         (value: HomePageTab) => {
             saveHomePageTab(value);
-            // Each list has its own search and restores it itself, so it is not carried over.
-            // The input saves the text with a debounce, that leaving the list cancels,
-            // so save the text user actually sees
-            const input =
-                scrollContainerRef.current?.querySelector<HTMLInputElement>('.ydb-search input');
-            if (input) {
-                dispatch(setHomePageSearch({list: homePageTab, search: input.value}));
-            }
             const path = getHomePagePath({activeTab: value});
             history.replace(path);
         },
-        [dispatch, history, homePageTab, saveHomePageTab],
+        [history, saveHomePageTab],
     );
 
     const handleEnvironmentTabChange = React.useCallback(
@@ -232,15 +223,10 @@ export function HomePage() {
                     <Clusters scrollContainerRef={scrollContainerRef} />
                 </Route>
                 <Route path={databasesPath}>
-                    <TenantsTable
-                        clusterName={undefined}
+                    <DatabasesPage
+                        key={databasesPageEnvironment}
                         environmentName={databasesPageEnvironment}
-                        myDatabases
-                        isMetaDatabasesAvailable={true}
                         scrollContainerRef={scrollContainerRef}
-                        additionalTenantsProps={undefined}
-                        showPoolsColumn={false}
-                        showWithProblemsFilter={false}
                     />
                 </Route>
             </Switch>

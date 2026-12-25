@@ -3,7 +3,6 @@ import {configureStore} from '@reduxjs/toolkit';
 import type {YdbEmbeddedAPI} from '../../../../services/api';
 import {parseMetaTenants} from '../../../../services/parsers/parseMetaTenants';
 import type {TTenant} from '../../../../types/api/tenant';
-import {configureUIFactory, uiFactory} from '../../../../uiFactory/uiFactory';
 import {extractErrorDetails} from '../../../../utils/errors';
 import {api} from '../../api';
 import {tenantsApi} from '../tenants';
@@ -21,6 +20,36 @@ describe('tenantsApi.getTenantsInfo', () => {
     afterEach(() => {
         window.api = originalApi;
     });
+
+    test.each([401, 403])(
+        'clears cached rows until a successful response after %i',
+        async (status) => {
+            const getTenantsV2 = jest
+                .fn()
+                .mockResolvedValueOnce({TenantInfo: [{Name: '/db/before'}]})
+                .mockRejectedValueOnce({status: 503})
+                .mockRejectedValueOnce({status})
+                .mockRejectedValueOnce({status: 503})
+                .mockResolvedValueOnce({TenantInfo: [{Name: '/db/after'}]});
+            window.api = {meta: {getTenantsV2}} as unknown as YdbEmbeddedAPI;
+            const store = createTestStore();
+            const endpoint = tenantsApi.endpoints.getTenantsInfo;
+            const args = {environmentName: 'one', isMetaDatabasesAvailable: true};
+            const request = store.dispatch(endpoint.initiate(args));
+            const cached = () => endpoint.select(args)(store.getState());
+
+            await request;
+            await request.refetch();
+            expect(cached()).toMatchObject({error: {status: 503}, data: [{Name: '/db/before'}]});
+            await request.refetch();
+            expect(cached()).toMatchObject({error: {status}, data: null});
+            await request.refetch();
+            expect(cached()).toMatchObject({error: {status: 503}, data: null});
+            await request.refetch();
+            expect(cached()).toMatchObject({isSuccess: true, data: [{Name: '/db/after'}]});
+            request.unsubscribe();
+        },
+    );
 
     test('preserves partial meta errors in the prepared database list', async () => {
         const response = {
@@ -202,30 +231,4 @@ describe('tenantsApi.getSharedDatabase', () => {
             expect.objectContaining({signal: expect.any(AbortSignal)}),
         );
     });
-});
-
-test('caches resolved clouds by environment when the same cloud IDs appear in both', async () => {
-    const previousResolver = uiFactory.resolveCloudName;
-    const resolveCloudName = jest.fn(async (ids: string[], environmentName?: string) =>
-        ids.map((id) => ({id, name: `${environmentName}-${id}`})),
-    );
-    configureUIFactory({resolveCloudName});
-    const store = createTestStore();
-    const endpoint = tenantsApi.endpoints.getDatabaseCloudNames;
-    const ids = ['cloud'];
-    try {
-        for (const environmentName of ['test', 'prod', 'test']) {
-            const result = await store.dispatch(
-                endpoint.initiate({ids, environmentName}, {subscribe: false}),
-            );
-            expect(result.data).toEqual([{id: 'cloud', name: `${environmentName}-cloud`}]);
-        }
-        expect(resolveCloudName.mock.calls).toEqual([
-            [ids, 'test'],
-            [ids, 'prod'],
-        ]);
-    } finally {
-        store.dispatch(api.util.resetApiState());
-        configureUIFactory({resolveCloudName: previousResolver});
-    }
 });

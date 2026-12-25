@@ -3,19 +3,30 @@ import type React from 'react';
 import type {getTenantLink} from '../../components/TenantNameWrapper/utils';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
 
-export interface AllocatedResources {
-    cores?: number;
-    memoryBytes?: number;
-}
+import type {DatabaseFiltersController} from './useMyDatabasesFilters';
 
-/** A databases table row: the database with everything its cells need. */
 export interface DatabaseRow extends PreparedTenant {
     link?: ReturnType<typeof getTenantLink>;
-    /**
-     * Resources allocated by Control Plane; set on My databases only.
-     * `null`: the database has no resources of its own, `undefined`: they are unknown.
-     */
-    allocated?: AllocatedResources | null;
-    /** Footer cells by column name; set on the totals row only. */
-    totals?: Partial<Record<string, React.ReactNode>>;
+    canOpenHealthcheck?: boolean;
+}
+
+export interface DatabaseListState {
+    /** Databases in the current list before any user filters. */
+    rows: DatabaseRow[];
+    hasData: boolean;
+    isLoading: boolean;
+    isFetching: boolean;
+    error?: unknown;
+    problems: string[];
+    listIncomplete: boolean;
+    openDatabase: (row: DatabaseRow) => void;
+    openHealthcheck: (row: DatabaseRow) => void;
+    scrollContainerRef: React.RefObject<HTMLElement>;
+}
+
+/** Shared list model. The consumer owns the entire presentation, including its controls. */
+export interface DatabasesViewProps extends DatabaseListState {
+    environmentName?: string;
+    filteredRows: DatabaseRow[];
+    filters: DatabaseFiltersController;
 }

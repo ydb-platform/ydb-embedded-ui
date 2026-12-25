@@ -18,7 +18,7 @@ describe('healthcheckInfoApi', () => {
         window.api = originalApi;
     });
 
-    test('forwards the selected database cluster to ViewerAPI', async () => {
+    test('forwards the selected cluster to ViewerAPI and keeps the database ID local', async () => {
         const getHealthcheckInfo = jest.fn().mockResolvedValue({});
         window.api = {viewer: {getHealthcheckInfo}} as unknown as YdbEmbeddedAPI;
         const store = createTestStore();
@@ -27,6 +27,7 @@ describe('healthcheckInfoApi', () => {
             healthcheckApi.endpoints.getHealthcheckInfo.initiate(
                 {
                     database: '/Root/database',
+                    databaseId: 'id-1',
                     clusterName: 'selected-cluster',
                 },
                 {subscribe: false},

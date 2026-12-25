@@ -31,7 +31,7 @@ function getUrlDataAndSetParams({
         customBackend,
         allowedEnvironments,
     });
-    setRuntimeParams(params);
+    setRuntimeParams(params, singleClusterMode ? undefined : allowedEnvironments);
 }
 
 function _configureStore<

@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test';
 import type {Page} from '@playwright/test';
 
+import {EFlag} from '../../src/types/api/enums';
 import type {MetaTenants, TransitioningTenant} from '../../src/types/api/meta';
 import type {TTenant} from '../../src/types/api/tenant';
 import {State} from '../../src/types/api/tenant';
@@ -63,7 +64,7 @@ async function mockApi(
                 Capabilities:
                     pathname.includes('/viewer/') || !hasOperationsCapability
                         ? {}
-                        : {'/meta/list_operations': 1, '/meta/list_resource_presets': 1},
+                        : {'/meta/list_operations': 1},
                 Settings: {Security: {UseLoginProvider: true}},
             };
         } else if (pathname.endsWith('/meta/db_clusters')) {
@@ -848,21 +849,23 @@ test('My databases shows confirmed write blocks in the Database cell', async ({p
     await expect(badge('available')).toHaveCount(0);
 });
 
-test('My databases has no storage column, even when it was saved as selected', async ({page}) => {
+test('My databases restores saved flat columns and ignores unavailable column IDs', async ({
+    page,
+}) => {
     await mockApi(page, {});
     await page.addInitScript(() =>
         localStorage.setItem(
             'myDatabasesTableSelectedColumns',
-            JSON.stringify(['Name', 'storage']),
+            JSON.stringify(['Name', 'allocatedMemory', 'storage']),
         ),
     );
     await page.goto(databasesUrl);
     const header = page.locator('thead').first();
-    await expect(header.locator('th')).toHaveText(['Database']);
+    await expect(header.getByRole('columnheader')).toHaveText(['Database', 'Storage']);
     await page.getByRole('button', {name: /^\d+\/\d+$/}).click();
     const settings = page.locator('.g-popup');
-    await expect(settings.getByText('YDB logical resources', {exact: true})).toBeVisible();
-    await expect(settings.getByText('Storage', {exact: true})).toHaveCount(0);
+    await expect(settings.getByText('Groups', {exact: true})).toBeVisible();
+    await expect(settings.getByText('Nodes', {exact: true})).toBeVisible();
 });
 
 test('My databases truncates narrow column titles and keeps their help accessible', async ({
@@ -887,60 +890,564 @@ async function mockDatabases(page: Page, databases: TTenant[], options: MockOpti
     await page.route('**/meta/databases?*', (route) => route.fulfill({json: {databases}}));
 }
 
-const cloudDatabases: TTenant[] = [
-    {Name: '/db/first', Type: 'Dedicated', Cluster: 'alpha', UserAttributes: {cloud_id: 'cloud-b'}},
-    {
-        Name: '/db/second',
-        Type: 'Serverless',
-        Cluster: 'alpha',
-        UserAttributes: {cloud_id: 'cloud-a'},
-    },
-    {Name: '/db/third', Type: 'Dedicated', Cluster: 'beta', UserAttributes: {cloud_id: 'cloud-b'}},
-];
+test('a custom Databases view filters, refreshes and opens databases without the default table', async ({
+    page,
+}) => {
+    const databases: TTenant[] = [
+        {Name: '/db/orders-one', Cluster: 'alpha', Type: 'Serverless'},
+        {Name: '/db/orders-two', Cluster: 'beta', Type: 'Dedicated'},
+        {Name: '/db/orders-three', Cluster: 'beta', Type: 'Serverless'},
+        {Name: '/db/analytics', Cluster: 'beta', Type: 'Serverless'},
+    ];
+    await mockDatabases(page, databases);
+    await page.goto(databasesUrl + '&databasesViewFixture&project=north');
 
-test('My databases filters by cluster without cloud IDs or Control Plane', async ({page}) => {
+    const view = page.getByRole('region', {name: 'Database list'});
+    const items = view.getByRole('listitem');
+    const search = view.getByRole('textbox', {name: 'Find database'});
+    await expect(view.getByRole('status')).toHaveText('env-a: 4 of 4');
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(page.getByPlaceholder('Database name')).toHaveCount(0);
+
+    const preset = view.getByRole('button', {name: 'Serverless in beta'});
+    await preset.click();
+    await expect(items).toHaveCount(2);
+    await search.fill('orders');
+    await expect(items).toHaveText(['/db/orders-three']);
+    await expect(view.getByRole('status')).toHaveText('env-a: 1 of 4');
+    await expect(page).toHaveURL(
+        ({searchParams}) =>
+            searchParams.get('cluster') === 'beta' &&
+            searchParams.get('databaseType') === 'Serverless' &&
+            searchParams.get('search') === 'orders' &&
+            searchParams.get('project') === 'north',
+    );
+
+    await page.reload();
+    await expect(search).toHaveValue('orders');
+    await expect(preset).toHaveAttribute('aria-pressed', 'true');
+    await expect(items).toHaveText(['/db/orders-three']);
+    databases.push({Name: '/db/orders-new', Cluster: 'beta', Type: 'Serverless'});
+    await page.getByRole('button', {name: 'Refresh', exact: true}).click();
+    await expect(view.getByRole('status')).toHaveText('env-a: 2 of 5');
+    await view.getByRole('button', {name: 'Reset filters'}).click();
+    await expect(search).toHaveValue('');
+    await expect(preset).toHaveAttribute('aria-pressed', 'false');
+    await expect(items).toHaveCount(5);
+    await expect(page).toHaveURL(
+        ({searchParams}) =>
+            !searchParams.has('cluster') &&
+            !searchParams.has('databaseType') &&
+            !searchParams.has('search') &&
+            searchParams.get('project') === 'north',
+    );
+
+    const opened = page.waitForEvent('popup');
+    await view.getByRole('button', {name: '/db/orders-new'}).click();
+    const database = await opened;
+    await expect(database).toHaveURL(
+        ({searchParams}) =>
+            searchParams.get('database') === '/db/orders-new' &&
+            searchParams.get('clusterName') === 'beta',
+    );
+    await database.close();
+});
+
+const healthcheckListUrl = databasesUrl + '&databasesViewFixture&healthcheckFixture';
+const ordersDatabase: TTenant = {
+    Name: '/db/orders',
+    Id: 'db-id-1',
+    Cluster: 'alpha',
+    Type: 'Dedicated',
+};
+
+test('a custom list waits for current cluster settings before offering healthcheck', async ({
+    page,
+}) => {
+    await mockDatabases(page, [ordersDatabase]);
+    const check = page.getByRole('button', {name: 'Check /db/orders'});
+    for (const cluster of ['alpha', 'beta']) {
+        let release!: () => void;
+        const pending = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const path = healthcheckListUrl + '&clusterName=' + cluster;
+        const requestPath = '**/meta/db_clusters?*name=' + cluster + '*';
+        await page.route(requestPath, async (route) => {
+            await pending;
+            await route.fulfill({
+                json: {clusters: [{name: cluster, settings: {use_meta_proxy: true}}]},
+            });
+        });
+        try {
+            const request = page.waitForRequest(requestPath);
+            if (cluster === 'alpha') {
+                await page.goto(path);
+            } else {
+                await page.evaluate((url) => window.controlPlaneTest.navigate(url), path);
+            }
+            await request;
+            await expect(page.getByRole('button', {name: '/db/orders', exact: true})).toBeVisible();
+            await expect(check).toHaveCount(0);
+        } finally {
+            release();
+        }
+        await expect(check).toBeVisible();
+    }
+});
+
+test('My databases opens the right healthcheck for rows with empty IDs', async ({page}) => {
     await mockDatabases(page, [
-        {
-            Name: '/db/first',
-            Type: 'Dedicated',
-            Cluster: 'alpha',
-            TablesStorage: [{Type: 'SSD', Size: '90', HardQuota: '100'}],
-            NodeIds: [1, 2],
-            StorageGroups: '3',
-        },
+        {...ordersDatabase, Id: '', Name: '/db/first'},
+        {...ordersDatabase, Id: '', Name: '/db/second'},
+    ]);
+    await page.goto(healthcheckListUrl);
+    const request = page.waitForRequest('**/viewer/json/healthcheck?*');
+    await page.getByRole('button', {name: 'Check /db/second'}).click();
+    expect(new URL((await request).url()).searchParams.get('database')).toBe('/db/second');
+    await expect(page.getByTestId('database-list-healthcheck-details')).toContainText('/db/second');
+});
+
+const viewerOrders = {...ordersDatabase, Id: 'viewer-orders', Overall: EFlag.Green};
+const metaOrders = {
+    ...viewerOrders,
+    Id: 'cp-orders',
+    KnownIds: [viewerOrders.Id],
+    ControlPlane: {id: 'cp-orders', status: 'RUNNING'},
+};
+
+async function openPollingHealthcheck(page: Page, response: MetaTenants) {
+    await page.clock.install();
+    await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '15000'));
+    await mockDatabaseTransitions(page, response);
+    await page.goto(databasesUrl + '&healthcheckFixture');
+    await transitionRow(page, 'orders').getByText('Good', {exact: true}).click();
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    await expect(drawer).toContainText('/db/orders');
+    return drawer;
+}
+
+for (const change of ['lost', 'restored'] as const) {
+    test(`My databases keeps healthcheck filters when Control Plane data is ${change}`, async ({
+        page,
+    }) => {
+        const full = {databases: [metaOrders], errors: undefined};
+        const partial = {
+            databases: [viewerOrders],
+            errors: {control_plane: 'Control plane unavailable'},
+        };
+        const response = {...(change === 'lost' ? full : partial)};
+        const drawer = await openPollingHealthcheck(page, response);
+        const search = drawer.getByPlaceholder('Search issue...');
+        await drawer.getByRole('radio', {name: /Compute/}).check();
+        await drawer.getByRole('radio', {name: /Storage/}).check();
+        await search.fill('warning');
+        const hasFilter = (url: URL) =>
+            url.searchParams.get('view') === 'storage' &&
+            url.searchParams.get('issuesFilter') === 'warning';
+        await expect(page).toHaveURL(hasFilter);
+
+        Object.assign(response, change === 'lost' ? partial : full);
+        const database = change === 'lost' ? '/db/orders' : 'cp-orders';
+        const [request] = await Promise.all([
+            page.waitForRequest('**/viewer/json/healthcheck?*'),
+            page.clock.fastForward(15000),
+        ]);
+        expect(new URL(request.url()).searchParams.get('database')).toBe(database);
+        const warning = page.getByTestId('data-issues-alert');
+        await expect(warning).toHaveCount(change === 'lost' ? 1 : 0);
+        await expect(drawer).toBeVisible();
+        await expect(search).toHaveValue('warning');
+        await expect(page).toHaveURL(hasFilter);
+    });
+}
+
+for (const scenario of ['recreated', 'renamed'] as const) {
+    test(`My databases isolates healthcheck when a path is reused (${scenario})`, async ({
+        page,
+    }) => {
+        await page.clock.install();
+        await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '15000'));
+        const response = {databases: [viewerOrders]};
+        await mockDatabaseTransitions(page, response);
+        const requests: (string | null)[] = [];
+        await page.route('**/viewer/json/healthcheck?*', (route) => {
+            requests.push(new URL(route.request().url()).searchParams.get('database'));
+            const {Id, Name} = response.databases[0];
+            return route.fulfill({
+                json: {
+                    self_check_result: 'DEGRADED',
+                    issue_log: [
+                        {
+                            id: 'issue',
+                            type: 'STORAGE',
+                            status: 'ORANGE',
+                            message: Id + ' at ' + Name,
+                        },
+                    ],
+                },
+            });
+        });
+        await page.goto(healthcheckListUrl);
+        const drawer = page.getByTestId('database-list-healthcheck-details');
+        await page.getByRole('button', {name: 'Check /db/orders'}).click();
+        await expect(drawer).toContainText('viewer-orders at /db/orders');
+
+        const replacement = {...viewerOrders, Id: 'replacement'};
+        const renamed = scenario === 'renamed';
+        response.databases = [{...replacement, Name: renamed ? '/db/sales' : '/db/orders'}];
+        await page.clock.fastForward(15000);
+        await expect(drawer).toBeHidden();
+        await page.getByRole('button', {name: /^Check /}).click();
+        if (renamed) {
+            await expect(drawer).toContainText('replacement at /db/sales');
+            response.databases = [replacement];
+            await page.clock.fastForward(15000);
+        }
+        await expect(drawer).toContainText('replacement at /db/orders');
+        expect(requests).toEqual(
+            renamed ? ['/db/orders', '/db/sales', '/db/orders'] : ['/db/orders', '/db/orders'],
+        );
+    });
+}
+
+test('My databases keeps a confirmed ID when Meta stops returning the Viewer alias', async ({
+    page,
+}) => {
+    const response: MetaTenants = {databases: [viewerOrders]};
+    const drawer = await openPollingHealthcheck(page, response);
+    const search = drawer.getByPlaceholder('Search issue...');
+    await search.fill('warning');
+    await expect(page).toHaveURL(/issuesFilter=warning/);
+
+    response.databases = [metaOrders];
+    const request = page.waitForRequest('**/viewer/json/healthcheck?*database=cp-orders*');
+    await page.clock.fastForward(15000);
+    await request;
+    await expect(search).toHaveValue('warning');
+
+    response.databases = [{...metaOrders, KnownIds: undefined, Name: '/db/renamed'}];
+    await page.clock.fastForward(15000);
+    await expect(drawer).toContainText('/db/renamed');
+    await expect(search).toHaveValue('warning');
+    await expect(page).toHaveURL(/issuesFilter=warning/);
+});
+
+const multiEnvironmentUrl = healthcheckListUrl + '&multipleEnvironments&env=';
+
+test('My databases exits fullscreen on history navigation between environments', async ({page}) => {
+    await mockDatabases(page, [ordersDatabase]);
+    await page.goto(multiEnvironmentUrl + 'env-a');
+    const list = page.locator('section[aria-label="Database list"] output');
+    await expect(list).toHaveText('env-a: 1 of 1');
+    await page.evaluate(
+        (url) => window.controlPlaneTest.navigate(url),
+        multiEnvironmentUrl + 'env-b',
+    );
+    await expect(list).toHaveText('env-b: 1 of 1');
+    const check = page.getByRole('button', {name: 'Check /db/orders'});
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    await check.click();
+    await drawer.getByRole('button', {name: 'Fullscreen'}).click();
+    const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+    await expect(fullscreen.getByPlaceholder('Search issue...')).toBeVisible();
+
+    await page.goBack();
+    await expect(list).toHaveText('env-a: 1 of 1');
+    await expect(drawer).toBeHidden();
+    await check.click();
+    await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+    await expect(fullscreen).toHaveCount(0);
+});
+
+test('My databases uses the selected environment inside a prefixed monitoring mount', async ({
+    page,
+    context,
+}) => {
+    await mockDatabases(page, [ordersDatabase]);
+    await page.goto('/env-a/monitoring' + multiEnvironmentUrl + 'env-b');
+    await expect(page.locator('section[aria-label="Database list"] output')).toHaveText(
+        'env-b: 1 of 1',
+    );
+
+    // The popup has its own router and must resolve the same environment as the drawer.
+    await context.route('**/mock-meta/**', (route) => route.fulfill({json: {}}));
+    const whoami = context.waitForEvent('request', {
+        predicate: (request) => new URL(request.url()).pathname.endsWith('/viewer/json/whoami'),
+    });
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('button', {name: '/db/orders', exact: true}).click();
+    const database = await popup;
+    const target = new URL((await whoami).url());
+    await database.close();
+    const healthcheck = page.waitForRequest('**/viewer/json/healthcheck?*');
+    await page.getByRole('button', {name: 'Check /db/orders'}).click();
+    const proxy = '/env-b/mock-meta/proxy/cluster/alpha/viewer/json/';
+    expect(new URL((await healthcheck).url()).pathname).toBe(proxy + 'healthcheck');
+    expect(target.pathname).toBe(proxy + 'whoami');
+});
+
+for (const prefixed of [true, false]) {
+    test(`My databases scopes links and healthcheck by environment (prefix: ${prefixed})`, async ({
+        page,
+    }) => {
+        await mockDatabases(page, [ordersDatabase]);
+        const environments = prefixed ? ['env-a', 'env-b'] : ['local-a', 'local-b'];
+        const requests: string[] = [];
+        await page.route('**/viewer/json/healthcheck?*', (route) => {
+            requests.push(new URL(route.request().url()).pathname);
+            return route.fulfill({
+                json: {
+                    self_check_result: 'DEGRADED',
+                    issue_log: [
+                        {
+                            id: 'storage',
+                            type: 'STORAGE',
+                            status: 'ORANGE',
+                            message: 'Storage issue ' + requests.length,
+                            location: {
+                                node: {id: 42},
+                                compute: {tablet: {id: ['123']}},
+                                storage: {
+                                    node: {id: 7},
+                                    pool: {group: {vdisk: {id: ['vd1'], pdisk: [{id: '7-5'}]}}},
+                                },
+                            },
+                        },
+                    ],
+                },
+            });
+        });
+        await page.goto(multiEnvironmentUrl + environments[0]);
+        for (const [index, env] of environments.entries()) {
+            if (index > 0) {
+                await page.getByRole('radio', {name: env, exact: true}).check();
+            }
+            await expect(page.locator('section[aria-label="Database list"] output')).toHaveText(
+                env + ': 1 of 1',
+            );
+            const prefix = prefixed ? '/' + env : '';
+            const popup = page.waitForEvent('popup');
+            await page.getByRole('button', {name: '/db/orders', exact: true}).click();
+            const database = await popup;
+            await expect(database).toHaveURL((url) => url.pathname === prefix + '/database');
+            await database.close();
+
+            await page.getByRole('button', {name: 'Check /db/orders'}).click();
+            const drawer = page.getByTestId('database-list-healthcheck-details');
+            await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+            expect(requests).toHaveLength(index + 1);
+            expect(requests.at(-1)).toBe(
+                prefix + '/mock-meta/proxy/cluster/alpha/viewer/json/healthcheck',
+            );
+            await drawer.getByRole('button', {name: 'Storage issue ' + (index + 1)}).click();
+            for (const [name, path] of [
+                ['42', '/node/42'],
+                ['123', '/tablet/123'],
+                ['vd1', '/vDisk'],
+                ['7-5', '/pDisk'],
+            ]) {
+                const href = await drawer
+                    .getByRole('link', {name, exact: true})
+                    .getAttribute('href');
+                const url = new URL(href ?? '', page.url());
+                expect(url.pathname).toBe(prefix + path);
+                expect(url.searchParams.get('clusterName')).toBe('alpha');
+                expect(url.searchParams.get('database')).toBe('/db/orders');
+            }
+            await drawer
+                .getByRole('dialog')
+                .getByRole('button', {name: 'Close', exact: true})
+                .click();
+            await expect(drawer).toBeHidden();
+        }
+    });
+}
+
+test('My databases leaves fullscreen when the selected healthcheck database disappears', async ({
+    page,
+}) => {
+    const sales = {...viewerOrders, Name: '/db/sales', Id: 'sales'};
+    const response = {databases: [viewerOrders, sales]};
+    const drawer = await openPollingHealthcheck(page, response);
+    await drawer.getByRole('button', {name: 'Fullscreen'}).click();
+    const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+    await expect(fullscreen.getByPlaceholder('Search issue...')).toBeVisible();
+
+    response.databases = [sales];
+    await page.clock.fastForward(15000);
+    await expect(drawer).toBeHidden();
+    await transitionRow(page, 'sales').getByText('Good', {exact: true}).click();
+    await expect(drawer).toContainText('/db/sales');
+    await expect(fullscreen).toHaveCount(0);
+    await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+});
+
+for (const scenario of [
+    'removed',
+    'serverless',
+    'other cluster',
+    'renamed',
+    'recreated',
+    'ambiguous',
+] as const) {
+    test(`My databases revalidates the open healthcheck after refresh (${scenario})`, async ({
+        page,
+    }) => {
+        const updated: TTenant = {
+            ...ordersDatabase,
+            ...(scenario === 'serverless' && {Type: 'Serverless'}),
+            ...(scenario === 'other cluster' && {Cluster: 'beta'}),
+            ...(scenario === 'renamed' && {Name: '/db/archive'}),
+            ...(scenario === 'recreated' && {Id: 'new-id'}),
+            ...(scenario === 'ambiguous' && {Id: 'first', KnownIds: ['db-id-1']}),
+        };
+        await mockDatabases(page, [ordersDatabase]);
+        await page.goto(healthcheckListUrl + '&search=orders');
+        const check = page.getByRole('button', {name: 'Check /db/orders'});
+        const drawer = page.getByTestId('database-list-healthcheck-details');
+        await expect(check).toBeVisible();
+
+        // Start a refetch and open the drawer while the original row is still available.
+        let release!: () => void;
+        const pending = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await page.route('**/meta/databases?*', async (route) => {
+            await pending;
+            const databases = scenario === 'removed' ? [] : [updated];
+            if (scenario === 'ambiguous') {
+                databases.push({...updated, Id: 'second', Name: '/db/another'});
+            }
+            await route.fulfill({json: {databases}});
+        });
+        try {
+            const request = page.waitForRequest('**/meta/databases?*');
+            await page.getByRole('button', {name: 'Refresh', exact: true}).click();
+            await request;
+            await check.click();
+            await expect(drawer).toContainText('/db/orders');
+        } finally {
+            release();
+        }
+
+        if (scenario === 'renamed') {
+            // The refreshed row no longer matches the search but retains the same identity.
+            await expect(page.locator('section[aria-label="Database list"] output')).toHaveText(
+                'env-a: 0 of 1',
+            );
+            await expect(drawer).toContainText('/db/archive');
+            await expect(drawer).toBeVisible();
+        } else {
+            await expect(drawer).toBeHidden();
+            await expect(check).toHaveCount(
+                scenario === 'removed' || scenario === 'serverless' ? 0 : 1,
+            );
+        }
+    });
+}
+
+test('My databases closes healthcheck and hides cached rows after an access denial', async ({
+    page,
+}) => {
+    await mockApi(page, {});
+    const databases = [
+        {Name: '/db/orders', Cluster: 'alpha', Type: 'Dedicated'},
+        {Name: '/db/shared-compute', Cluster: 'beta', Type: 'Serverless'},
+    ];
+    let deny!: () => void;
+    const pending = new Promise<void>((resolve) => {
+        deny = resolve;
+    });
+    let status = 200;
+    await page.route('**/meta/databases?*', async (route) => {
+        if (status === 403) {
+            await pending;
+            return route.fulfill({status, json: {message: 'List access denied'}});
+        }
+        if (status === 503) {
+            return route.fulfill({status, json: {message: 'List temporarily unavailable'}});
+        }
+        return route.fulfill({json: {databases}});
+    });
+    await page.goto(healthcheckListUrl);
+    const view = page.getByRole('region', {name: 'Database list'});
+    const items = view.getByRole('listitem');
+    const refresh = page.getByRole('button', {name: 'Refresh', exact: true});
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    await expect(items).toHaveCount(2);
+    await expect(view.getByRole('button', {name: /^Check /})).toHaveCount(1);
+
+    status = 503;
+    await refresh.click();
+    await expect(view).toContainText('List temporarily unavailable');
+    await expect(items).toHaveCount(2);
+    // The drawer can open while the next refetch is in flight.
+    status = 403;
+    const request = page.waitForRequest('**/meta/databases?*');
+    await refresh.click();
+    await request;
+    await view.getByRole('button', {name: 'Check /db/orders'}).click();
+    await expect(drawer).toBeVisible();
+
+    deny();
+    await expect(view).toContainText('List access denied');
+    await expect(items).toHaveCount(0);
+    await expect(view.getByRole('status')).toHaveCount(0);
+    await expect(drawer).toBeHidden();
+
+    status = 503;
+    await refresh.click();
+    await expect(view).toContainText('List temporarily unavailable');
+    await expect(items).toHaveCount(0);
+    await expect(view.getByRole('status')).toHaveCount(0);
+
+    status = 200;
+    await refresh.click();
+    await expect(items).toHaveCount(2);
+    await expect(drawer).toBeHidden();
+});
+
+test('My databases keeps a pending search when switching home tabs before debounce', async ({
+    page,
+}) => {
+    await page.clock.install();
+    await mockDatabases(page, [
+        {Name: '/db/orders', Type: 'Dedicated'},
+        {Name: '/db/analytics', Type: 'Dedicated'},
+    ]);
+    await page.goto(databasesUrl);
+    const search = page.getByPlaceholder('Database name');
+    await expect(page.getByRole('link', {name: 'analytics', exact: true})).toBeVisible();
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000));
+    await search.fill('orders');
+    await page.getByRole('radio', {name: 'All Clusters'}).click();
+    await page.clock.resume();
+    await expect(page.getByPlaceholder('Cluster name, version, domain, host...')).toHaveValue('');
+    await page.getByRole('radio', {name: 'Databases', exact: true}).click();
+    await expect(search).toHaveValue('orders');
+    await expect(page).toHaveURL((url) => url.searchParams.get('search') === 'orders');
+    await expect(page.getByRole('link', {name: 'orders', exact: true})).toBeVisible();
+    await expect(page.getByRole('link', {name: 'analytics', exact: true})).toHaveCount(0);
+});
+
+test('My databases filters by cluster and opens the matching database from the keyboard', async ({
+    page,
+}) => {
+    await mockDatabases(page, [
+        {Name: '/db/first', Type: 'Dedicated', Cluster: 'alpha'},
         {
             Name: '/db/second',
             Type: 'Serverless',
             Cluster: 'beta',
-            ControlPlane: {},
-            NodeIds: [3],
-            StorageGroups: '1',
+            ControlPlane: {cloud_id: 'cloud-a'},
         },
-        {
-            Name: '/db/shared',
-            Type: 'Shared',
-            Cluster: 'hidden',
-            ControlPlane: {cloud_id: 'shared-cloud'},
-            StorageGroups: '99',
-        },
-        {Name: '/db/domain', Type: 'Domain', Cluster: 'hidden', NodeIds: [4]},
+        {Name: '/db/shared', Type: 'Shared', Cluster: 'hidden'},
+        {Name: '/db/domain', Type: 'Domain', Cluster: 'hidden'},
         {Name: '/db/unknown-type', Type: 'UnknownTenantType', Cluster: 'hidden'},
         {Name: '/db/untyped', Cluster: 'hidden'},
     ]);
-    let resolverCalls = 0;
-    await page.exposeFunction('resolveTestCloudNames', () => {
-        resolverCalls++;
-        return [];
-    });
-    await page.addInitScript(() => {
-        if (!localStorage.getItem('databasesTableSelectedColumns')) {
-            localStorage.setItem(
-                'databasesTableSelectedColumns',
-                JSON.stringify(['Name', 'nodesCount']),
-            );
-        }
-    });
-    await page.goto(databasesUrl + '&resolveCloudNames&cloudId=obsolete&groupBy=cpu');
+    await page.goto(databasesUrl + '&cloudId=obsolete&groupBy=cpu');
     const first = page.getByRole('link', {name: 'first', exact: true});
     const second = page.getByRole('link', {name: 'second', exact: true});
     await expect(first).toBeVisible();
@@ -951,76 +1458,47 @@ test('My databases filters by cluster without cloud IDs or Control Plane', async
     ).toHaveCount(0);
     await expect(page.getByText('Show shared', {exact: true})).toHaveCount(0);
     await expect(page.getByRole('combobox', {name: 'Cloud', exact: true})).toHaveCount(0);
-    const header = page.locator('thead').first();
-    const logical = header.getByRole('columnheader', {name: 'YDB logical resources', exact: true});
-    await expect(logical).toHaveCount(0);
-    await expect(header.getByText('Nodes', {exact: true})).toHaveCount(0);
-    await expect(header.getByText('Storage groups', {exact: true})).toHaveCount(0);
-    await page.getByRole('button', {name: /^\d+\/\d+$/}).click();
-    // Columns of a group are shown and hidden together.
-    const settings = page.locator('.g-popup');
-    await expect(settings.getByText(/^(Nodes|Storage groups)$/)).toHaveCount(0);
-    await settings.getByText('YDB logical resources', {exact: true}).click();
-    await expect(logical).toHaveAttribute('colspan', '2');
-    await page.reload();
-    await expect(
-        header.getByRole('columnheader', {name: 'State', exact: true}).locator('+ th'),
-    ).toHaveText('YDB logical resources');
-    const groupBy = page.getByRole('combobox', {name: /Group by/});
-    await expect(groupBy).toHaveCount(0);
-    await expect(header.locator('tr').nth(1).locator('th')).toHaveText(['Nodes', 'Storage groups']);
-    const totals = page.locator('.data-table__sticky_footer').getByRole('cell');
-    await expect(totals).toHaveText(['Total', '', '', '3', '4', '', '', '']);
-    expect(await page.evaluate(() => localStorage.getItem('databasesTableSelectedColumns'))).toBe(
-        JSON.stringify(['Name', 'nodesCount']),
-    );
-    await page.getByRole('combobox', {name: 'Cluster', exact: true}).click();
+    await expect(page.getByRole('combobox', {name: /Group by/})).toHaveCount(0);
+    await expect(page.locator('.data-table__sticky_footer')).toHaveCount(0);
+    const cluster = page.getByRole('combobox', {name: 'Cluster', exact: true});
+    await cluster.click();
     await expect(page.getByRole('option')).toHaveText(['alpha', 'beta']);
     await page.getByRole('option', {name: 'beta', exact: true}).click();
     await expect(first).toHaveCount(0);
     await expect(second).toBeVisible();
     await expect(page).toHaveURL(/[?&]cluster=beta(?:&|$)/);
-    await page.getByRole('combobox', {name: 'Cluster', exact: true}).press('Escape');
-    await page.getByRole('button', {name: /^\d+\/\d+$/}).click();
-    await page.locator('.g-popup').getByText('State', {exact: true}).click();
-    await expect(header.getByRole('columnheader', {name: 'State', exact: true})).toHaveCount(0);
-    await expect(
-        header.getByRole('columnheader', {name: 'Type', exact: true}).locator('+ th'),
-    ).toHaveText('YDB logical resources');
-    expect(resolverCalls).toBe(0);
+    await page.reload();
+    await expect(cluster).toContainText('beta');
+    await expect(second).toBeVisible();
+    await expect(first).toHaveCount(0);
+    const search = page.getByPlaceholder('Database name');
+    await search.fill('second');
+    await expect(page).toHaveURL((url) => url.searchParams.get('search') === 'second');
+    await search.press('ArrowDown');
+    const opened = page.waitForEvent('popup');
+    await search.press('Enter');
+    const database = await opened;
+    await expect(database).toHaveURL(
+        (url) =>
+            url.searchParams.get('database') === '/db/second' &&
+            url.searchParams.get('clusterName') === 'beta',
+    );
+    await database.close();
 });
 
 test('My databases filters by type, restores the selection and clears it', async ({page}) => {
     await mockDatabases(page, [
-        {Name: '/db/orders-one', Type: 'Serverless', StorageGroups: '2'},
-        {Name: '/db/orders-two', Type: 'Dedicated', StorageGroups: '4'},
-        {Name: '/db/analytics', Type: 'Dedicated', StorageGroups: '8'},
+        {Name: '/db/orders-one', Type: 'Serverless'},
+        {Name: '/db/orders-two', Type: 'Dedicated'},
+        {Name: '/db/analytics', Type: 'Dedicated'},
     ]);
-    await page.addInitScript(() =>
-        localStorage.setItem(
-            'myDatabasesTableSelectedColumns',
-            JSON.stringify(['Name', 'groupsCount']),
-        ),
-    );
     await page.goto(databasesUrl + '&search=orders&databaseType=Shared');
     const type = page.getByRole('combobox', {name: 'Type', exact: true});
-    const groupsColumn = page
-        .locator('thead')
-        .first()
-        .getByRole('columnheader', {name: 'Storage groups', exact: true});
-    await expect(groupsColumn).toBeVisible();
-    const groupsIndex = Number(await groupsColumn.getAttribute('data-index'));
-    const groupsTotal = page
-        .locator('.data-table__sticky_footer')
-        .getByRole('cell')
-        .nth(groupsIndex);
     await expect(type).toContainText('All');
-    await expect(groupsTotal).toHaveText('6');
     await type.click();
     await expect(page.getByRole('option')).toHaveText(['Serverless', 'Dedicated']);
     await page.getByRole('option', {name: 'Serverless', exact: true}).click();
     await expect(page).toHaveURL(/[?&]databaseType=Serverless(?:&|$)/);
-    await expect(groupsTotal).toHaveText('2');
     await page.reload();
     await expect(type).toContainText('Serverless');
     await expect(page.getByRole('link', {name: 'orders-one', exact: true})).toBeVisible();
@@ -1028,429 +1506,10 @@ test('My databases filters by type, restores the selection and clears it', async
     await type.click();
     await page.getByRole('option', {name: 'Dedicated', exact: true}).click();
     await expect(page.getByRole('link', {name: 'orders-two', exact: true})).toBeVisible();
-    await expect(groupsTotal).toHaveText('4');
     await page.getByTestId('select-clear').click();
     await expect(type).toContainText('All');
     await expect(page).not.toHaveURL(/[?&]databaseType=/);
     await expect(page.getByText('Databases: 2 of 3', {exact: true})).toBeVisible();
-    await expect(groupsTotal).toHaveText('6');
-});
-
-test('My databases restores cloud and cluster filters by ID and opens the matching database', async ({
-    page,
-}) => {
-    await mockDatabases(page, cloudDatabases);
-    await page.goto(databasesUrl + '&cluster=alpha');
-    const cloud = page.getByRole('combobox', {name: 'Cloud', exact: true});
-    await cloud.click();
-    await expect(page.getByRole('option')).toHaveText(['cloud-a', 'cloud-b']);
-    await page.getByRole('option', {name: 'cloud-b', exact: true}).click();
-    await expect(page).toHaveURL(/[?&]cloudId=cloud-b(?:&|$)/);
-    await page.reload();
-    await expect(cloud).toContainText('cloud-b');
-    await expect(page.getByText('Databases: 1 of 3', {exact: true})).toBeVisible();
-    await expect(page.getByRole('link', {name: 'second', exact: true})).toHaveCount(0);
-    await expect(page.getByRole('link', {name: 'third', exact: true})).toHaveCount(0);
-    const first = page.getByRole('link', {name: 'first', exact: true});
-    await expect(first).toBeVisible();
-    const search = page.getByPlaceholder('Database name');
-    await search.fill('first');
-    await search.press('ArrowDown');
-    const opened = page.waitForEvent('popup');
-    await search.press('Enter');
-    const database = await opened;
-    await expect(database).toHaveURL(
-        (url) =>
-            url.searchParams.get('database') === '/db/first' &&
-            url.searchParams.get('clusterName') === 'alpha',
-    );
-    await database.close();
-    await search.fill('second');
-    await expect(page.getByText('No such databases')).toBeVisible();
-});
-
-test('My databases resolves cloud names on open and searches by both name and ID', async ({
-    page,
-}) => {
-    await mockDatabases(page, cloudDatabases);
-    const calls: {ids: string[]; environment?: string}[] = [];
-    let releaseNames!: () => void;
-    const pending = new Promise<void>((resolve) => {
-        releaseNames = resolve;
-    });
-    await page.exposeFunction(
-        'resolveTestCloudNames',
-        async (ids: string[], environment?: string) => {
-            calls.push({ids, environment});
-            await pending;
-            return [{id: 'cloud-b', name: 'Production'}];
-        },
-    );
-    await page.goto(databasesUrl + '&resolveCloudNames&cloudId=cloud-b');
-    const cloud = page.getByRole('combobox', {name: 'Cloud', exact: true});
-    await expect(cloud).toContainText('cloud-b');
-    expect(calls).toHaveLength(0);
-    await cloud.click();
-    await expect(page.getByRole('listbox').locator('.g-loader')).toBeVisible();
-    expect(calls).toEqual([{ids: ['cloud-a', 'cloud-b'], environment: 'env-a'}]);
-    releaseNames();
-    const production = page.getByRole('option', {name: 'Production', exact: true});
-    await expect(production).toBeVisible();
-    await expect(page.getByRole('option', {name: 'cloud-a', exact: true})).toBeVisible();
-    const search = page.getByPlaceholder('Search by cloud name or ID');
-    for (const query of ['prod', 'cloud-b']) {
-        await search.fill(query);
-        await expect(page.getByRole('option')).toHaveText(['Production']);
-    }
-    // A cloud that appears while the filter is closed is resolved when it is opened again
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-    const fourth = {Name: '/db/fourth', Type: 'Dedicated', UserAttributes: {cloud_id: 'cloud-c'}};
-    await page.route('**/meta/databases?*', (route) =>
-        route.fulfill({json: {databases: [...cloudDatabases, fourth]}}),
-    );
-    await page.getByRole('button', {name: 'Refresh', exact: true}).click();
-    await expect(page.getByText('Databases: 2 of 4', {exact: true})).toBeVisible();
-    await expect(cloud).toContainText('Production');
-    expect(calls).toHaveLength(1);
-    await cloud.click();
-    await expect.poll(() => calls.at(-1)?.ids).toEqual(['cloud-a', 'cloud-b', 'cloud-c']);
-});
-
-test('My databases keeps cloud IDs selectable after name resolution fails', async ({page}) => {
-    await mockDatabases(page, cloudDatabases);
-    let resolverCalls = 0;
-    await page.exposeFunction('resolveTestCloudNames', () => {
-        resolverCalls++;
-        throw new Error('Cloud names unavailable');
-    });
-    await page.goto(databasesUrl + '&resolveCloudNames');
-    await page.getByRole('combobox', {name: 'Cloud', exact: true}).click();
-    await page.getByRole('option', {name: 'cloud-a', exact: true}).click();
-    await expect(page.getByRole('link', {name: 'second', exact: true})).toBeVisible();
-    await expect(page.getByText('Databases: 1 of 3', {exact: true})).toBeVisible();
-    expect(resolverCalls).toBe(1);
-});
-
-test('My databases displays allocations from cluster presets and groups by CPU and memory', async ({
-    page,
-}) => {
-    await mockDatabases(page, [
-        {
-            Name: '/db/provisioned',
-            Type: 'Dedicated',
-            Cluster: 'alpha',
-            CoresUsed: 3,
-            ControlPlane: {resource_preset_id: 'small', scale_policy: {fixed_scale: {size: 2}}},
-            MemoryUsed: String(3 * 1024 ** 3),
-        },
-        {Name: '/db/legacy', Type: 'Dedicated', Cluster: 'beta', StorageAllocatedSize: '500'},
-        {Name: '/db/shared-compute', Type: 'Serverless', Cluster: 'alpha', ControlPlane: {id: 's'}},
-    ]);
-    await page.route('**/meta/list_resource_presets*', (route) =>
-        route.fulfill({json: {resource_presets: [{id: 'small', cores: '4', memory: '4'}]}}),
-    );
-    await page.goto(databasesUrl + '&groupBy=storage-quota');
-    const header = page.locator('thead').first();
-    const allocated = header.getByRole('columnheader', {
-        name: 'Allocated physical resources',
-        exact: true,
-    });
-    await expect(allocated).toHaveAttribute('colspan', '2');
-    await expect(
-        header.getByRole('columnheader', {name: 'State', exact: true}).locator('+ th'),
-    ).toHaveText('Allocated physical resources');
-    await expect(header.locator('tr').nth(1).locator('th')).toHaveText(['CPU', 'Memory']);
-    await expect(header.getByText('YDB logical resources', {exact: true})).toHaveCount(0);
-    const provisioned = page
-        .getByRole('row')
-        .filter({has: page.getByRole('link', {name: 'provisioned', exact: true})});
-    for (const value of ['8', '9 GB']) {
-        await expect(provisioned.getByRole('cell', {name: value, exact: true})).toBeVisible();
-    }
-    const totals = page.locator('.data-table__sticky_footer').getByRole('row');
-    await expect(totals.getByRole('cell', {name: '≥ 8', exact: true})).toBeVisible();
-    await expect(totals.getByRole('cell', {name: '≥ 9 GB', exact: true})).toBeVisible();
-    // Titles of column groups fit into the columns settings
-    await page.getByRole('button', {name: /^\d+\/\d+$/}).click();
-    for (const title of ['Allocated physical resources', 'YDB logical resources']) {
-        const item = page.locator('.g-popup').getByText(title, {exact: true});
-        await expect(item).toBeVisible();
-        expect(await item.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-    }
-    await page.keyboard.press('Escape');
-    const groupBy = page.getByRole('combobox', {name: /Group by/});
-    await groupBy.click();
-    await expect(page.getByRole('option')).toHaveText([
-        'CPU used / allocated',
-        'Memory used / allocated',
-    ]);
-    await page.getByRole('option', {name: 'CPU used / allocated'}).click();
-    await expect(page).toHaveURL(/[?&]groupBy=cpu(?:&|$)/);
-    await expect(page.getByRole('button', {name: /Insufficient data/})).toBeVisible();
-    // A serverless database on shared compute is not a database with unknown allocation
-    await expect(page.getByRole('button', {name: /No allocated resources/})).toBeVisible();
-    await page.getByRole('button', {name: /<50%/}).click();
-    await expect(provisioned).toBeVisible();
-    await expect(totals.getByRole('cell', {name: '8', exact: true})).toBeVisible();
-    await page.getByRole('button', {name: /Insufficient data/}).click();
-    await expect(totals).toHaveCount(2);
-    await expect(totals.nth(1).getByText('—', {exact: true})).toHaveCount(2);
-    await expect(allocated).toHaveAttribute('colspan', '2');
-    await groupBy.click();
-    await page.getByRole('option', {name: 'Memory used / allocated'}).click();
-    const lowMemory = page.getByRole('button', {name: /<50%/});
-    await expect(lowMemory).toHaveAttribute('aria-expanded', 'false');
-    await lowMemory.click();
-    await expect(provisioned).toBeVisible();
-    await page.getByPlaceholder('Database name').fill('legacy');
-    await expect(page.getByRole('button', {name: /<50%/})).toHaveCount(0);
-    await expect(groupBy).toContainText('Memory used / allocated');
-});
-
-test('My databases asks for the presets restricted to the cloud of a database', async ({page}) => {
-    const twoSlots = {scale_policy: {fixed_scale: {size: 2}}};
-    await mockDatabases(page, [
-        {
-            Name: '/db/common',
-            Type: 'Dedicated',
-            Cluster: 'alpha',
-            UserAttributes: {cloud_id: 'cloud-0'},
-            ControlPlane: {resource_preset_id: 'small', ...twoSlots},
-        },
-        {
-            Name: '/db/restricted',
-            Type: 'Dedicated',
-            Cluster: 'alpha',
-            UserAttributes: {cloud_id: 'cloud-1'},
-            ControlPlane: {resource_preset_id: 'small-m4', ...twoSlots},
-        },
-    ]);
-    const requests: unknown[] = [];
-    await page.route('**/meta/list_resource_presets*', (route) => {
-        const request = route.request().postDataJSON();
-        requests.push(request);
-        // Control Plane lists a restricted preset only for the clouds it is allowed for
-        const presets = [{id: 'small', cores: '2', memory: '4'}];
-        if (request.cloud_id === 'cloud-1') {
-            presets.push({id: 'small-m4', cores: '8', memory: '4'});
-        }
-        return route.fulfill({json: {resource_presets: presets}});
-    });
-    await page.goto(databasesUrl);
-    const allocatedCores = (database: string, cores: string) =>
-        page
-            .getByRole('row')
-            .filter({has: page.getByRole('link', {name: database, exact: true})})
-            .getByRole('cell', {name: cores, exact: true});
-    await expect(allocatedCores('common', '4')).toBeVisible();
-    await expect(allocatedCores('restricted', '16')).toBeVisible();
-    // The cloud of a database with a common preset is not asked about
-    expect(requests).toEqual([
-        {cluster_name: 'alpha'},
-        {cluster_name: 'alpha', cloud_id: 'cloud-1'},
-    ]);
-});
-
-test('My databases hides allocated resources when meta cannot list resource presets', async ({
-    page,
-}) => {
-    await mockDatabases(
-        page,
-        [
-            {
-                Name: '/db/provisioned',
-                Type: 'Dedicated',
-                Cluster: 'alpha',
-                CoresUsed: 3,
-                ControlPlane: {resource_preset_id: 'small', scale_policy: {fixed_scale: {size: 2}}},
-            },
-        ],
-        {hasOperationsCapability: false},
-    );
-    let presetRequests = 0;
-    await page.route('**/meta/list_resource_presets*', (route) => {
-        presetRequests++;
-        return route.fulfill({json: {resource_presets: [{id: 'small', cores: '4', memory: '4'}]}});
-    });
-    await page.goto(databasesUrl + '&groupBy=cpu');
-    await expect(page.getByRole('link', {name: 'provisioned', exact: true})).toBeVisible();
-    const header = page.locator('thead').first();
-    await expect(header.getByText('Allocated physical resources', {exact: true})).toHaveCount(0);
-    await expect(page.getByRole('combobox', {name: /Group by/})).toHaveCount(0);
-    await expect(page.getByRole('button', {name: /Insufficient data/})).toHaveCount(0);
-    expect(presetRequests).toBe(0);
-});
-
-test('My databases sorts storage group counts and hides empty headers after reload', async ({
-    page,
-}) => {
-    await mockDatabases(
-        page,
-        [10, 2, 100].map((used) => ({
-            Name: '/db/usage-' + used,
-            Type: 'Dedicated',
-            ControlPlane: {id: 'id-' + used},
-            StorageGroups: String(used),
-        })),
-    );
-    await page.addInitScript(() => {
-        const key = 'myDatabasesTableSelectedColumns';
-        if (!localStorage.getItem(key)) {
-            localStorage.setItem(key, JSON.stringify(['Name', 'groupsCount']));
-        }
-    });
-    await page.goto(databasesUrl);
-    const header = page.locator('thead').first();
-    const allocated = header.getByRole('columnheader', {
-        name: 'YDB logical resources',
-        exact: true,
-    });
-    await expect(allocated).toHaveAttribute('colspan', '1');
-    await expect(header.locator('tr').nth(1)).toHaveText('Storage groups');
-    const values = page.locator('.data-table__box tbody tr td:nth-child(2)');
-    await expect(values).toHaveCount(3);
-    await header.getByText('Storage groups', {exact: true}).click();
-    await expect(values).toHaveText(['100', '10', '2']);
-    await header.getByText('Storage groups', {exact: true}).click();
-    await expect(values).toHaveText(['2', '10', '100']);
-    await page.getByRole('button', {name: /^\d+\/\d+$/}).click();
-    await page.locator('.g-popup').getByText('YDB logical resources', {exact: true}).click();
-    await page.reload();
-    await expect(header.getByText('Storage groups', {exact: true})).toHaveCount(0);
-    await expect(allocated).toHaveCount(0);
-    await expect(page.locator('.data-table__sticky_footer')).toHaveCount(0);
-    await expect(header.locator('tr')).toHaveCount(1);
-});
-
-test('My databases pins allocated totals while scrolling and recalculates them after search', async ({
-    page,
-}) => {
-    await mockDatabases(
-        page,
-        Array.from({length: 80}, (_, index) => ({
-            Name: '/db/item-' + index,
-            Type: 'Dedicated',
-            Cluster: 'alpha',
-            ControlPlane: {
-                id: 'id-' + index,
-                resource_preset_id: 'small',
-                scale_policy: {fixed_scale: {size: 1}},
-            },
-            StorageGroups: index === 0 ? '0' : '2',
-            NodeIds: [index],
-        })),
-    );
-    await page.route('**/meta/list_resource_presets*', (route) =>
-        route.fulfill({json: {resource_presets: [{id: 'small', cores: '2', memory: '4'}]}}),
-    );
-    await page.addInitScript(() =>
-        localStorage.setItem(
-            'myDatabasesTableSelectedColumns',
-            JSON.stringify([
-                'Name',
-                'allocatedCpuCores',
-                'allocatedMemory',
-                'nodesCount',
-                'groupsCount',
-            ]),
-        ),
-    );
-    await page.goto(databasesUrl);
-    const footer = page.locator('.data-table__sticky_footer');
-    const cells = footer.getByRole('cell');
-    await expect(cells).toHaveText(['Total', '160', '344 GB', '80', '158']);
-    await expect(footer).toBeInViewport();
-    const footerTop = () => footer.evaluate((node) => node.getBoundingClientRect().top);
-    const top = await footerTop();
-    const scroller = await footer.evaluateHandle((node) => {
-        for (let el = node.parentElement; el; el = el.parentElement) {
-            if (
-                el.scrollHeight > el.clientHeight &&
-                /auto|scroll/.test(getComputedStyle(el).overflowY)
-            ) {
-                return el;
-            }
-        }
-        return document.scrollingElement ?? document.documentElement;
-    });
-    await scroller.evaluate((node) => {
-        node.scrollTo({top: 480});
-    });
-    await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBeGreaterThan(300);
-    await expect.poll(async () => Math.abs((await footerTop()) - top)).toBeLessThan(2);
-    const search = page.getByPlaceholder('Database name');
-    // The totals are not a row to pick: no highlight under the pointer
-    const totalsRow = footer.getByRole('row');
-    const totalsColor = () => totalsRow.evaluate((node) => getComputedStyle(node).backgroundColor);
-    const idleColor = await totalsColor();
-    await totalsRow.hover();
-    await page.waitForTimeout(300);
-    expect(await totalsColor()).toBe(idleColor);
-    await page.mouse.move(0, 0);
-    await search.fill('item-79');
-    await expect(cells).toHaveText(['Total', '2', '4 GB', '1', '2']);
-    await search.fill('absent');
-    await expect(footer).toHaveCount(0);
-});
-
-test('My databases keeps a row selected from the keyboard visible between groups', async ({
-    page,
-}) => {
-    await mockDatabases(
-        page,
-        Array.from({length: 30}, (_, index) => ({
-            Name: '/db/item-' + index,
-            Type: 'Dedicated',
-            Cluster: 'alpha',
-            // 10%, 60% and 95% of the two allocated cores: three groups of ten databases
-            CoresUsed: [0.2, 1.2, 1.9][index % 3],
-            ControlPlane: {
-                id: 'id-' + index,
-                resource_preset_id: 'small',
-                scale_policy: {fixed_scale: {size: 1}},
-            },
-        })),
-    );
-    await page.route('**/meta/list_resource_presets*', (route) =>
-        route.fulfill({json: {resource_presets: [{id: 'small', cores: '2', memory: '4'}]}}),
-    );
-    await page.goto(databasesUrl + '&groupBy=cpu');
-    const groups = page.getByRole('button', {name: /%/});
-    await expect(groups).toHaveCount(3);
-    for (const group of await groups.all()) {
-        await group.click();
-    }
-    // A pointer resting over the table takes the selection over when rows move under it
-    await page.mouse.move(0, 0);
-    // How much of the selected row lies under the sticky head or the pinned totals of its table
-    const covered = () =>
-        page.evaluate(() => {
-            const row = document.querySelector('.ydb-keyboard-focused-row');
-            const table = row?.closest('.ydb-resizeable-data-table');
-            if (!row || !table) {
-                return undefined;
-            }
-            const edge = (part: string) =>
-                table.querySelector(`.data-table__sticky_${part}`)?.getBoundingClientRect();
-            const {top, bottom} = row.getBoundingClientRect();
-            const head = edge('head');
-            const totals = edge('footer');
-            return Math.max(0, head ? head.bottom - top : 0, totals ? bottom - totals.top : 0);
-        });
-    const search = page.getByPlaceholder('Database name');
-    await search.focus();
-    // Down across one group boundary, then up across two
-    for (const [key, steps] of [
-        ['ArrowDown', 15],
-        ['ArrowUp', 28],
-    ] as const) {
-        for (let step = 0; step < steps; step++) {
-            await search.press(key);
-            // A sticky head always lies 1px over the first row, and positions are fractional
-            await expect.poll(covered, {message: `${key} ${step}`}).toBeLessThan(2);
-        }
-    }
 });
 
 const creatingDatabase: TransitioningTenant = {
@@ -1598,7 +1657,7 @@ test('My databases sorts by displayed name before and after provisioning', async
     await sortAscending();
 });
 
-test('My databases overlays confirmed deletion and groups databases without runtime metrics', async ({
+test('My databases overlays confirmed deletion and shows provisioning databases without links', async ({
     page,
 }) => {
     const deleting: TransitioningTenant = {
@@ -1617,20 +1676,11 @@ test('My databases overlays confirmed deletion and groups databases without runt
                 Name: deleting.Name,
                 Type: deleting.Type,
                 State: State.RUNNING,
-                CoresUsed: 1,
-                ControlPlane: {
-                    ...deleting.ControlPlane,
-                    status: 'RUNNING',
-                    resource_preset_id: 'small',
-                    scale_policy: {fixed_scale: {size: 1}},
-                },
+                ControlPlane: {...deleting.ControlPlane, status: 'RUNNING'},
             },
         ],
         transitioning_databases: [creatingDatabase, deleting],
     });
-    await page.route('**/meta/list_resource_presets*', (route) =>
-        route.fulfill({json: {resource_presets: [{id: 'small', cores: '4', memory: '4'}]}}),
-    );
     await page.goto(databasesUrl);
     const existing = transitionRow(page, 'Live database');
     await expect(existing).toHaveCount(1);
@@ -1640,22 +1690,7 @@ test('My databases overlays confirmed deletion and groups databases without runt
     await expect(creating.getByText('Provisioning', {exact: true})).toBeVisible();
     await expect(creating.getByRole('link')).toHaveCount(0);
     await expect(creating.getByRole('button')).toHaveCount(0);
-    const totals = page.locator('.data-table__sticky_footer');
-    await expect(totals.getByRole('cell', {name: '4', exact: true})).toBeVisible();
-    await expect(totals.getByText(/≥/)).toHaveCount(0);
-
-    await page.getByRole('combobox', {name: /Group by/}).click();
-    await page.getByRole('option', {name: 'CPU used / allocated'}).click();
-    const unknown = page.getByRole('button', {name: /Insufficient data/});
-    await expect(unknown).toContainText('Databases: 1');
-    await unknown.click();
-    await expect(creating.getByText('Provisioning', {exact: true})).toBeVisible();
-    await expect(creating.getByRole('link')).toHaveCount(0);
-    await expect(creating.getByRole('button')).toHaveCount(0);
     await expect(creating.getByText('—', {exact: true}).first()).toBeVisible();
-    await expect(totals.getByText('—', {exact: true}).first()).toBeVisible();
-    await expect(totals.getByRole('button')).toHaveCount(0);
-    await expect(totals.getByRole('link')).toHaveCount(0);
 });
 
 test('Cluster databases keeps its sole Viewer domain alongside transitions', async ({page}) => {

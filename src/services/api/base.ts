@@ -272,7 +272,7 @@ export class BaseYdbAPI extends AxiosWrapper {
         this._axios.interceptors.response.use(null, handleBaseApiResponseError);
     }
 
-    getPath(path: string, clusterNameOverride?: string) {
+    getPath(path: string, clusterNameOverride?: string, routeEnvironment?: string) {
         let resolvedPath: string;
 
         const noCluster = this.singleClusterMode || BACKEND;
@@ -280,7 +280,9 @@ export class BaseYdbAPI extends AxiosWrapper {
         const resolvedClusterName = noCluster ? undefined : clusterNameOverride || clusterName;
 
         if (resolvedClusterName) {
-            resolvedPath = prepareBackendWithMetaProxy({clusterName: resolvedClusterName}) + path;
+            resolvedPath =
+                prepareBackendWithMetaProxy({clusterName: resolvedClusterName, routeEnvironment}) +
+                path;
         } else {
             resolvedPath = `${BACKEND ?? ''}${path}`;
         }

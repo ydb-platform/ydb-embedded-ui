@@ -30,15 +30,15 @@ export const getUrlData = ({
     if (!singleClusterMode) {
         // Multi-cluster version
         // Cluster and backend are determined by url params
-        // Extract environment from the first full path segment or the first route segment after basename
-        // if it's in allowedEnvironments list
+        // An explicit route environment takes precedence over the host's mount prefix.
+        // Fall back to the outer environment for routes without a registered prefix.
         // e.g., /cloud-preprod/api/meta3/proxy/cluster/pre-prod_global/monitoring/cluster -> environment: 'cloud-preprod'
         // e.g., /monitoring/cloud-prod/cluster -> environment: 'cloud-prod'
         // e.g., /cloud-prod/cluster -> environment: 'cloud-prod'
         // Environment is only extracted if allowedEnvironments list is provided
         const pathSegments = window.location.pathname.split('/').filter(Boolean);
         const basenameSegmentsCount = basename.split('/').filter(Boolean).length;
-        const environment = [pathSegments[0], pathSegments[basenameSegmentsCount]].find(
+        const environment = [pathSegments[basenameSegmentsCount], pathSegments[0]].find(
             (segment) => segment && allowedEnvironments?.includes(segment),
         );
 
