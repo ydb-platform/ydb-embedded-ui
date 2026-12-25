@@ -200,7 +200,7 @@ test.describe('Test Sidebar', async () => {
         expect(finalState).toBe(false);
     });
 
-    test('Tenant V2 navigation item uses SPA navigation on regular click', async ({page}) => {
+    test('Tenant navigation item uses SPA navigation on regular click', async ({page}) => {
         const tenantPage = new TenantPage(page);
         await tenantPage.goto({
             schema: database,
@@ -221,7 +221,7 @@ test.describe('Test Sidebar', async () => {
         await tenantPage.isDiagnosticsVisible();
     });
 
-    test('Tenant V2 navigation href keeps browser-native modified-click behavior', async ({
+    test('Tenant navigation href keeps browser-native modified-click behavior', async ({
         page,
         context,
     }) => {

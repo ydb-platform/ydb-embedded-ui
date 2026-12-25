@@ -1,4 +1,4 @@
-import {getLegacyClusterTenantsRedirect, getLegacyTenantRedirect} from './legacyRedirects';
+import {getDatabaseRedirect, getLegacyClusterTenantsRedirect} from './legacyRedirects';
 
 describe('legacyRedirects', () => {
     describe('getLegacyClusterTenantsRedirect', () => {
@@ -31,33 +31,101 @@ describe('legacyRedirects', () => {
         });
     });
 
-    describe('getLegacyTenantRedirect', () => {
-        test('redirects legacy tenant page to database and preserves URL parts', () => {
-            expect(
-                getLegacyTenantRedirect({
-                    pathname: '/tenant',
-                    search: '?schema=%2Flocal&database=%2Flocal&tenantPage=diagnostics',
-                    hash: '#queries',
-                }),
-            ).toEqual({
-                pathname: '/database',
-                search: '?schema=%2Flocal&database=%2Flocal&tenantPage=diagnostics',
-                hash: '#queries',
+    describe('getDatabaseRedirect', () => {
+        function redirect(search: string, pathname = '/database', initialPage = 'query') {
+            return getDatabaseRedirect({pathname, search, hash: '#queries'}, initialPage);
+        }
+
+        test('normalizes the path and old parameters without losing the database scope or fragment', () => {
+            const result = redirect(
+                '?name=%2Flocal&schema=%2Flocal&tenantPage=diagnostics&diagnosticsTab=monitoring&backend=http%3A%2F%2Fhost&clusterName=c&databaseId=42&from=1&to=2',
+                '/cloud-prod/tenant/',
+            );
+            expect(result?.pathname).toBe('/cloud-prod/database/');
+            expect(result?.hash).toBe('#queries');
+            expect(Object.fromEntries(new URLSearchParams(result?.search))).toEqual({
+                database: '/local',
+                schema: '/local',
+                databasePage: 'database',
+                diagnosticsTab: 'monitoring',
+                backend: 'http://host',
+                clusterName: 'c',
+                databaseId: '42',
+                from: '1',
+                to: '2',
             });
+            expect(redirect(result?.search ?? '', result?.pathname)).toBeUndefined();
         });
 
-        test('keeps the environment prefix when redirecting tenant page', () => {
+        test.each([
+            'database',
+            'monitoring',
+            'topQueries',
+            'storage',
+            'network',
+            'configs',
+            'operations',
+            'backups',
+            'replications',
+        ])('opens the moved %s tab on the database page', (tab) => {
+            for (const prefix of ['tenantPage=diagnostics&', 'databasePage=diagnostics&', '']) {
+                const result = redirect('?' + prefix + 'diagnosticsTab=' + tab);
+                const params = new URLSearchParams(result?.search);
+                expect(params.get('databasePage')).toBe('database');
+                expect(params.get('diagnosticsTab')).toBe(tab);
+                expect(params.has('tenantPage')).toBe(false);
+            }
+        });
+
+        test.each([
+            'overview',
+            'topShards',
+            'nodes',
+            'tablets',
+            'describe',
+            'access',
+            'storageUsage',
+            'topicMonitoring',
+        ])('keeps %s in Diagnostics', (tab) => {
+            const result = redirect('?tenantPage=diagnostics&diagnosticsTab=' + tab, '/tenant');
+            expect(result?.pathname).toBe('/database');
+            const params = new URLSearchParams(result?.search);
+            expect(params.get('databasePage')).toBe('diagnostics');
+            expect(params.get('diagnosticsTab')).toBe(tab);
+        });
+
+        test('keeps canonical pages and unrelated routes unchanged', () => {
             expect(
-                getLegacyTenantRedirect({
-                    pathname: '/cloud-prod/tenant',
-                    search: '?database=%2Fprod',
-                    hash: '',
-                }),
-            ).toEqual({
-                pathname: '/cloud-prod/database',
-                search: '?database=%2Fprod',
-                hash: '',
-            });
+                redirect('?databasePage=diagnostics&diagnosticsTab=overview&metricsTab=storage'),
+            ).toBeUndefined();
+            expect(redirect('?databasePage=database&diagnosticsTab=nodes')).toBeUndefined();
+            expect(redirect('?databasePage=query&diagnosticsTab=storage')).toBeUndefined();
+            expect(redirect('?name=foo&tenantPage=schema', '/cluster/databases')).toBeUndefined();
+        });
+
+        test('honors explicit query and database values over legacy parameters', () => {
+            const result = redirect(
+                '?database=/db&name=/other&databasePage=query&tenantPage=diagnostics&diagnosticsTab=storage',
+            );
+            const params = new URLSearchParams(result?.search);
+            expect(params.get('database')).toBe('/db');
+            expect(params.get('databasePage')).toBe('query');
+            expect(params.has('tenantPage')).toBe(false);
+        });
+
+        test('restores the schema section and falls back to the saved page only for missing or invalid values', () => {
+            expect(redirect('?tenantPage=schema&diagnosticsTab=describe')?.search).toContain(
+                'databasePage=diagnostics',
+            );
+            expect(redirect('?database=/db', '/tenant', 'diagnostics')?.search).toContain(
+                'databasePage=diagnostics',
+            );
+            expect(redirect('?databasePage=invalid', '/database', 'database')?.search).toBe(
+                '?databasePage=database',
+            );
+            expect(redirect('?databasePage=invalid', '/database', 'invalid')?.search).toBe(
+                '?databasePage=query',
+            );
         });
     });
 });

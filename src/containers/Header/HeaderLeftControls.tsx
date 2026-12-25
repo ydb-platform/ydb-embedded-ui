@@ -59,7 +59,7 @@ export function HeaderLeftControls({
             </Flex>
             <Flex direction="row" alignItems={'center'} gap={2}>
                 {isServerless ? <ServerlessDBLabel /> : null}
-                {showHealthcheck ? <HealthcheckPreview database={database} compact /> : null}
+                {showHealthcheck ? <HealthcheckPreview database={database} /> : null}
                 {isRuntimeUnavailable ? <RuntimeUnavailableLabel /> : null}
                 {extension}
             </Flex>

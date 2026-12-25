@@ -8,6 +8,5 @@
   "field_type": "Type",
   "field_status": "Control plane status",
   "label_runtime-unavailable": "Runtime unavailable",
-  "title_control-plane": "Control plane",
-  "description_section-unavailable": "Unavailable while the database runtime is not responding"
+  "title_control-plane": "Control plane"
 }

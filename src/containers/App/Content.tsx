@@ -6,7 +6,6 @@ import {Redirect, Route, Switch, useLocation} from 'react-router-dom';
 
 import {AccessDenied} from '../../components/Errors/403';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
-import {useSlots} from '../../components/slots';
 import type {SlotMap} from '../../components/slots/SlotMap';
 import type {SlotComponent} from '../../components/slots/types';
 import routes, {
@@ -43,7 +42,7 @@ import {
     VDiskPageSlot,
 } from './appSlots';
 import {shouldRedirectClusterRouteToRoot} from './clusterRouteGuard';
-import {getLegacyClusterTenantsRedirect, getLegacyTenantRedirect} from './legacyRedirects';
+import {getLegacyClusterTenantsRedirect} from './legacyRedirects';
 
 import './App.scss';
 
@@ -144,12 +143,9 @@ function renderRouteSlot(slots: SlotMap, route: RouteSlot) {
 
 interface ContentProps {
     singleClusterMode: boolean;
-    children: React.ReactNode;
+    slots: SlotMap;
 }
-export function Content(props: ContentProps) {
-    const {singleClusterMode} = props;
-
-    const slots = useSlots(props);
+export function Content({singleClusterMode, slots}: ContentProps) {
     const currentLocation = useLocation();
     const shouldRedirectToRoot = shouldRedirectClusterRouteToRoot({
         singleClusterMode,
@@ -185,11 +181,6 @@ export function Content(props: ContentProps) {
                         render={({location}) => (
                             <Redirect to={getLegacyClusterTenantsRedirect(location)} />
                         )}
-                    />
-                    {/* Backwards compatibility: redirect legacy `/tenant` URL to `/database`. */}
-                    <Route
-                        path={routes.legacyTenant}
-                        render={({location}) => <Redirect to={getLegacyTenantRedirect(location)} />}
                     />
                     {singleClusterMode
                         ? null

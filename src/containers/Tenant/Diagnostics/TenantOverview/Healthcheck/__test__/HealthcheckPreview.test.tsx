@@ -51,13 +51,13 @@ describe('HealthcheckPreview', () => {
     });
     const originalApi = Object.getOwnPropertyDescriptor(window, 'api');
 
-    function setup(compact: boolean) {
+    function setup() {
         const history = createMemoryHistory({initialEntries: ['/?clusterName=alpha']});
         render(
             <Provider store={store}>
                 <Router history={history}>
                     <QueryParamProvider adapter={ReactRouter5Adapter}>
-                        <HealthcheckPreview database={database} compact={compact} />
+                        <HealthcheckPreview database={database} />
                         <DrawerData />
                     </QueryParamProvider>
                 </Router>
@@ -85,9 +85,9 @@ describe('HealthcheckPreview', () => {
                 },
             },
         });
-        setup(false);
+        setup();
 
-        expect(await screen.findByText('Status is unknown')).toBeInTheDocument();
+        expect(await screen.findByText('Unspecified: 0 issues')).toBeInTheDocument();
     });
 
     test('shares drawer updates and isolates clusters in the compact preview', async () => {
@@ -98,7 +98,7 @@ describe('HealthcheckPreview', () => {
             configurable: true,
             value: {viewer: {getHealthcheckInfo}},
         });
-        const history = setup(true);
+        const history = setup();
         await waitFor(() =>
             expect(screen.getByTestId('drawer-data')).toHaveTextContent('DEGRADED:2'),
         );

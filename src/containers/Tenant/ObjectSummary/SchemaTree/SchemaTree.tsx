@@ -43,7 +43,7 @@ import {openCompactTableDialog} from '../../Diagnostics/Overview/TableInfo/Compa
 import {useTableCompaction} from '../../Diagnostics/Overview/TableInfo/hooks/useTableCompaction';
 import {openTableFormDialog} from '../../TableFormDialog/TableFormDialog';
 import type {FormMode} from '../../TableFormDialog/types';
-import {useTenantPage} from '../../TenantNavigation/useTenantNavigation';
+import {useTenantPageChange} from '../../TenantNavigation/useTenantNavigation';
 import {openTopicFormDialog} from '../../TopicFormDialog/TopicFormDialog';
 import {isDocumentTable} from '../../utils';
 import {getSchemaControls} from '../../utils/controls';
@@ -56,7 +56,6 @@ import {
 import {getActions} from '../../utils/schemaActions';
 import type {DropdownItem, TreeNodeMeta} from '../../utils/types';
 import {useDocumentTableDatabase} from '../../utils/useDocumentTableSchema';
-import {useNavigationV2Enabled} from '../../utils/useNavigationV2Enabled';
 import {CreateDirectoryDialog} from '../CreateDirectoryDialog/CreateDirectoryDialog';
 import {useDispatchTreeKey, useTreeKey} from '../UpdateTreeContext';
 import {isDomain, transformPath} from '../transformPath';
@@ -148,8 +147,7 @@ export function SchemaTree(props: SchemaTreeProps) {
 
     const isTopicPreviewAvailable = useTopicDataAvailable();
 
-    const {handleTenantPageChange} = useTenantPage();
-    const isV2NavigationEnabled = useNavigationV2Enabled();
+    const handleTenantPageChange = useTenantPageChange();
 
     const [createDirectoryOpen, setCreateDirectoryOpen] = React.useState(false);
     const [parentPath, setParentPath] = React.useState('');
@@ -506,7 +504,6 @@ export function SchemaTree(props: SchemaTreeProps) {
                         ? handleOpenDeleteDocumentTableDialog
                         : undefined,
                 hasMonitoring,
-                isV2NavigationEnabled,
                 streamingQueryData: streamingSysData,
                 showCreateTableData: getStringifiedData(showCreateTableData),
                 isShowCreateTableLoading: isShowCreateTableFetching,
@@ -540,7 +537,6 @@ export function SchemaTree(props: SchemaTreeProps) {
         resolvedSchema,
         isActionsDataFetching,
         isActionsDataError,
-        isV2NavigationEnabled,
         streamingSysData,
         showCreateTableData,
         isShowCreateTableFetching,

@@ -23,7 +23,6 @@ export interface HeaderActionsMenuProps {
     clusterName?: string;
     databaseData?: PreparedTenant;
     isDatabaseDataLoading: boolean;
-    isV2NavigationEnabled: boolean;
     isViewerUser?: boolean;
     prepareTenantBackend?: AdditionalTenantsProps['prepareTenantBackend'];
     databaseLinks: ClusterLinkWithTitle[];
@@ -34,7 +33,6 @@ export function DBHeaderActionsMenu({
     clusterName,
     databaseData,
     isDatabaseDataLoading,
-    isV2NavigationEnabled,
     isViewerUser,
     prepareTenantBackend,
     databaseLinks,
@@ -71,17 +69,13 @@ export function DBHeaderActionsMenu({
             menuItems.push(linksItems);
         }
 
-        // In v1 navigation `Connect` is displayed as a separate button
-        if (isV2NavigationEnabled) {
-            menuItems.push([
-                {
-                    title: headerKeyset('action_connect-to-db'),
-                    iconStart: PlugConnection,
-                    action: () => getConnectToDBDialog({database}),
-                },
-            ]);
-        }
-
+        menuItems.push([
+            {
+                title: headerKeyset('action_connect-to-db'),
+                iconStart: PlugConnection,
+                action: () => getConnectToDBDialog({database}),
+            },
+        ]);
         if (isSharedDatabaseLoading) {
             menuItems.push([
                 {
@@ -151,17 +145,12 @@ export function DBHeaderActionsMenu({
         clusterName,
         databaseData,
         databaseLinks,
-        isV2NavigationEnabled,
         history,
         isEditDBAvailable,
         isDeleteDBAvailable,
         isSharedDatabaseLoading,
         sharedDatabasePath,
     ]);
-
-    if (!menuItems.length) {
-        return null;
-    }
 
     return (
         <div className={b('actions-menu')}>

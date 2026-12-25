@@ -32,16 +32,20 @@ const sendQuery = jest.fn();
 const replacement = {title: 'Replacement', input: 'SELECT replacement;'};
 const databaseParam = 'database=%2FRoot%2Fdb';
 const canonicalRoute = `/tenant?${databaseParam}&databasePage=diagnostics`;
+// The location middleware adds the default diagnostics tab on the initial navigation.
+const normalizedDiagnosticsRoute = `/database?${databaseParam}&databasePage=diagnostics&diagnosticsTab=overview`;
 // prettier-ignore
 const routeCases: Array<[string, string, string, string?, string?]> = [
     ['canonical tenant route', canonicalRoute, '/database', undefined, undefined],
     ['already on Query without a duplicate push', `/database?${databaseParam}&databasePage=query&queryTab=saved`, '/database', 'no-push', undefined],
     ['environment route', `/cloud-prod/node/1?${databaseParam}&databasePage=query`, '/cloud-prod/database', undefined, undefined],
     ['extension route', `/cloud-prod/custom?${databaseParam}`, '/cloud-prod/database', 'extension', undefined],
-    ['legacy name normalization', '/database?name=%2FRoot%2Fdb&databasePage=diagnostics', '/database', undefined, `/database?${databaseParam}&databasePage=diagnostics`],
-    ['legacy tenant page normalization', `/database?${databaseParam}&tenantPage=diagnostics`, '/database', undefined, `/database?${databaseParam}&databasePage=diagnostics`],
-    ['missing page fallback normalization', `/database?${databaseParam}`, '/database', undefined, `/database?${databaseParam}&databasePage=diagnostics`],
-    ['invalid page fallback normalization', `/database?${databaseParam}&databasePage=invalid`, '/database', undefined, `/database?${databaseParam}&databasePage=diagnostics`],
+    ['legacy name normalization', '/database?name=%2FRoot%2Fdb&databasePage=diagnostics', '/database', undefined, normalizedDiagnosticsRoute],
+    ['legacy tenant page normalization', `/database?${databaseParam}&tenantPage=diagnostics`, '/database', undefined, normalizedDiagnosticsRoute],
+    ['moved database tab', '/database?database=/Root/db&databasePage=diagnostics&diagnosticsTab=storage', '/database', undefined, '/database?database=/Root/db&databasePage=database&diagnosticsTab=storage'],
+    ['legacy schema route', '/tenant?name=/Root/db&tenantPage=schema&diagnosticsTab=describe', '/database', undefined, '/database?database=/Root/db&databasePage=diagnostics&diagnosticsTab=describe'],
+    ['missing page fallback normalization', `/database?${databaseParam}`, '/database', undefined, normalizedDiagnosticsRoute],
+    ['invalid page fallback normalization', `/database?${databaseParam}&databasePage=invalid`, '/database', undefined, normalizedDiagnosticsRoute],
 ];
 type TestStore = ReturnType<typeof configureStore>['store'];
 // prettier-ignore
@@ -149,6 +153,8 @@ function editQuery(store: TestStore, input: string) {
 describe('useOpenExternalQueryInEditor', () => {
     const showModal = jest.spyOn(NiceModal, 'show');
     beforeEach(() => {
+        // configureStore reads the previous browser URL before the test navigates.
+        window.history.replaceState(null, '', '/');
         sessionStorage.clear();
         localStorage.clear();
         sendQuery.mockReset();
@@ -196,6 +202,27 @@ describe('useOpenExternalQueryInEditor', () => {
             }
         },
     );
+    test('a different tab is not an equivalent bookmark replacement', async () => {
+        const hook = renderOpenExternalQueryHook({
+            initialLocation:
+                '/database?database=/Root/db&databasePage=diagnostics&diagnosticsTab=storage',
+            dirtyInput: 'SELECT unsaved;',
+        });
+        const confirmation = createDeferred<boolean>();
+        showModal.mockReturnValueOnce(confirmation.promise as never);
+        const onAfterOpen = jest.fn();
+        act(() => openQuery(hook.result, replacement.input, onAfterOpen));
+        await waitFor(() => expect(showModal).toHaveBeenCalled());
+        act(() =>
+            hook.history.replace(
+                '/database?database=/Root/db&databasePage=database&diagnosticsTab=network',
+            ),
+        );
+        await resolveDeferred(confirmation, true);
+        expect(selectUserInput(hook.store.getState())).toBe('SELECT unsaved;');
+        expect(onAfterOpen).not.toHaveBeenCalled();
+    });
+
     test('does nothing without a selected database', async () => {
         const onAfterOpen = jest.fn();
         const {history, result, store} = renderOpenExternalQueryHook({

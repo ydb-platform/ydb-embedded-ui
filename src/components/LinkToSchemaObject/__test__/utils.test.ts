@@ -6,44 +6,34 @@ import {
 import {getSchemaObjectLinkDiagnosticsTab} from '../utils';
 
 describe('getSchemaObjectLinkDiagnosticsTab', () => {
-    test('keeps current diagnostics tab for navigation v1', () => {
+    test('resets database page tabs to diagnostics overview', () => {
         const query = {
             database: '/Root/db',
             [TENANT_PAGE]: TENANT_PAGES_IDS.database,
             diagnosticsTab: TENANT_DIAGNOSTICS_TABS_IDS.storage,
         };
 
-        expect(getSchemaObjectLinkDiagnosticsTab(query, false)).toBe(
-            TENANT_DIAGNOSTICS_TABS_IDS.storage,
-        );
+        expect(getSchemaObjectLinkDiagnosticsTab(query)).toBe(TENANT_DIAGNOSTICS_TABS_IDS.overview);
     });
 
-    test('resets v2 database page tabs to diagnostics overview', () => {
-        const query = {
-            database: '/Root/db',
-            [TENANT_PAGE]: TENANT_PAGES_IDS.database,
-            diagnosticsTab: TENANT_DIAGNOSTICS_TABS_IDS.storage,
-        };
-
-        expect(getSchemaObjectLinkDiagnosticsTab(query, true)).toBe(
-            TENANT_DIAGNOSTICS_TABS_IDS.overview,
-        );
-    });
-
-    test('preserves diagnostics page tab for navigation v2 object links', () => {
+    test('preserves diagnostics page tab for object links', () => {
         const query = {
             database: '/Root/db',
             [TENANT_PAGE]: TENANT_PAGES_IDS.diagnostics,
             diagnosticsTab: TENANT_DIAGNOSTICS_TABS_IDS.topShards,
         };
 
-        expect(getSchemaObjectLinkDiagnosticsTab(query, true)).toBe(
+        expect(getSchemaObjectLinkDiagnosticsTab(query)).toBe(
             TENANT_DIAGNOSTICS_TABS_IDS.topShards,
         );
     });
 
-    test('resets invalid diagnostics tab for navigation v2 object links', () => {
-        expect(getSchemaObjectLinkDiagnosticsTab({diagnosticsTab: 'unknown'}, true)).toBe(
+    test.each(['nodes', 'tablets'])('preserves the shared %s tab for object links', (tab) => {
+        expect(getSchemaObjectLinkDiagnosticsTab({diagnosticsTab: tab})).toBe(tab);
+    });
+
+    test('resets invalid diagnostics tab for object links', () => {
+        expect(getSchemaObjectLinkDiagnosticsTab({diagnosticsTab: 'unknown'})).toBe(
             TENANT_DIAGNOSTICS_TABS_IDS.overview,
         );
     });

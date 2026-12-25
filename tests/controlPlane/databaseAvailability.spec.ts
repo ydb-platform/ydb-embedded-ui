@@ -87,18 +87,26 @@ function getMockResponse(url: URL, state: MockState): {status: number; body: unk
             },
         };
     }
+    if (pathname.endsWith('/nodelist')) {
+        return {status: 200, body: []};
+    }
     if (pathname.includes('/describe')) {
+        if (url.searchParams.get('path') === '/db/t') {
+            return {
+                status: 200,
+                body: {PathDescription: {Self: {PathType: 'EPathTypeTable', Name: 't'}}},
+            };
+        }
         return {status: 200, body: {PathDescription: {Self: {PathType: 'Dir', Name: 'db'}}}};
     }
     return {status: 200, body: {}};
 }
 
-async function mockApi(page: Page, state: MockState, {navigationV2 = true} = {}) {
-    await page.addInitScript((v2) => {
-        localStorage.setItem('enableTenantNavigationV2', String(v2));
+async function mockApi(page: Page, state: MockState) {
+    await page.addInitScript(() => {
         localStorage.setItem('saved_tenant_initial_tab', JSON.stringify('query'));
-    }, navigationV2);
-    await page.route('**/*', async (route) => {
+    });
+    await page.context().route('**/*', async (route) => {
         const url = new URL(route.request().url());
         if (!/\/(?:meta|viewer|scheme|capabilities)(?:\/|$)/.test(url.pathname)) {
             await route.continue();
@@ -147,34 +155,210 @@ function countCalls(state: MockState, pattern: RegExp) {
 const RUNTIME_REQUESTS = /nodes|nodelist|describe|healthcheck|selfcheck|query/;
 const EXTENSIONS_URL = '/database?clusterName=scope-a&databaseExtensions';
 
-for (const navigationV2 of [false, true]) {
-    test(`database extensions in navigation V${navigationV2 ? 2 : 1}`, async ({page}) => {
-        await mockApi(page, {calls: [], healthy: true}, {navigationV2});
-        const section = navigationV2 ? 'database' : 'diagnostics';
-        const path = `${EXTENSIONS_URL}&databasePage=${section}&database=`;
-        await page.goto(path + '/db');
-
-        const badge = page.getByTestId('host-database');
-        const notice = page.getByTestId('host-overview');
-        const activity = page.getByText('Queries Activity', {exact: true});
-        await expect(activity).toBeVisible({timeout: 20000});
-        await expect(badge).toHaveText('/db');
-        await expect(notice).toBeVisible();
-        await expect(notice).toHaveText('/db');
-        const noticeBottom = await notice.evaluate((node) => node.getBoundingClientRect().bottom);
-        const activityTop = await activity.evaluate((node) => node.getBoundingClientRect().top);
-        expect(noticeBottom).toBeLessThanOrEqual(activityTop);
-
-        await page.evaluate((url) => window.controlPlaneTest.navigate(url), path + '/other');
-        await expect(badge).toHaveText('/other');
-        await expect(notice).toHaveText('/other');
-
-        await page.getByRole('tab', {name: 'Monitoring'}).click();
-        await expect(notice).toHaveCount(0);
-        await expect(badge).toHaveCount(navigationV2 ? 1 : 0);
+for (const pathname of ['/billing/tenant', '/billing/database']) {
+    test(`host routes take priority over database redirects at ${pathname}`, async ({page}) => {
+        await mockApi(page, {calls: [], healthy: true});
+        await page.goto(pathname + '?name=invoice&tenantPage=schema#details');
+        await expect(page.getByTestId('billing-page')).toHaveText('Billing');
+        const url = new URL(page.url());
+        expect(url.pathname).toBe(pathname);
+        expect(url.hash).toBe('#details');
+        expect(url.searchParams.get('name')).toBe('invoice');
+        expect(url.searchParams.get('tenantPage')).toBe('schema');
+        expect(url.searchParams.has('database')).toBe(false);
+        expect(url.searchParams.has('databasePage')).toBe(false);
     });
 }
 
+test('host redirects take priority over database redirects', async ({page}) => {
+    await mockApi(page, {calls: [], healthy: true});
+    await page.goto('/partner/tenant');
+    await expect(page).toHaveURL((url) => url.pathname === '/billing/tenant');
+    await expect(page.getByTestId('billing-page')).toHaveText('Billing');
+});
+
+test('legacy database links are resolved before checking permissions', async ({page}) => {
+    const state: MockState = {calls: [], healthy: true};
+    await mockApi(page, state);
+    await page.goto(
+        '/env-a/tenant?clusterName=scope-a&name=%2Fdb&tenantPage=diagnostics&diagnosticsTab=monitoring&schema=%2Fdb&from=123#chart',
+    );
+    // The database page is loaded as a separate chunk on the first visit.
+    await expect(page.getByTestId('database-header')).toBeVisible({timeout: 20000});
+    await expect(page.getByTestId('cp-extension-monitoring')).toHaveText('cp-id:scope-a-display');
+    const url = new URL(page.url());
+    expect(url.pathname).toBe('/env-a/database');
+    expect(url.hash).toBe('#chart');
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        database: '/db',
+        schema: '/db',
+        clusterName: 'scope-a',
+        from: '123',
+        databasePage: 'database',
+        diagnosticsTab: 'monitoring',
+    });
+    expect(url.searchParams.has('name')).toBe(false);
+    expect(url.searchParams.has('tenantPage')).toBe(false);
+    const requests = state.calls.filter((path) => path.includes('/viewer/json/whoami'));
+    expect(requests.length).toBeGreaterThan(0);
+    for (const path of requests) {
+        expect(new URL(path, page.url()).searchParams.get('database')).toBe('/db');
+    }
+});
+
+for (const path of ['/env-a/tenant/', '/database/']) {
+    test(`trailing slashes preserve the selected tab at ${path}`, async ({page}) => {
+        await mockApi(page, {calls: [], healthy: true});
+        const legacy = path.endsWith('/tenant/');
+        const section = legacy ? 'tenantPage=diagnostics' : 'databasePage=database';
+        await page.goto(
+            `${path}?clusterName=scope-a&database=/db&diagnosticsTab=monitoring&${section}#chart`,
+        );
+        await expect(page.getByTestId('database-header')).toBeVisible({timeout: 20000});
+        await expect(page.getByRole('tab', {name: 'Monitoring', selected: true})).toBeVisible();
+        await expect(page.getByTestId('cp-extension-monitoring')).toHaveText(
+            'cp-id:scope-a-display',
+        );
+        const url = new URL(page.url());
+        expect(url.pathname).toBe(path.replace('/tenant/', '/database/'));
+        expect(url.searchParams.get('databasePage')).toBe('database');
+        expect(url.searchParams.get('diagnosticsTab')).toBe('monitoring');
+        expect(url.hash).toBe('#chart');
+    });
+}
+
+test('legacy schema links open Describe instead of the saved SQL editor', async ({page}) => {
+    await mockApi(page, {calls: [], healthy: true, useMetaProxy: false});
+    await page.goto(
+        '/tenant?clusterName=scope-a&database=/db&schema=/db/t&tenantPage=schema&summaryTab=overview&diagnosticsTab=describe#details',
+    );
+    await expect(page.getByRole('tab', {name: 'Describe', selected: true})).toBeVisible();
+    await expect(page.locator('.ydb-object-summary__entity-type')).toHaveText('Table');
+    await expect(page.getByRole('tab', {name: 'Schema', selected: true})).toBeVisible();
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('databasePage') === 'diagnostics' &&
+            url.searchParams.get('schema') === '/db/t' &&
+            url.searchParams.get('summaryTab') === 'overview' &&
+            url.hash === '#details',
+    );
+});
+
+test('a moved Storage link keeps its target and hash after storage defaults load', async ({
+    page,
+}) => {
+    const state: MockState = {calls: [], healthy: true};
+    await mockApi(page, state);
+    await page.goto(
+        '/database?clusterName=scope-a&database=/db&databasePage=diagnostics&diagnosticsTab=storage#groups',
+    );
+    await expect(page.getByRole('tab', {name: 'Storage', selected: true})).toBeVisible();
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('databasePage') === 'database' &&
+            url.searchParams.get('type') === 'groups' &&
+            url.hash === '#groups',
+    );
+    const storageFlags = () =>
+        state.calls
+            .filter((path) => path.includes('/viewer/json/nodelist'))
+            .map((path) => new URL(path, page.url()).searchParams.get('include_storage'));
+    await expect.poll(storageFlags).toEqual(['true']);
+
+    await page.getByTestId('aside-navigation').getByRole('link', {name: 'SQL Editor'}).click();
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('databasePage') === 'query' &&
+            url.searchParams.get('diagnosticsTab') === 'storage',
+    );
+    await expect.poll(storageFlags).toEqual(['true', null]);
+});
+
+test('a moved tab reopens after a runtime outage without changing the saved section', async ({
+    page,
+}) => {
+    const state: MockState = {calls: []};
+    await mockApi(page, state);
+    await page.goto(
+        '/tenant?database=/db&clusterName=scope-a&tenantPage=diagnostics&diagnosticsTab=topQueries',
+    );
+    await expect(cpInfo(page)).toBeVisible();
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('databasePage') === 'database' &&
+            url.searchParams.get('diagnosticsTab') === 'topQueries',
+    );
+    state.healthy = true;
+    await retry(page);
+    await expect(page.getByRole('tab', {name: 'Queries', selected: true})).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('saved_tenant_initial_tab'))).toBe(
+        '"query"',
+    );
+});
+
+test('sidebar links leave a moved tab by regular and modified clicks', async ({page, context}) => {
+    await mockApi(page, {calls: [], healthy: true});
+    await page.goto(
+        '/database?clusterName=scope-a&database=/db&databasePage=diagnostics&diagnosticsTab=monitoring',
+    );
+    const monitoring = page.getByTestId('cp-extension-monitoring');
+    await expect(monitoring).toBeVisible();
+    const sidebar = page.getByTestId('aside-navigation');
+    const diagnostics = sidebar.getByRole('link', {name: 'Diagnostics'});
+    const original = page.url();
+    const [popup] = await Promise.all([
+        context.waitForEvent('page'),
+        diagnostics.click({modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control']}),
+    ]);
+    await expect(popup.getByRole('tab', {name: 'Info', selected: true})).toBeVisible();
+    await expect(popup).toHaveURL(/databasePage=diagnostics/);
+    await popup.close();
+    expect(page.url()).toBe(original);
+
+    await diagnostics.click();
+    await expect(page.getByRole('tab', {name: 'Info', selected: true})).toBeVisible();
+    await expect(page).toHaveURL(/databasePage=diagnostics/);
+    await page.goBack();
+    await expect(monitoring).toBeVisible();
+    await sidebar.getByRole('link', {name: 'SQL Editor'}).click();
+    await expect(page.locator('.query-editor__monaco .monaco-editor')).toBeVisible();
+    await expect(page).toHaveURL(/databasePage=query/);
+    await sidebar.getByRole('link', {name: 'Database', exact: true}).click();
+    await expect(monitoring).toBeVisible();
+    await page.getByRole('tab', {name: 'Tablets'}).click();
+    await diagnostics.click();
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('databasePage') === 'diagnostics' &&
+            url.searchParams.get('diagnosticsTab') === 'tablets',
+    );
+    await expect(page.getByRole('tab', {name: 'Tablets', selected: true})).toBeVisible();
+});
+
+test('database header and overview extensions follow the active database', async ({page}) => {
+    await mockApi(page, {calls: [], healthy: true});
+    const path = `${EXTENSIONS_URL}&databasePage=database&database=`;
+    await page.goto(path + '/db');
+
+    const badge = page.getByTestId('host-database');
+    const notice = page.getByTestId('host-overview');
+    const activity = page.getByText('Queries Activity', {exact: true});
+    await expect(activity).toBeVisible({timeout: 20000});
+    await expect(badge).toHaveText('/db');
+    await expect(notice).toBeVisible();
+    await expect(notice).toHaveText('/db');
+    const noticeBottom = await notice.evaluate((node) => node.getBoundingClientRect().bottom);
+    const activityTop = await activity.evaluate((node) => node.getBoundingClientRect().top);
+    expect(noticeBottom).toBeLessThanOrEqual(activityTop);
+
+    await page.evaluate((url) => window.controlPlaneTest.navigate(url), path + '/other');
+    await expect(badge).toHaveText('/other');
+    await expect(notice).toHaveText('/other');
+
+    await page.getByRole('tab', {name: 'Monitoring'}).click();
+    await expect(notice).toHaveCount(0);
+    await expect(badge).toHaveCount(1);
+});
 test('extra database labels leave room for the header actions', async ({page}) => {
     await mockApi(page, {calls: [], healthy: true});
     await page.setViewportSize({width: 560, height: 820});
@@ -227,23 +411,28 @@ test('a display name is shown to the user and is never passed as the database pa
     await expect(page.getByTestId('cp-extension-monitoring')).toHaveAttribute('data-full-path', '');
 });
 
-test('the previous navigation reports the outage and offers a retry', async ({page}) => {
+test('a saved legacy preference cannot disable sidebar navigation during an outage', async ({
+    page,
+}) => {
     const state: MockState = {calls: []};
-    await mockApi(page, state, {navigationV2: false});
+    await page.addInitScript(() => localStorage.setItem('enableTenantNavigationV2', 'false'));
+    await mockApi(page, state);
     await page.goto(`${EXTENSIONS_URL}&database=/db`);
     await expect(cpInfo(page)).toBeVisible();
-    await expect(cpInfo(page).getByTestId('host-database')).toHaveText('/db');
+    await expect(page.locator('header').getByTestId('host-database')).toHaveText('/db');
     await expect(cpInfo(page).getByTestId('host-overview')).toHaveText('/db');
     await expect(runtimeLabel(page)).toBeVisible();
-    // The section switch stays, the section that needs the runtime is disabled
-    await expect(page.getByRole('radio', {name: 'Diagnostics'})).toBeChecked();
-    await expect(page.getByRole('radio', {name: 'Query'})).toBeDisabled();
+    const unavailable = page.locator('.ydb-navigation-wrapper__button-wrapper_disabled');
+    await expect(unavailable).toHaveCount(2);
 
     state.healthy = true;
     await retry(page);
     await expect(runtimeLabel(page)).toHaveCount(0);
     await expect(cpInfo(page)).toHaveCount(0);
-    await expect(page.getByRole('radio', {name: 'Query'})).toBeEnabled();
+    await expect(unavailable).toHaveCount(0);
+    await expect(
+        page.getByTestId('aside-navigation').locator('a[href*="databasePage=query"]'),
+    ).toBeVisible();
 });
 
 test('a healthcheck link does not open the drawer without the runtime', async ({page}) => {

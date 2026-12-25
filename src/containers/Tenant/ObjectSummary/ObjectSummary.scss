@@ -170,18 +170,5 @@
 
         border-radius: 3px;
         background-color: var(--g-color-base-generic);
-
-        &_error {
-            padding: 3px 0;
-
-            background-color: transparent;
-        }
-    }
-    &__overview-title {
-        @include mixins.info-viewer-title();
-    }
-    &__overview-item-content {
-        text-align: end;
-        white-space: nowrap;
     }
 }

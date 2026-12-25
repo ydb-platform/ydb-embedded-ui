@@ -1,13 +1,6 @@
-import {
-    NodesRight as ClusterIcon,
-    Cpu as ComputeNodeIcon,
-    Database as DatabaseIcon,
-    House,
-    HardDrive as StorageNodeIcon,
-} from '@gravity-ui/icons';
+import {House} from '@gravity-ui/icons';
 import {isNil} from 'lodash';
 
-import {TabletIcon} from '../../components/TabletIcon/TabletIcon';
 import {
     getClusterPath,
     getClustersPath,
@@ -34,7 +27,7 @@ import {
     TENANT_PAGE,
     TENANT_PAGES_IDS,
 } from '../../store/reducers/tenant/constants';
-import {CLUSTER_DEFAULT_TITLE, UNBREAKABLE_GAP, getTabletLabel} from '../../utils/constants';
+import {CLUSTER_DEFAULT_TITLE, UNBREAKABLE_GAP} from '../../utils/constants';
 import {getPDiskId} from '../../utils/disks/helpers';
 import {TenantTabsGroups} from '../Tenant/TenantPages';
 
@@ -52,7 +45,6 @@ interface GetBreadcrumbs<T, U = AnyRecord> {
         options: T & {
             singleClusterMode: boolean;
             isViewerUser?: boolean;
-            isV2NavigationEnabled?: boolean;
         },
         query?: U,
     ): RawBreadcrumbItem[];
@@ -105,14 +97,7 @@ const getHomePageBreadcrumbs: GetBreadcrumbs<HomePageBreadcrumbsOptions> = (opti
 };
 
 const getClusterBreadcrumbs: GetBreadcrumbs<ClusterBreadcrumbsOptions> = (options, query = {}) => {
-    const {
-        clusterName,
-        clusterTab,
-        singleClusterMode,
-        isViewerUser,
-        environment,
-        isV2NavigationEnabled,
-    } = options;
+    const {clusterName, clusterTab, singleClusterMode, isViewerUser, environment} = options;
 
     if (!isViewerUser) {
         if (singleClusterMode) {
@@ -131,14 +116,13 @@ const getClusterBreadcrumbs: GetBreadcrumbs<ClusterBreadcrumbsOptions> = (option
     breadcrumbs.push({
         text: clusterName || CLUSTER_DEFAULT_TITLE,
         link: getClusterPath({activeTab: clusterTab, environment}, query),
-        icon: isV2NavigationEnabled ? undefined : <ClusterIcon />,
     });
 
     return breadcrumbs;
 };
 
 const getTenantBreadcrumbs: GetBreadcrumbs<TenantBreadcrumbsOptions> = (options, query = {}) => {
-    const {databaseName, database, isV2NavigationEnabled} = options;
+    const {databaseName, database} = options;
 
     const breadcrumbs = getClusterBreadcrumbs(options, query);
 
@@ -149,7 +133,6 @@ const getTenantBreadcrumbs: GetBreadcrumbs<TenantBreadcrumbsOptions> = (options,
     const lastItem = {
         text,
         link,
-        icon: isV2NavigationEnabled ? undefined : <DatabaseIcon />,
     };
     breadcrumbs.push(lastItem);
 
@@ -157,7 +140,7 @@ const getTenantBreadcrumbs: GetBreadcrumbs<TenantBreadcrumbsOptions> = (options,
 };
 
 const getNodeBreadcrumbs: GetBreadcrumbs<NodeBreadcrumbsOptions> = (options, query = {}) => {
-    const {nodeId, nodeRole, nodeActiveTab, database, isV2NavigationEnabled} = options;
+    const {nodeId, nodeActiveTab, database} = options;
 
     const tenantQuery = getQueryForTenant(nodeActiveTab === 'tablets' ? 'tablets' : 'nodes');
 
@@ -175,7 +158,6 @@ const getNodeBreadcrumbs: GetBreadcrumbs<NodeBreadcrumbsOptions> = (options, que
         link: nodeId
             ? getDefaultNodePath({id: nodeId, activeTab: nodeActiveTab}, {database, ...query})
             : undefined,
-        icon: isV2NavigationEnabled ? undefined : getNodeIcon(nodeRole),
     };
 
     breadcrumbs.push(lastItem);
@@ -183,27 +165,13 @@ const getNodeBreadcrumbs: GetBreadcrumbs<NodeBreadcrumbsOptions> = (options, que
     return breadcrumbs;
 };
 
-function getNodeIcon(nodeRole: 'Storage' | 'Compute' | undefined) {
-    switch (nodeRole) {
-        case 'Storage':
-            return <StorageNodeIcon />;
-        case 'Compute':
-            return <ComputeNodeIcon />;
-        default:
-            return undefined;
-    }
-}
-
 const getPDiskBreadcrumbs: GetBreadcrumbs<PDiskBreadcrumbsOptions> = (options, query = {}) => {
     if (!options.isViewerUser) {
         return [];
     }
-    const {nodeId, pDiskId, nodeRole} = options;
+    const {nodeId, pDiskId} = options;
 
-    const breadcrumbs = getNodeBreadcrumbs({
-        ...options,
-        nodeRole: nodeRole ?? 'Storage',
-    });
+    const breadcrumbs = getNodeBreadcrumbs(options);
 
     let text = headerKeyset('breadcrumbs.pDisk');
     const diskId = getPDiskId({nodeId, pDiskId}) ?? pDiskId;
@@ -266,7 +234,7 @@ const getVDiskBreadcrumbs: GetBreadcrumbs<VDiskBreadcrumbsOptions> = (options, q
 };
 
 const getTabletBreadcrumbs: GetBreadcrumbs<TabletBreadcrumbsOptions> = (options, query = {}) => {
-    const {tabletId, tabletType, database, isV2NavigationEnabled} = options;
+    const {tabletId, database} = options;
 
     const breadcrumbs = database
         ? getTenantBreadcrumbs(options, query)
@@ -274,7 +242,6 @@ const getTabletBreadcrumbs: GetBreadcrumbs<TabletBreadcrumbsOptions> = (options,
 
     const lastItem = {
         text: tabletId || headerKeyset('breadcrumbs.tablet'),
-        icon: isV2NavigationEnabled ? undefined : <TabletIcon text={getTabletLabel(tabletType)} />,
     };
 
     breadcrumbs.push(lastItem);
@@ -298,7 +265,6 @@ export const getBreadcrumbs = (
     options: BreadcrumbsOptions & {
         singleClusterMode: boolean;
         isViewerUser?: boolean;
-        isV2NavigationEnabled?: boolean;
     },
     rawBreadcrumbs: RawBreadcrumbItem[] = [],
     query = {},

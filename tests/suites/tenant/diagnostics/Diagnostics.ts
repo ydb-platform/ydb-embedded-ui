@@ -332,7 +332,6 @@ export class Diagnostics {
     private storageCard: Locator;
     private memoryCard: Locator;
     private networkCard: Locator;
-    private healthcheckCard: Locator;
     private tableRadioButton: Locator;
     private fixedHeightQueryElements: Locator;
     private copyLinkButton: Locator;
@@ -367,7 +366,6 @@ export class Diagnostics {
         this.storageCard = this.getMetricTab('Storage');
         this.memoryCard = this.getMetricTab('Memory');
         this.networkCard = this.getMetricTab('Network');
-        this.healthcheckCard = page.locator('.ydb-healthcheck-preview');
         this.ownerCard = page.locator('.ydb-access-rights__owner-card');
         this.changeOwnerButton = page.locator('.ydb-access-rights__owner-card button');
         this.grantAccessButton = page.locator('button:has-text("Grant Access")');
@@ -569,17 +567,6 @@ export class Diagnostics {
         }
 
         return Math.round(box.width);
-    }
-
-    async getHealthcheckStatus() {
-        const statusElement = this.healthcheckCard.locator('.ydb-healthcheck-preview__icon');
-        return await statusElement.isVisible();
-    }
-
-    async hasHealthcheckStatusClass(className: string) {
-        const statusElement = this.healthcheckCard.locator('.ydb-healthcheck-preview__icon');
-        const classList = await statusElement.evaluate((el) => Array.from(el.classList));
-        return classList.includes(className);
     }
 
     async selectTopShardsMode(mode: TopShardsMode): Promise<void> {

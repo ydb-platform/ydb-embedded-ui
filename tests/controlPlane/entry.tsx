@@ -3,10 +3,11 @@ import React from 'react';
 import {SparklesFill} from '@gravity-ui/icons';
 import {Alert, Button, Icon, Label, Link, Text} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
+import {Redirect, Route} from 'react-router-dom';
 
 import {ResponseError} from '../../src/components/Errors/ResponseError';
 import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
-import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
+import {AppSlots, MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {api} from '../../src/store/reducers/api';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
@@ -152,7 +153,6 @@ configureUIFactory({
               }),
           }
         : undefined,
-    hideNewFeaturesNotifications: {navigationV2: true},
     clusterOrDatabaseAccessError: {title: 'Request access to the database'},
     renderBackups: ({database}) => <ExternalExtension database={database} kind="backups" />,
     renderMonitoring: {
@@ -225,4 +225,13 @@ const root = document.getElementById('root');
 if (!root) {
     throw new Error('Missing root');
 }
-ReactDOM.createRoot(root).render(<MultiClusterApp store={store} history={history} />);
+ReactDOM.createRoot(root).render(
+    <MultiClusterApp store={store} history={history}>
+        <AppSlots.RoutesSlot>
+            <Route exact path={['/billing/tenant', '/billing/database']}>
+                <div data-qa="billing-page">Billing</div>
+            </Route>
+            <Redirect exact from="/partner/tenant" to="/billing/tenant" />
+        </AppSlots.RoutesSlot>
+    </MultiClusterApp>,
+);
