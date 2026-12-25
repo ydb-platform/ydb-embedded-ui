@@ -53,6 +53,10 @@ function getMockResponse(url: URL, state: MockState): {status: number; body: unk
     if (pathname.endsWith('/meta/databases') || pathname.endsWith('/meta/cp_databases')) {
         return getCompositeResponse(url, state);
     }
+    if (pathname.endsWith('/tenantinfo')) {
+        const database = url.searchParams.get('database');
+        return {status: 200, body: {TenantInfo: [{Name: database, Type: 'Dedicated'}]}};
+    }
     if (pathname.endsWith('/whoami')) {
         const status = state.whoamiStatus || (state.healthy ? 200 : 400);
         return {
@@ -460,6 +464,25 @@ test('retry shows the actual composite failure until the runtime recovers', asyn
     state.compositeMessage = undefined;
     await retry(page);
     await expect(page.getByTestId('cp-extension-backups')).toHaveText('cp-id:scope-a-display');
+});
+
+test('a denied whoami hides the header extension despite cached Viewer data', async ({page}) => {
+    const state: MockState = {calls: [], healthy: true};
+    await mockApi(page, state);
+    await page.goto('/database?database=/db&databasePage=database&databaseExtensions');
+    const badge = page.locator('header').getByTestId('host-database');
+    await expect(badge).toHaveText('/db');
+    await expect(page.getByTestId('host-overview')).toBeVisible();
+
+    state.whoamiStatus = 403;
+    await page.evaluate(() => window.controlPlaneTest.refreshWhoami());
+    await expect(page.getByText('Request access to the database')).toBeVisible();
+    await expect(badge).toHaveCount(0);
+
+    state.whoamiStatus = 200;
+    await page.evaluate(() => window.controlPlaneTest.refreshWhoami());
+    await expect(badge).toHaveText('/db');
+    expect(countCalls(state, /\/tenantinfo/)).toBe(1);
 });
 
 test('an access error hides control plane data and keeps the custom access error', async ({
