@@ -14,14 +14,14 @@ interface NodeInfoProps {
 
 export function NodeInfo({node, title}: NodeInfoProps) {
     const {database: databaseFromQuery} = useTenantQueryParams();
-    const {clusterName, database: databaseFromContext} = useHealthcheckContext();
+    const {clusterName, environment, database: databaseFromContext} = useHealthcheckContext();
     const database = databaseFromContext ?? databaseFromQuery;
     if (!node) {
         return null;
     }
 
     const nodeLink = node.id ? (
-        <InternalLink to={getDefaultNodePath({id: node.id}, {database, clusterName})}>
+        <InternalLink to={getDefaultNodePath({id: node.id, environment}, {database, clusterName})}>
             {node.id}
         </InternalLink>
     ) : undefined;

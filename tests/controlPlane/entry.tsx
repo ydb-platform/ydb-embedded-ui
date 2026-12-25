@@ -23,6 +23,10 @@ import {useDatabasesV2} from '../../src/utils/hooks/useDatabasesV2';
 import '../../src/styles/index.scss';
 
 const databasesFixture = new URLSearchParams(window.location.search);
+// Only env-a and env-b are registered as route prefixes in configureStore below.
+const listEnvironments = databasesFixture.has('multipleEnvironments')
+    ? ['env-a', 'env-b', 'local-a', 'local-b']
+    : ['env-a'];
 
 // Mirrors package consumers that read tenant data themselves: the database id from the link
 // is a part of the request, without it the response is neither shared nor matched by the id.
@@ -176,7 +180,10 @@ configureUIFactory({
         ? DatabasesViewExtension
         : undefined,
     databasesEnvironmentsConfig: databasesFixture.has('databasesFixture')
-        ? {getSupportedEnvironments: () => ['env-a'], getEnvironments: () => ['env-a']}
+        ? {
+              getSupportedEnvironments: () => listEnvironments,
+              getEnvironments: () => listEnvironments,
+          }
         : undefined,
     emMetaAvailable: true,
     replications: databasesFixture.has('replicationsFixture')

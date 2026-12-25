@@ -36,11 +36,12 @@ describe('useHealthcheck', () => {
         mockUseTenantBaseInfo.mockReturnValue({databaseType: 'Dedicated'});
     });
 
-    test('uses list data without a tenant lookup and scopes healthcheck state by cluster', () => {
+    test('uses list data and scopes healthcheck by cluster and environment', () => {
         renderHook(() =>
             useHealthcheck('/Root/database', {
                 clusterName: 'test-cluster',
                 databaseType: 'Dedicated',
+                environmentName: 'env-a',
             }),
         );
 
@@ -48,10 +49,15 @@ describe('useHealthcheck', () => {
             skip: true,
         });
         expect(mockUseGetHealthcheckInfoQuery).toHaveBeenCalledWith(
-            {database: '/Root/database', clusterName: 'test-cluster'},
+            {database: '/Root/database', clusterName: 'test-cluster', environmentName: 'env-a'},
             {pollingInterval: undefined, skip: false},
         );
-        expect(mockSelectLeavesIssues).toHaveBeenCalledWith({}, '/Root/database', 'test-cluster');
+        expect(mockSelectLeavesIssues).toHaveBeenCalledWith(
+            {},
+            '/Root/database',
+            'test-cluster',
+            'env-a',
+        );
     });
 
     test('skips the healthcheck request for a supplied Serverless database', () => {

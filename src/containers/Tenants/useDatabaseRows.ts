@@ -8,6 +8,7 @@ import {hasMetaError} from '../../store/reducers/tenant/availability';
 import {filterTenantsByDomain} from '../../store/reducers/tenants/filters';
 import {tenantsApi} from '../../store/reducers/tenants/tenants';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
+import {getRouteEnvironment} from '../../store/runtimeParams';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
 import {uiFactory} from '../../uiFactory/uiFactory';
 import {useAutoRefreshInterval} from '../../utils/hooks';
@@ -61,6 +62,7 @@ export function useDatabaseRows({
             ? allTenants.filter(isMyDatabase)
             : filterTenantsByDomain(allTenants, showDomainDatabase);
 
+        const environment = getRouteEnvironment(environmentName);
         return pageTenants.map((tenant): DatabaseRow => {
             const link = tenant.isControlPlaneOnly
                 ? undefined
@@ -68,6 +70,7 @@ export function useDatabaseRows({
                       tenant,
                       additionalTenantsProps,
                       externalLink: Boolean(environmentName),
+                      environment,
                       useDatabaseId: uiFactory.useDatabaseId,
                       isMetaDatabasesAvailable,
                       settings: {

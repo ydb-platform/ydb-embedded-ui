@@ -53,7 +53,7 @@ export const getCleanBalancerValue = (rawBalancer: string) => {
     return removePort(parseBalancer(rawBalancer).balancer);
 };
 
-export function prepareBackendFromBalancer(rawBalancer: string) {
+export function prepareBackendFromBalancer(rawBalancer: string, routeEnvironment = environment) {
     const preparedBalancer = removeBalancerViewerPathname(rawBalancer);
 
     // Test if balancer starts with protocol
@@ -66,7 +66,7 @@ export function prepareBackendFromBalancer(rawBalancer: string) {
     // Use meta_backend if it is defined to form backend url
     if (window.meta_backend) {
         const metaBackend = window.meta_backend;
-        const envPrefix = environment ? `/${environment}` : '';
+        const envPrefix = routeEnvironment ? `/${routeEnvironment}` : '';
 
         // If meta_backend is a full URL (has protocol), don't add environment prefix
         if (protocolRegex.test(metaBackend)) {
@@ -80,10 +80,16 @@ export function prepareBackendFromBalancer(rawBalancer: string) {
     return preparedBalancer;
 }
 
-export function prepareBackendWithMetaProxy({clusterName}: {clusterName?: string}) {
+export function prepareBackendWithMetaProxy({
+    clusterName,
+    routeEnvironment,
+}: {
+    clusterName?: string;
+    routeEnvironment?: string;
+}) {
     if (!clusterName) {
         return undefined;
     }
 
-    return prepareBackendFromBalancer(`/proxy/cluster/${clusterName}`);
+    return prepareBackendFromBalancer(`/proxy/cluster/${clusterName}`, routeEnvironment);
 }

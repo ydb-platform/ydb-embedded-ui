@@ -33,7 +33,7 @@ export function DatabasesPage({
     const View = uiFactory.DatabasesView ?? DefaultDatabasesView;
 
     return (
-        <DatabaseDrawerHealthcheck rows={list.rows}>
+        <DatabaseDrawerHealthcheck rows={list.rows} environmentName={environmentName}>
             {(openHealthcheck) => (
                 <View
                     {...list}

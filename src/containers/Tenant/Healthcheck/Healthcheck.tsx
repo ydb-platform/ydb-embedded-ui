@@ -8,6 +8,7 @@ import {Fullscreen} from '../../../components/Fullscreen/Fullscreen';
 import {HealthcheckStatus} from '../../../components/HealthcheckStatus/HealthcheckStatus';
 import {Loader} from '../../../components/Loader';
 import type {IssuesTree} from '../../../store/reducers/healthcheckInfo/types';
+import {getRouteEnvironment} from '../../../store/runtimeParams';
 import {SelfCheckResult} from '../../../types/api/healthcheck';
 import type {ETenantType} from '../../../types/api/tenant';
 import {uiFactory} from '../../../uiFactory/uiFactory';
@@ -39,6 +40,7 @@ type HealthcheckDetailsProps = (
           database: string;
           clusterName?: string;
           databaseType?: ETenantType;
+          environmentName?: string;
           scope?: 'cluster' | 'database';
       }
     | {
@@ -57,12 +59,17 @@ export function Healthcheck(props: HealthcheckDetailsProps) {
     if (props.database !== undefined) {
         return (
             <HealthcheckContext.Provider
-                value={{database: props.database, clusterName: props.clusterName}}
+                value={{
+                    database: props.database,
+                    clusterName: props.clusterName,
+                    environment: getRouteEnvironment(props.environmentName),
+                }}
             >
                 <DatabaseHealthcheckInner
                     database={props.database}
                     clusterName={props.clusterName}
                     databaseType={props.databaseType}
+                    environmentName={props.environmentName}
                     scope={props.scope}
                     targetIssueId={props.targetIssueId}
                     targetLeafIssueId={props.targetLeafIssueId}
@@ -83,6 +90,7 @@ function DatabaseHealthcheckInner({
     database,
     clusterName,
     databaseType,
+    environmentName,
     scope = 'database',
     targetIssueId,
     targetLeafIssueId,
@@ -91,13 +99,19 @@ function DatabaseHealthcheckInner({
     database: string;
     clusterName?: string;
     databaseType?: ETenantType;
+    environmentName?: string;
     scope?: 'cluster' | 'database';
     targetIssueId?: string;
     targetLeafIssueId?: string;
     targetLeafIssueRef?: React.Ref<HTMLDivElement>;
 }) {
-    const healthcheck = useHealthcheck(database, {clusterName, databaseType});
-    const target = getDatabaseHealthcheckAssistantTarget({database, clusterName, scope});
+    const healthcheck = useHealthcheck(database, {clusterName, databaseType, environmentName});
+    const target = getDatabaseHealthcheckAssistantTarget({
+        database,
+        clusterName,
+        scope,
+        environmentName,
+    });
 
     return (
         <HealthcheckContent

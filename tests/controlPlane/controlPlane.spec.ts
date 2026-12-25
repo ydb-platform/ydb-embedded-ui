@@ -1062,6 +1062,132 @@ for (const change of ['lost', 'restored'] as const) {
     });
 }
 
+test('My databases keeps a confirmed ID when Meta stops returning the Viewer alias', async ({
+    page,
+}) => {
+    const response: MetaTenants = {databases: [viewerOrders]};
+    const drawer = await openPollingHealthcheck(page, response);
+    const search = drawer.getByPlaceholder('Search issue...');
+    await search.fill('warning');
+    await expect(page).toHaveURL(/issuesFilter=warning/);
+
+    response.databases = [metaOrders];
+    const request = page.waitForRequest('**/viewer/json/healthcheck?*database=cp-orders*');
+    await page.clock.fastForward(15000);
+    await request;
+    await expect(search).toHaveValue('warning');
+
+    response.databases = [{...metaOrders, KnownIds: undefined, Name: '/db/renamed'}];
+    await page.clock.fastForward(15000);
+    await expect(drawer).toContainText('/db/renamed');
+    await expect(search).toHaveValue('warning');
+    await expect(page).toHaveURL(/issuesFilter=warning/);
+});
+
+const multiEnvironmentUrl = healthcheckListUrl + '&multipleEnvironments&env=';
+
+test('My databases exits fullscreen on history navigation between environments', async ({page}) => {
+    await mockDatabases(page, [ordersDatabase]);
+    await page.goto(multiEnvironmentUrl + 'env-a');
+    const list = page.locator('section[aria-label="Database list"] output');
+    await expect(list).toHaveText('env-a: 1 of 1');
+    await page.evaluate(
+        (url) => window.controlPlaneTest.navigate(url),
+        multiEnvironmentUrl + 'env-b',
+    );
+    await expect(list).toHaveText('env-b: 1 of 1');
+    const check = page.getByRole('button', {name: 'Check /db/orders'});
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    await check.click();
+    await drawer.getByRole('button', {name: 'Fullscreen'}).click();
+    const fullscreen = page.locator('.ydb-fullscreen_fullscreen');
+    await expect(fullscreen.getByPlaceholder('Search issue...')).toBeVisible();
+
+    await page.goBack();
+    await expect(list).toHaveText('env-a: 1 of 1');
+    await expect(drawer).toBeHidden();
+    await check.click();
+    await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+    await expect(fullscreen).toHaveCount(0);
+});
+
+for (const prefixed of [true, false]) {
+    test(`My databases scopes links and healthcheck by environment (prefix: ${prefixed})`, async ({
+        page,
+    }) => {
+        await mockDatabases(page, [ordersDatabase]);
+        const environments = prefixed ? ['env-a', 'env-b'] : ['local-a', 'local-b'];
+        const requests: string[] = [];
+        await page.route('**/viewer/json/healthcheck?*', (route) => {
+            requests.push(new URL(route.request().url()).pathname);
+            return route.fulfill({
+                json: {
+                    self_check_result: 'DEGRADED',
+                    issue_log: [
+                        {
+                            id: 'storage',
+                            type: 'STORAGE',
+                            status: 'ORANGE',
+                            message: 'Storage issue ' + requests.length,
+                            location: {
+                                node: {id: 42},
+                                compute: {tablet: {id: ['123']}},
+                                storage: {
+                                    node: {id: 7},
+                                    pool: {group: {vdisk: {id: ['vd1'], pdisk: [{id: '7-5'}]}}},
+                                },
+                            },
+                        },
+                    ],
+                },
+            });
+        });
+        await page.goto(multiEnvironmentUrl + environments[0]);
+        for (const [index, env] of environments.entries()) {
+            if (index > 0) {
+                await page.getByRole('radio', {name: env, exact: true}).check();
+            }
+            await expect(page.locator('section[aria-label="Database list"] output')).toHaveText(
+                env + ': 1 of 1',
+            );
+            const prefix = prefixed ? '/' + env : '';
+            const popup = page.waitForEvent('popup');
+            await page.getByRole('button', {name: '/db/orders', exact: true}).click();
+            const database = await popup;
+            await expect(database).toHaveURL((url) => url.pathname === prefix + '/database');
+            await database.close();
+
+            await page.getByRole('button', {name: 'Check /db/orders'}).click();
+            const drawer = page.getByTestId('database-list-healthcheck-details');
+            await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+            expect(requests).toHaveLength(index + 1);
+            expect(requests.at(-1)).toBe(
+                prefix + '/mock-meta/proxy/cluster/alpha/viewer/json/healthcheck',
+            );
+            await drawer.getByRole('button', {name: 'Storage issue ' + (index + 1)}).click();
+            for (const [name, path] of [
+                ['42', '/node/42'],
+                ['123', '/tablet/123'],
+                ['vd1', '/vDisk'],
+                ['7-5', '/pDisk'],
+            ]) {
+                const href = await drawer
+                    .getByRole('link', {name, exact: true})
+                    .getAttribute('href');
+                const url = new URL(href ?? '', page.url());
+                expect(url.pathname).toBe(prefix + path);
+                expect(url.searchParams.get('clusterName')).toBe('alpha');
+                expect(url.searchParams.get('database')).toBe('/db/orders');
+            }
+            await drawer
+                .getByRole('dialog')
+                .getByRole('button', {name: 'Close', exact: true})
+                .click();
+            await expect(drawer).toBeHidden();
+        }
+    });
+}
+
 test('My databases leaves fullscreen when the selected healthcheck database disappears', async ({
     page,
 }) => {

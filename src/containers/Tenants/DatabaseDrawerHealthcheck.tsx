@@ -1,10 +1,7 @@
 import React from 'react';
 
 import {disableFullscreen} from '../../store/reducers/fullscreen';
-import {
-    selectAllHealthcheckInfo,
-    selectCheckStatus,
-} from '../../store/reducers/healthcheckInfo/healthcheckInfo';
+import {selectAllHealthcheckInfo} from '../../store/reducers/healthcheckInfo/healthcheckInfo';
 import {useTypedDispatch, useTypedSelector} from '../../utils/hooks';
 import {Healthcheck} from '../Tenant/Healthcheck/Healthcheck';
 import {HealthcheckDrawer} from '../Tenant/Healthcheck/components/HealthcheckDrawer';
@@ -14,17 +11,30 @@ import {useTenantQueryParams} from '../Tenant/useTenantQueryParams';
 
 import type {DatabaseListState, DatabaseRow} from './types';
 
-function getHealthcheckSelection({Cluster, Id, KnownIds, ControlPlane, Name}: DatabaseRow) {
-    // Meta can move the Viewer ID between Id and KnownIds on a partial response.
-    const ids = new Set([Id, ControlPlane?.id, ...(KnownIds ?? [])].filter(Boolean));
-    return {cluster: Cluster, path: Name, ids};
+interface HealthcheckSelection {
+    cluster?: string;
+    path?: string;
+    ids: ReadonlySet<string>;
 }
 
-function findHealthcheckRow(
-    rows: DatabaseRow[],
-    {cluster, path, ids}: ReturnType<typeof getHealthcheckSelection>,
-) {
-    const matchesId = (id?: string) => ids.has(id);
+function getHealthcheckSelection(
+    {Cluster, Id, KnownIds, ControlPlane, Name}: DatabaseRow,
+    previous?: HealthcheckSelection,
+): HealthcheckSelection {
+    // Preserve IDs confirmed by a unique match even when Meta later omits KnownIds.
+    const ids = new Set(previous?.ids);
+    for (const id of [Id, ControlPlane?.id, ...(KnownIds ?? [])]) {
+        if (id) {
+            ids.add(id);
+        }
+    }
+    return previous && ids.size === previous.ids.size
+        ? previous
+        : {cluster: Cluster, path: Name, ids};
+}
+
+function findHealthcheckRow(rows: DatabaseRow[], {cluster, path, ids}: HealthcheckSelection) {
+    const matchesId = (id?: string) => Boolean(id && ids.has(id));
     let match: DatabaseRow | undefined;
     for (const row of rows) {
         if (!row.canOpenHealthcheck || row.Cluster !== cluster) {
@@ -48,15 +58,17 @@ interface DatabaseDrawerHealthcheckProps {
     children: (openHealthcheck: DatabaseListState['openHealthcheck']) => React.ReactNode;
     rows: DatabaseRow[];
     clusterName?: string;
+    environmentName?: string;
 }
 
 export function DatabaseDrawerHealthcheck({
     children,
     clusterName,
+    environmentName,
     rows,
 }: DatabaseDrawerHealthcheckProps) {
     const dispatch = useTypedDispatch();
-    const [selection, setSelection] = React.useState<ReturnType<typeof getHealthcheckSelection>>();
+    const [selection, setSelection] = React.useState<HealthcheckSelection>();
     const {handleIssuesFilterChange, handleHealthcheckViewChange} = useTenantQueryParams();
 
     // Resolve against the unfiltered list so a search cannot hide the selected database.
@@ -69,11 +81,8 @@ export function DatabaseDrawerHealthcheck({
     const selectedClusterName = clusterName ?? selectedTenant?.Cluster;
     const databaseType = selectedTenant?.Type;
 
-    const healthcheckStatus = useTypedSelector((state) =>
-        selectCheckStatus(state, database, selectedClusterName),
-    );
     const healthcheckData = useTypedSelector((state) =>
-        selectAllHealthcheckInfo(state, database, selectedClusterName),
+        selectAllHealthcheckInfo(state, database, selectedClusterName, environmentName),
     );
 
     const openHealthcheck = React.useCallback((row: DatabaseRow) => {
@@ -83,18 +92,30 @@ export function DatabaseDrawerHealthcheck({
     }, []);
 
     const handleCloseDrawer = React.useCallback(() => {
+        // Drawer also calls onClose when the list unmounts, even if it wasn't open.
+        if (!selection) {
+            return;
+        }
+        dispatch(disableFullscreen());
         setSelection(undefined);
         handleIssuesFilterChange(undefined);
         handleHealthcheckViewChange(undefined);
-    }, [handleHealthcheckViewChange, handleIssuesFilterChange]);
+    }, [selection, dispatch, handleHealthcheckViewChange, handleIssuesFilterChange]);
 
     React.useEffect(() => {
-        if (selection && !selectedTenant) {
-            // The drawer can disappear before the user exits fullscreen.
-            dispatch(disableFullscreen());
-            handleCloseDrawer();
+        if (!selection) {
+            return;
         }
-    }, [selection, selectedTenant, dispatch, handleCloseDrawer]);
+        if (!selectedTenant) {
+            handleCloseDrawer();
+            return;
+        }
+
+        const next = getHealthcheckSelection(selectedTenant, selection);
+        if (next !== selection) {
+            setSelection(next);
+        }
+    }, [selection, selectedTenant, handleCloseDrawer]);
 
     const renderDrawerContent = React.useCallback(() => {
         if (!database) {
@@ -106,9 +127,10 @@ export function DatabaseDrawerHealthcheck({
                 database={database}
                 clusterName={selectedClusterName}
                 databaseType={databaseType}
+                environmentName={environmentName}
             />
         );
-    }, [database, databaseType, selectedClusterName]);
+    }, [database, databaseType, selectedClusterName, environmentName]);
 
     const title = `${tenantI18n('title_healthcheck-dashboard')}${
         databaseName ? `: ${databaseName}` : ''
@@ -121,6 +143,7 @@ export function DatabaseDrawerHealthcheck({
                     ? getDatabaseHealthcheckAssistantTarget({
                           database,
                           clusterName: selectedClusterName,
+                          environmentName,
                           scope: 'database',
                       })
                     : undefined
@@ -131,7 +154,7 @@ export function DatabaseDrawerHealthcheck({
             drawerId="database-list-healthcheck-details"
             storageKey="database-list-healthcheck-details-drawer-width"
             title={title}
-            status={healthcheckStatus}
+            status={healthcheckData?.self_check_result}
             healthcheckData={healthcheckData}
             downloadFilePrefix={`${databaseName || database}-healthcheck`}
             downloadTooltip={tenantI18n('action_download-healthcheck')}
