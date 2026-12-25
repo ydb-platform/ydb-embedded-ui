@@ -64,6 +64,7 @@ export type {
     IllustrationComponent,
     IllustrationName,
     QueryAssistantActionProps,
+    RenderDatabaseExtension,
     RenderHealthcheckAssistantAction,
     RenderQueryAssistantAction,
     ResolveUser,

@@ -92,55 +92,55 @@ export function isTenantRequestReady({
     return whoamiData?.IsViewerAllowed !== true || clusterInfoResolved;
 }
 
-interface DatabaseAvailabilityParams {
+interface DatabaseAccessErrorParams {
+    whoamiError?: unknown;
+    capabilitiesError?: unknown;
+    tenantError?: unknown;
+    isDatabaseAccessError?: (error: unknown) => boolean;
+}
+
+interface DatabaseAvailabilityParams extends DatabaseAccessErrorParams {
     database: string;
     /** Control plane id of the database when the link provides it */
     databaseId?: string;
     /** Whether the composite (runtime + control plane) tenant API is used */
     composite: boolean;
     whoamiData?: TUserToken;
-    whoamiError?: unknown;
-    capabilitiesError?: unknown;
     clusterInfoResolved: boolean;
     tenantData?: TenantInfoData;
-    tenantError?: unknown;
-    isDatabaseAccessError?: (error: unknown) => boolean;
 }
 
-export function getDatabaseAvailability({
-    database,
-    databaseId,
-    composite,
-    whoamiData,
+export function getDatabaseAccessError({
     whoamiError,
     capabilitiesError,
-    clusterInfoResolved,
-    tenantData,
     tenantError,
     isDatabaseAccessError,
-}: DatabaseAvailabilityParams): DatabaseAvailability {
-    // An authorization failure from any source wins over data retained from earlier requests.
+}: DatabaseAccessErrorParams) {
     const requests = [
         {source: 'whoami', error: whoamiError},
         {source: 'capabilities', error: capabilitiesError},
         {source: 'tenant', error: tenantError},
     ] as const;
-    const denied = requests.find(
+    return requests.find(
         ({source, error}) =>
             isAccessError(error) || (source !== 'capabilities' && isDatabaseAccessError?.(error)),
     );
+}
+
+export function getDatabaseAvailability(params: DatabaseAvailabilityParams): DatabaseAvailability {
+    // An authorization failure from any source wins over data retained from earlier requests.
+    const denied = getDatabaseAccessError(params);
     if (denied) {
         return {status: 'access-error', ...denied};
     }
-    if (
-        !isTenantRequestReady({whoamiData, whoamiError, clusterInfoResolved, isDatabaseAccessError})
-    ) {
+    if (!isTenantRequestReady(params)) {
         return {status: 'loading'};
     }
-    if (!composite) {
+    if (!params.composite) {
         return {status: 'legacy'};
     }
 
+    const {database, databaseId, whoamiError, tenantData, tenantError} = params;
     // The composite API answered without a record of this database and without the runtime.
     const viewerError = getReportedViewerError(tenantError);
     if (viewerError) {

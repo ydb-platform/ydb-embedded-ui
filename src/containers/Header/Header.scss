@@ -20,6 +20,14 @@
         display: flex;
         flex-grow: 1;
 
+        // Keep the action menu reachable when the host adds more controls than fit.
+        &:has(.header__left-controls_extended) {
+            overflow-x: auto;
+
+            padding-block: var(--g-spacing-half);
+            scrollbar-width: thin;
+        }
+
         .g-breadcrumbs__divider {
             padding: 0 var(--g-spacing-1);
         }
@@ -56,6 +64,10 @@
 
     &__left-controls {
         padding-left: var(--g-spacing-2);
+
+        &_extended {
+            padding-right: var(--g-spacing-2);
+        }
     }
 
     &__developer-ui-tooltip {

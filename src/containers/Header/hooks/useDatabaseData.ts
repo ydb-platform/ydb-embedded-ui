@@ -3,6 +3,7 @@ import type {RuntimeTenant} from '../../../store/reducers/tenant/availability';
 import {useTenantBaseInfo} from '../../../store/reducers/tenant/tenant';
 import type {MetaBaseClusterInfo} from '../../../types/api/meta';
 import {uiFactory} from '../../../uiFactory/uiFactory';
+import {useCanRenderDatabaseExtension} from '../../../uiFactory/useDatabaseAccessErrorCheck';
 import {canShowTenantMonitoring} from '../../../utils/monitoringVisibility';
 import {isAccessError} from '../../../utils/response';
 import {useDatabaseAvailability} from '../../Tenant/DatabaseAvailability/useDatabaseAvailability';
@@ -64,6 +65,11 @@ export function useDatabaseData({
 
     return {
         databaseData,
+        canRenderDatabaseExtension: useCanRenderDatabaseExtension(
+            database,
+            legacyTenant.error,
+            Boolean(databaseData || availability.status === 'control-plane'),
+        ),
         isDatabaseDataLoading,
         isRuntimeUnavailable,
         monitoringLinkUrl,

@@ -1,11 +1,14 @@
+import React from 'react';
+
 import {SparklesFill} from '@gravity-ui/icons';
-import {Alert, Button, Icon, Link, Text} from '@gravity-ui/uikit';
+import {Alert, Button, Icon, Label, Link, Text} from '@gravity-ui/uikit';
 import ReactDOM from 'react-dom/client';
 
 import {ResponseError} from '../../src/components/Errors/ResponseError';
 import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
 import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
 import {configureStore} from '../../src/store';
+import {api} from '../../src/store/reducers/api';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
 import {tenantApi} from '../../src/store/reducers/tenant/tenant';
 import {backend, environment} from '../../src/store/runtimeParams';
@@ -169,6 +172,20 @@ configureUIFactory({
     },
 });
 
+if (databasesFixture.has('databaseExtensions')) {
+    configureUIFactory({
+        renderDatabaseHeaderExtension: ({database}) => (
+            <React.Fragment>
+                <Label>Scheduled maintenance</Label>
+                <Label qa="host-database">{database}</Label>
+            </React.Fragment>
+        ),
+        renderDatabaseOverviewExtension: ({database}) => (
+            <Alert qa="host-overview" message={database} />
+        ),
+    });
+}
+
 const {store, history} = configureStore({environments: ['env-a', 'env-b']});
 
 declare global {
@@ -177,6 +194,7 @@ declare global {
         onAnalyzeQuery?: (props: QueryAssistantActionProps) => void;
         controlPlaneTest: {
             navigate: (path: string) => void;
+            refreshWhoami: () => void;
             /** Refetches tenant info the same way the overview polling does */
             refreshTenant: () => Promise<void>;
         };
@@ -185,6 +203,7 @@ declare global {
 
 window.controlPlaneTest = {
     navigate: (path) => history.push(path),
+    refreshWhoami: () => store.dispatch(api.util.invalidateTags(['UserData'])),
     refreshTenant: async () => {
         const search = new URLSearchParams(window.location.search);
         await store.dispatch(

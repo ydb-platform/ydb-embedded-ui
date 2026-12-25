@@ -4,6 +4,7 @@ import {ActionTooltip, Button, ClipboardButton, Flex, Icon} from '@gravity-ui/ui
 import {getConnectToDBDialog} from '../../components/ConnectToDB/ConnectToDBDialog';
 import {ServerlessDBLabel} from '../../components/ServerlessDBLabel/ServerlessDBLabel';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
+import {uiFactory} from '../../uiFactory/uiFactory';
 import {useDatabaseHealthcheckAvailable} from '../../utils/hooks/useDatabaseHealthcheckAvailable';
 import {RuntimeUnavailableLabel} from '../Tenant/DatabaseAvailability/RuntimeUnavailableLabel';
 import {HealthcheckPreview} from '../Tenant/Diagnostics/TenantOverview/Healthcheck/HealthcheckPreview';
@@ -14,6 +15,7 @@ import {headerKeyset} from './i18n';
 interface HeaderLeftControlsProps {
     database: string;
     databaseData?: PreparedTenant;
+    canRenderDatabaseExtension: boolean;
     isDatabaseDataLoading: boolean;
     isRuntimeUnavailable?: boolean;
 }
@@ -21,6 +23,7 @@ interface HeaderLeftControlsProps {
 export function HeaderLeftControls({
     database,
     databaseData,
+    canRenderDatabaseExtension,
     isDatabaseDataLoading,
     isRuntimeUnavailable,
 }: HeaderLeftControlsProps) {
@@ -28,9 +31,12 @@ export function HeaderLeftControls({
     const showCopyButton = Boolean(databaseData?.Name);
     const isServerless = databaseData?.Type === 'Serverless';
     const showHealthcheck = healthcheckAvailable && !isDatabaseDataLoading && !isRuntimeUnavailable;
+    const extension =
+        canRenderDatabaseExtension && uiFactory.renderDatabaseHeaderExtension?.({database});
+    const className = b('left-controls', {extended: Boolean(extension)});
 
     return (
-        <Flex direction="row" alignItems={'center'} gap={2} className={b('left-controls')}>
+        <Flex direction="row" alignItems="center" gap={2} className={className}>
             <Flex direction="row" alignItems={'center'}>
                 {showCopyButton && databaseData?.Name ? (
                     <ClipboardButton
@@ -55,6 +61,7 @@ export function HeaderLeftControls({
                 {isServerless ? <ServerlessDBLabel /> : null}
                 {showHealthcheck ? <HealthcheckPreview database={database} compact /> : null}
                 {isRuntimeUnavailable ? <RuntimeUnavailableLabel /> : null}
+                {extension}
             </Flex>
         </Flex>
     );
