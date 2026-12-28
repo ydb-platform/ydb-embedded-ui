@@ -155,46 +155,6 @@ function countCalls(state: MockState, pattern: RegExp) {
 const RUNTIME_REQUESTS = /nodes|nodelist|describe|healthcheck|selfcheck|query/;
 const EXTENSIONS_URL = '/database?clusterName=scope-a&databaseExtensions';
 
-for (const pathname of ['/billing/tenant', '/billing/database']) {
-    test(`host routes take priority over database redirects at ${pathname}`, async ({page}) => {
-        const state: MockState = {calls: [], healthy: true};
-        await mockApi(page, state);
-        await page.goto(pathname + '?name=invoice&tenantPage=schema#details');
-        await expect(page.getByTestId('billing-page')).toHaveText('Billing');
-        const url = new URL(page.url());
-        expect(url.pathname).toBe(pathname);
-        expect(url.hash).toBe('#details');
-        expect(url.searchParams.get('name')).toBe('invoice');
-        expect(url.searchParams.get('tenantPage')).toBe('schema');
-        expect(url.searchParams.has('database')).toBe(false);
-        expect(url.searchParams.has('databasePage')).toBe(false);
-        await expect.poll(() => countCalls(state, /\/viewer\/json\/whoami/)).toBeGreaterThan(0);
-        expect(state.calls.some((path) => path.includes('database=invoice'))).toBe(false);
-        const sidebar = page.getByTestId('aside-navigation');
-        await expect(
-            sidebar.getByRole('link', {name: /^(Database|Diagnostics|SQL Editor)$/}),
-        ).toHaveCount(0);
-    });
-}
-
-test('a host route with a database parameter does not load database availability', async ({
-    page,
-}) => {
-    const state: MockState = {calls: [], healthy: true};
-    await mockApi(page, state);
-    await page.goto('/billing/database?clusterName=scope-a&database=/db');
-    await expect(page.getByTestId('billing-page')).toBeVisible();
-    await expect.poll(() => countCalls(state, /\/viewer\/json\/whoami/)).toBeGreaterThan(0);
-    expect(countCalls(state, /\/viewer\/.*capabilities|\/meta\/(cp_)?databases/)).toBe(0);
-});
-
-test('host redirects take priority over database redirects', async ({page}) => {
-    await mockApi(page, {calls: [], healthy: true});
-    await page.goto('/partner/tenant');
-    await expect(page).toHaveURL((url) => url.pathname === '/billing/tenant');
-    await expect(page.getByTestId('billing-page')).toHaveText('Billing');
-});
-
 test('legacy name is resolved even when the host defers rendering the page', async ({page}) => {
     await mockApi(page, {calls: [], healthy: true});
     const whoami = page.waitForRequest(/\/viewer\/json\/whoami\b/);

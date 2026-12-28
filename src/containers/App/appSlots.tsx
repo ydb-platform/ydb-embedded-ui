@@ -51,5 +51,6 @@ export const TabletSlot = createSlot<{
         | ((props: {component: typeof Tablet} & RouteComponentProps) => React.ReactNode);
 }>('tablet');
 
+// The database and legacy tenant paths are reserved, including their environment prefixes.
 export const RoutesSlot = createSlot<{children: React.ReactNode}>('routes');
 export const RedirectSlot = createSlot<RedirectProps>('redirect');

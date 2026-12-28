@@ -6,6 +6,7 @@ import {Redirect, Route, Switch, useLocation} from 'react-router-dom';
 
 import {AccessDenied} from '../../components/Errors/403';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
+import {useSlots} from '../../components/slots';
 import type {SlotMap} from '../../components/slots/SlotMap';
 import type {SlotComponent} from '../../components/slots/types';
 import routes, {
@@ -27,6 +28,7 @@ import {getRedirectLocation} from '../../utils/queryParams';
 import Authentication from '../Authentication/Authentication';
 import {Header} from '../Header/Header';
 import {DatabaseDataWrapper} from '../Tenant/DatabaseAvailability/DatabaseDataWrapper';
+import {DatabaseRouteContext} from '../Tenant/TenantContext';
 
 import {DataWrapper} from './DataWrapper';
 import {
@@ -143,9 +145,12 @@ function renderRouteSlot(slots: SlotMap, route: RouteSlot) {
 
 interface ContentProps {
     singleClusterMode: boolean;
-    slots: SlotMap;
+    children: React.ReactNode;
 }
-export function Content({singleClusterMode, slots}: ContentProps) {
+export function Content(props: ContentProps) {
+    const {singleClusterMode} = props;
+
+    const slots = useSlots(props);
     const currentLocation = useLocation();
     const shouldRedirectToRoot = shouldRedirectClusterRouteToRoot({
         singleClusterMode,
@@ -153,7 +158,8 @@ export function Content({singleClusterMode, slots}: ContentProps) {
         search: currentLocation.search,
     });
 
-    const additionalRoutes = slots.get(RoutesSlot);
+    const additionalRoutes =
+        React.useContext(DatabaseRouteContext) === 'other' ? slots.get(RoutesSlot) : undefined;
 
     const redirect = slots.get(RedirectSlot);
     // Keep query params and hash, so links like `/?search=foo` survive the redirect to home page

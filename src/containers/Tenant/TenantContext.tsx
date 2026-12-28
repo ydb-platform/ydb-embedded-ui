@@ -1,6 +1,5 @@
 import React from 'react';
 
-// Host routes can also match a database URL. Only a built-in redirect defers requests.
 export const DatabaseRouteContext = React.createContext<'database' | 'redirect' | 'other'>('other');
 
 export interface TenantContextType {
