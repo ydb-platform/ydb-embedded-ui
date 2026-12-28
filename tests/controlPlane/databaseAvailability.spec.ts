@@ -415,6 +415,29 @@ test('database header and overview extensions follow the active database', async
     await expect(notice).toHaveCount(0);
     await expect(badge).toHaveCount(1);
 });
+
+for (const extension of ['visible', 'empty']) {
+    test(`database breadcrumbs stay fixed vertically (${extension} extension)`, async ({page}) => {
+        await mockApi(page, {calls: [], healthy: true});
+        await page.setViewportSize({width: 1440, height: 820});
+        await page.goto(
+            `${EXTENSIONS_URL}=${extension}&databasesFixture&database=/db&databasePage=database`,
+        );
+
+        const breadcrumbs = page.locator('.header__breadcrumbs');
+        await breadcrumbs.locator('.header__breadcrumbs-item_home:visible').waitFor();
+        await expect(page.getByTestId('host-overview')).toHaveText('/db');
+        const badge = breadcrumbs.getByTestId('host-database').filter({visible: true});
+        await expect(badge).toHaveCount(extension === 'empty' ? 0 : 1);
+
+        const scrollTop = await breadcrumbs.evaluate((row) => {
+            row.scrollTo(0, row.scrollHeight);
+            return row.scrollTop;
+        });
+        expect(scrollTop).toBe(0);
+    });
+}
+
 test('extra database labels leave room for the header actions', async ({page}) => {
     await mockApi(page, {calls: [], healthy: true});
     await page.setViewportSize({width: 560, height: 820});

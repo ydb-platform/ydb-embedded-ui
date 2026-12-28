@@ -177,14 +177,21 @@ configureUIFactory({
     },
 });
 
+function DatabaseHeaderExtension({database}: {database: string}) {
+    if (databasesFixture.get('databaseExtensions') === 'empty') {
+        return null;
+    }
+    return (
+        <React.Fragment>
+            <Label>Scheduled maintenance</Label>
+            <Label qa="host-database">{database}</Label>
+        </React.Fragment>
+    );
+}
+
 if (databasesFixture.has('databaseExtensions')) {
     configureUIFactory({
-        renderDatabaseHeaderExtension: ({database}) => (
-            <React.Fragment>
-                <Label>Scheduled maintenance</Label>
-                <Label qa="host-database">{database}</Label>
-            </React.Fragment>
-        ),
+        renderDatabaseHeaderExtension: (props) => <DatabaseHeaderExtension {...props} />,
         renderDatabaseOverviewExtension: ({database}) => (
             <Alert qa="host-overview" message={database} />
         ),
