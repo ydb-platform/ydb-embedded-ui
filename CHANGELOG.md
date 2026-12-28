@@ -1,5 +1,12 @@
 # Changelog
 
+## [24.2.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.1.0...v24.2.0) (2026-12-25)
+
+
+### Features
+
+* add database header and overview extensions ([#4783](https://github.com/ydb-platform/ydb-embedded-ui/issues/4783)) ([073f8a3](https://github.com/ydb-platform/ydb-embedded-ui/commit/073f8a3922c1aec3e054648b25a674687079f25a))
+
 ## [24.1.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.0.0...v24.1.0) (2026-12-23)
 
 

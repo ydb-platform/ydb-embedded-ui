@@ -26,6 +26,11 @@
 
             padding-block: var(--g-spacing-half);
             scrollbar-width: thin;
+
+            // Keep the inline Home link's baseline from adding vertical overflow.
+            .header__breadcrumbs-item_home {
+                display: flex;
+            }
         }
 
         .g-breadcrumbs__divider {
