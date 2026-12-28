@@ -31,7 +31,7 @@ function resolveDatabasePage(params: URLSearchParams, initialPage: unknown) {
     if (page === TENANT_PAGES_IDS.query) {
         return page;
     }
-    // ColumnStore also exposes Network in Diagnostics, scoped to the selected object.
+    // Keep a possible ColumnStore link in Diagnostics. Tenant checks the root path for links by ID.
     const schema = params.get('schema');
     if (
         tab === TENANT_DIAGNOSTICS_TABS_IDS.network &&

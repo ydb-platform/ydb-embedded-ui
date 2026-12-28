@@ -1,6 +1,7 @@
 import React from 'react';
 
 import {Helmet} from 'react-helmet-async';
+import {Redirect, useLocation} from 'react-router-dom';
 
 import {DrawerContextProvider} from '../../components/Drawer/DrawerContext';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
@@ -10,7 +11,11 @@ import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
 import {useGetOverviewQuery} from '../../store/reducers/overview/overview';
 import {useCachedSchemaObject} from '../../store/reducers/schema/schema';
 import {resolveDatabasePath} from '../../store/reducers/tenant/availability';
-import {TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
+import {
+    TENANT_DIAGNOSTICS_TABS_IDS,
+    TENANT_PAGE,
+    TENANT_PAGES_IDS,
+} from '../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
 import {useDatabaseAccessErrorCheck} from '../../uiFactory/useDatabaseAccessErrorCheck';
@@ -29,6 +34,7 @@ import {TenantAccessError} from './TenantAccessError';
 import {TenantContextProvider} from './TenantContext';
 import {TenantDrawerWrapper} from './TenantDrawerWrappers';
 import {useTenantPage} from './TenantNavigation/useTenantNavigation';
+import {TenantTabsGroups} from './TenantPages';
 import i18n from './i18n';
 import {useTenantQueryParams} from './useTenantQueryParams';
 import {getDocumentTableTypeLabel} from './utils';
@@ -48,6 +54,7 @@ interface TenantProps {
 
 export function Tenant(_props: TenantProps) {
     const useMetaProxy = useClusterWithProxy();
+    const location = useLocation();
 
     const {database, schema} = useTenantQueryParams();
     if (!database) {
@@ -118,6 +125,17 @@ export function Tenant(_props: TenantProps) {
                     />
                 </div>
             );
+        }
+
+        // For links by ID, only the resolved path tells us whether Network targets the root.
+        if (tenantPage === TENANT_PAGES_IDS.diagnostics && schema && schema === databaseFullPath) {
+            const params = new URLSearchParams(location.search);
+            if (
+                params.get(TenantTabsGroups.diagnosticsTab) === TENANT_DIAGNOSTICS_TABS_IDS.network
+            ) {
+                params.set(TENANT_PAGE, TENANT_PAGES_IDS.database);
+                return <Redirect to={{...location, search: params.toString()}} />;
+            }
         }
 
         return (

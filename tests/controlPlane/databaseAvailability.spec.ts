@@ -250,11 +250,41 @@ for (const path of ['/env-a/tenant/', '/cluster:8765/tenant/', '/database/']) {
     });
 }
 
-test('Network keeps the ColumnStore path on legacy links and tab changes', async ({page}) => {
+async function mockNetwork(page: Page) {
     await mockApi(page, {calls: [], healthy: true, useMetaProxy: false});
+    await page.route('**/meta/databases?*', (route) =>
+        route.fulfill({
+            json: {databases: [{Id: 'cp-id', Name: '/db', Type: 'Dedicated', NodeIds: [1]}]},
+        }),
+    );
     await page.route('**/viewer/capabilities*', (route) =>
         route.fulfill({json: {Capabilities: {'/viewer/nodes': 20}}}),
     );
+}
+
+test('Network opens the database root when the link identifies the database by ID', async ({
+    page,
+}) => {
+    await mockNetwork(page);
+    const nodes = page.waitForRequest(/\/viewer\/json\/nodes\?/);
+    await page.goto(
+        '/database?clusterName=scope-a&database=cp-id&schema=/db&databasePage=diagnostics&diagnosticsTab=network#peers',
+    );
+    await expect(page.getByRole('tab', {name: 'Network', selected: true})).toBeVisible();
+    await expect(page.getByTestId('database-header')).toContainText('/db');
+    expect(new URL((await nodes).url()).searchParams.get('path')).toBe('/db');
+    const url = new URL(page.url());
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        database: 'cp-id',
+        schema: '/db',
+        databasePage: 'database',
+        diagnosticsTab: 'network',
+    });
+    expect(url.hash).toBe('#peers');
+});
+
+test('Network keeps the ColumnStore path on legacy links and tab changes', async ({page}) => {
+    await mockNetwork(page);
     await page.route('**/describe?*', (route) => {
         if (new URL(route.request().url()).searchParams.get('path') !== '/db/store') {
             return route.fallback();
