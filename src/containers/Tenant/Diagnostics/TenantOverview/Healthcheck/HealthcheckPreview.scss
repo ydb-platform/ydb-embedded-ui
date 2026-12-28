@@ -2,16 +2,6 @@
 
 .ydb-healthcheck-preview {
     $block: &;
-    border-radius: var(--g-border-radius-s);
-
-    &__skeleton {
-        width: 100%;
-        height: 62px;
-    }
-
-    &__alert-message {
-        height: 30px;
-    }
 
     &__compact-status_emergency {
         @include mixins.danger-heavy-label();

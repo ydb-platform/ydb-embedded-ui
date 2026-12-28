@@ -3,7 +3,6 @@ import {resolveDatabasePath} from '../../../store/reducers/tenant/availability';
 import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
 import {backend, environment} from '../../../store/runtimeParams';
-import type {AdditionalTenantsProps} from '../../../types/additionalProps';
 import type {EPathSubType, EPathType} from '../../../types/api/schema';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 import {Configs} from '../../Configs/Configs';
@@ -20,9 +19,9 @@ import {SchemaViewer} from '../Schema/SchemaViewer/SchemaViewer';
 import {AccessPage} from './AccessRights/AccessPage';
 import {Consumers} from './Consumers/Consumers';
 import Describe from './Describe/Describe';
-import DetailedOverview from './DetailedOverview/DetailedOverview';
 import {HotKeys} from './HotKeys/HotKeys';
 import {NetworkWrapper} from './Network/NetworkWrapper';
+import Overview from './Overview/Overview';
 import {Partitions} from './Partitions/Partitions';
 import {StorageUsage} from './StorageUsage/StorageUsage';
 import {StreamingQueryGraph} from './StreamingQueryGraph';
@@ -41,7 +40,6 @@ interface DiagnosticsTabContentOptions {
     database: string;
     path: string;
     databaseFullPath: string;
-    additionalTenantProps?: AdditionalTenantsProps;
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }
 
@@ -72,31 +70,11 @@ function wrapMonitoringContent(content: React.ReactNode) {
 }
 
 const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRenderer> = {
-    [TENANT_DIAGNOSTICS_TABS_IDS.database]: ({
-        database,
-        databaseFullPath,
-        additionalTenantProps,
-    }) => (
-        <DatabaseOverview
-            database={database}
-            databaseFullPath={databaseFullPath}
-            additionalTenantProps={additionalTenantProps}
-        />
+    [TENANT_DIAGNOSTICS_TABS_IDS.database]: ({database, databaseFullPath}) => (
+        <DatabaseOverview database={database} databaseFullPath={databaseFullPath} />
     ),
-    [TENANT_DIAGNOSTICS_TABS_IDS.overview]: ({
-        type,
-        database,
-        path,
-        databaseFullPath,
-        additionalTenantProps,
-    }) => (
-        <DetailedOverview
-            type={type}
-            database={database}
-            path={path}
-            databaseFullPath={databaseFullPath}
-            additionalTenantProps={additionalTenantProps}
-        />
+    [TENANT_DIAGNOSTICS_TABS_IDS.overview]: ({type, database, path, databaseFullPath}) => (
+        <Overview type={type} database={database} path={path} databaseFullPath={databaseFullPath} />
     ),
     [TENANT_DIAGNOSTICS_TABS_IDS.schema]: ({path, database, databaseFullPath, type}) => (
         <SchemaViewer

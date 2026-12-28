@@ -15,16 +15,6 @@
     }
 }
 
-@keyframes ydb-nav-highlight-blink {
-    0%,
-    100% {
-        box-shadow: 0 0 var(--ydb-nav-animation-size) 0 transparent;
-    }
-    50% {
-        box-shadow: 0 0 var(--ydb-nav-animation-size) 0 var(--ydb-nav-animation-color);
-    }
-}
-
 .ydb-navigation-wrapper {
     --ydb-nav-bg: var(--g-color-base-generic);
     --ydb-nav-bg-radius: var(--g-border-radius-xl);
@@ -36,9 +26,6 @@
     --ydb-nav-button-border-radius: var(--g-border-radius-m);
     --ydb-nav-button-bg: var(--ydb-nav-blue);
     --ydb-nav-button-hover-bg: var(--g-color-base-selection);
-
-    --ydb-nav-animation-color: #4baafc;
-    --ydb-nav-animation-size: 5px;
 
     &__nav-item-wrapper {
         display: flex;
@@ -68,68 +55,11 @@
             padding: var(--g-spacing-1);
         }
 
-        &_with-animation {
-            position: relative;
-
-            &::before {
-                position: absolute;
-                z-index: -1;
-                top: 0;
-                left: 0;
-
-                width: 100%;
-                height: calc(
-                    var(--ydb-nav-item-height) + var(--ydb-nav-animation-size)
-                ); /* overlap with other elements to hide animation seams */
-
-                content: '';
-
-                animation: ydb-nav-highlight-blink 2s ease-in-out 3s 2 forwards;
-            }
-        }
-
         &_database {
             border-radius: var(--ydb-nav-bg-radius) var(--ydb-nav-bg-radius) 0 0;
         }
-        &_database#{&}_with-animation {
-            margin-top: var(
-                --ydb-nav-animation-size
-            ); /* add space at the top for proper shadow animation */
-
-            &::before {
-                border-radius: var(--ydb-nav-bg-radius) var(--ydb-nav-bg-radius) 0 0;
-            }
-        }
-
-        &_diagnostics#{&}_with-animation {
-            &::before {
-                top: calc(
-                    -1 * var(--ydb-nav-animation-size)
-                ); /* overlap with previous to hide animation seams */
-
-                height: calc(
-                    var(--ydb-nav-item-height) + 2 * var(--ydb-nav-animation-size)
-                ); /* overlap both neighbors to hide animation seams */
-
-                border-radius: 0;
-            }
-        }
-
         &_query {
             border-radius: 0 0 var(--ydb-nav-bg-radius) var(--ydb-nav-bg-radius);
-        }
-        &_query#{&}_with-animation {
-            margin-bottom: var(
-                --ydb-nav-animation-size
-            ); /* add space at the bottom for proper shadow animation */
-
-            &::before {
-                top: calc(
-                    -1 * var(--ydb-nav-animation-size)
-                ); /* overlap with previous to hide animation seams */
-
-                border-radius: 0 0 var(--ydb-nav-bg-radius) var(--ydb-nav-bg-radius);
-            }
         }
     }
 
@@ -188,19 +118,5 @@
         &_query {
             --ydb-nav-button-bg: var(--ydb-nav-green);
         }
-    }
-
-    &__popover {
-        --g-popup-background-color: #1e94f9;
-        color: var(--g-color-text-brand-contrast);
-
-        // Replace default secondary color to match background and text color in light theme
-        svg {
-            opacity: 0.85;
-            color: var(--g-color-text-brand-contrast);
-        }
-    }
-    &__alert-button {
-        width: 128px;
     }
 }

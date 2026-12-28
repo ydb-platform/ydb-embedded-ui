@@ -12,10 +12,12 @@ import type {
     TopicMonitoringProps,
 } from '../../src/lib';
 import {
+    AsideNavigation,
     DatabaseSearch,
     DatabaseTable,
     MultiClusterApp,
     TopicConsumerSelect,
+    componentsRegistry,
     useDatabaseTable,
     useTopicConsumers,
 } from '../../src/lib';
@@ -233,7 +235,6 @@ configureUIFactory({
               }),
           }
         : undefined,
-    hideNewFeaturesNotifications: {navigationV2: true},
     clusterOrDatabaseAccessError: {title: 'Request access to the database'},
     renderBackups: ({database}) => <ExternalExtension database={database} kind="backups" />,
     renderMonitoring: {
@@ -275,6 +276,14 @@ if (databasesFixture.has('databaseExtensions')) {
         renderDatabaseOverviewExtension: ({database}) => (
             <Alert qa="host-overview" message={database} />
         ),
+    });
+}
+
+if (databasesFixture.has('deferContent')) {
+    componentsRegistry.set('AsideNavigation', function DeferredNavigation(props) {
+        const [ready, setReady] = React.useState(false);
+        const showPage = <button onClick={() => setReady(true)}>Show page</button>;
+        return <AsideNavigation {...props} content={ready ? props.content : showPage} />;
     });
 }
 

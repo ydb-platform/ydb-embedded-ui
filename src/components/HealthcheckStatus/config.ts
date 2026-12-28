@@ -1,12 +1,11 @@
 import {CircleCheck, CircleExclamation, Flame, Ghost, TriangleExclamation} from '@gravity-ui/icons';
-import type {AlertProps, IconData, LabelProps} from '@gravity-ui/uikit';
+import type {IconData, LabelProps} from '@gravity-ui/uikit';
 
 import {SelfCheckResult} from '../../types/api/healthcheck';
 
 import i18n from './i18n';
 
 interface SelfCheckResultConfig {
-    alertTheme: NonNullable<AlertProps['theme']>;
     emergency: boolean;
     icon: IconData;
     labelTheme: NonNullable<LabelProps['theme']>;
@@ -15,7 +14,6 @@ interface SelfCheckResultConfig {
 
 export const SELF_CHECK_RESULT_CONFIG: Record<SelfCheckResult, SelfCheckResultConfig> = {
     [SelfCheckResult.UNSPECIFIED]: {
-        alertTheme: 'normal',
         emergency: false,
         icon: Ghost,
         labelTheme: 'unknown',
@@ -24,7 +22,6 @@ export const SELF_CHECK_RESULT_CONFIG: Record<SelfCheckResult, SelfCheckResultCo
         },
     },
     [SelfCheckResult.GOOD]: {
-        alertTheme: 'success',
         emergency: false,
         icon: CircleCheck,
         labelTheme: 'success',
@@ -33,7 +30,6 @@ export const SELF_CHECK_RESULT_CONFIG: Record<SelfCheckResult, SelfCheckResultCo
         },
     },
     [SelfCheckResult.DEGRADED]: {
-        alertTheme: 'warning',
         emergency: false,
         icon: TriangleExclamation,
         labelTheme: 'warning',
@@ -42,7 +38,6 @@ export const SELF_CHECK_RESULT_CONFIG: Record<SelfCheckResult, SelfCheckResultCo
         },
     },
     [SelfCheckResult.MAINTENANCE_REQUIRED]: {
-        alertTheme: 'danger',
         emergency: false,
         icon: Flame,
         labelTheme: 'danger',
@@ -51,7 +46,6 @@ export const SELF_CHECK_RESULT_CONFIG: Record<SelfCheckResult, SelfCheckResultCo
         },
     },
     [SelfCheckResult.EMERGENCY]: {
-        alertTheme: 'danger',
         emergency: true,
         icon: CircleExclamation,
         labelTheme: 'danger',

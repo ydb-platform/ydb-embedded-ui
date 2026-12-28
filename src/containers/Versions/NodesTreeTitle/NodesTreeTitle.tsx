@@ -11,7 +11,6 @@ import {cn} from '../../../utils/cn';
 import type {PreparedNodeSystemState} from '../../../utils/nodes';
 import type {PreparedVersion} from '../../../utils/versions/types';
 import {getTenantPageForDiagnosticsTab} from '../../Tenant/utils/diagnosticsNavigation';
-import {useNavigationV2Enabled} from '../../Tenant/utils/useNavigationV2Enabled';
 import i18n from '../i18n';
 import type {GroupedNodesItem} from '../types';
 
@@ -40,8 +39,6 @@ export const NodesTreeTitle = ({
     preparedVersions,
     onClick,
 }: NodesTreeTitleProps) => {
-    const isV2Enabled = useNavigationV2Enabled();
-
     const handleClick = React.useCallback(() => {
         onClick?.();
     }, [onClick]);
@@ -67,13 +64,10 @@ export const NodesTreeTitle = ({
         () =>
             getTenantPath({
                 database: title,
-                [TENANT_PAGE]: getTenantPageForDiagnosticsTab(
-                    TENANT_DIAGNOSTICS_TABS_IDS.nodes,
-                    isV2Enabled,
-                ),
+                [TENANT_PAGE]: getTenantPageForDiagnosticsTab(TENANT_DIAGNOSTICS_TABS_IDS.nodes),
                 diagnosticsTab: TENANT_DIAGNOSTICS_TABS_IDS.nodes,
             }),
-        [isV2Enabled, title],
+        [title],
     );
 
     const renderNodesCount = () => {

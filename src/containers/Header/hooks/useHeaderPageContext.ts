@@ -14,7 +14,6 @@ import {
 } from '../../../utils/hooks/useDatabaseFromQuery';
 import {useIsViewerUser} from '../../../utils/hooks/useIsUserAllowedToMakeChanges';
 import {useHomePageTab} from '../../HomePage/useHomePageTab';
-import {useNavigationV2Enabled} from '../../Tenant/utils/useNavigationV2Enabled';
 
 export function useHeaderPageContext() {
     const metaCapabilitiesLoaded = useMetaCapabilitiesLoaded();
@@ -22,7 +21,6 @@ export function useHeaderPageContext() {
     const singleClusterMode = useTypedSelector((state) => state.singleClusterMode);
     const isViewerUser = useIsViewerUser();
     const databasesPageAvailable = useMetaEnvironmentsAvailable();
-    const isV2NavigationEnabled = useNavigationV2Enabled();
 
     const [savedHomePageTab] = useSetting<HomePageTab | undefined>(SETTING_KEYS.HOME_PAGE_TAB);
     const [savedDatabasesEnvironment] = useSetting<string | undefined>(
@@ -49,7 +47,6 @@ export function useHeaderPageContext() {
         singleClusterMode,
         isViewerUser,
         databasesPageAvailable,
-        isV2NavigationEnabled,
         savedHomePageTab,
         savedDatabasesEnvironment,
         homePageTabFromPath,

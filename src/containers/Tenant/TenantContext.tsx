@@ -1,5 +1,7 @@
 import React from 'react';
 
+export const DatabaseRouteContext = React.createContext<'database' | 'redirect' | 'other'>('other');
+
 export interface TenantContextType {
     path: string;
     database: string;

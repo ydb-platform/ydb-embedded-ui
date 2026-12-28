@@ -14,9 +14,6 @@ async function openDatabase(
     tenant: Pick<TTenant, 'Id' | 'ControlPlane'>,
     errors?: TTenantInfo['errors'],
 ) {
-    await page.addInitScript(() => {
-        localStorage.setItem('enableTenantNavigationV2', JSON.stringify(true));
-    });
     await page.route('**/viewer/**', async (route) => {
         const {pathname} = new URL(route.request().url());
         if (pathname.endsWith('/tenantinfo')) {

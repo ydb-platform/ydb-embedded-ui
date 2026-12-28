@@ -27,15 +27,14 @@ test.describe('Object Summary', async () => {
         await tenantPage.goto(pageQueryParams, {waitUntil: 'domcontentloaded'});
     });
 
-    test('Navigation v2 renders only the Schema tab for table objects', async ({page}) => {
+    test('Shows the schema and controls for table objects', async ({page}) => {
         const objectSummary = new ObjectSummary(page);
         const summaryActions = page.locator('.ydb-object-summary__actions');
         const infoControls = page.locator('.ydb-object-summary__info-controls');
 
         await expect(objectSummary.isTreeVisible()).resolves.toBe(true);
         await expect(page.locator('.ydb-object-summary__info')).toBeVisible();
-        await expect(page.locator('button[data-tab="overview"]')).toHaveCount(0);
-        await expect(page.locator('button[data-tab="schema"]')).toBeVisible();
+        await expect(page.getByRole('heading', {name: 'Schema', exact: true})).toBeVisible();
         await expect(objectSummary.isSchemaViewerVisible()).resolves.toBe(true);
         await expect(
             infoControls.locator('.kv-pane-visibility-button_type_collapse'),
@@ -50,7 +49,9 @@ test.describe('Object Summary', async () => {
         ).toBeVisible();
     });
 
-    test('Keeps navigation tree mounted when selected object has no tabs', async ({page}) => {
+    test('Keeps navigation tree mounted when switching from a table to the database', async ({
+        page,
+    }) => {
         const objectSummary = new ObjectSummary(page);
         const tree = page.locator('.ydb-object-summary__tree');
 
@@ -63,7 +64,7 @@ test.describe('Object Summary', async () => {
         await rootItem.click();
 
         await expect.poll(() => new URL(page.url()).searchParams.get('schema')).toBe(database);
-        await expect(page.locator('.ydb-object-summary__tabs')).toHaveCount(0);
+        await expect(page.getByRole('heading', {name: 'Schema', exact: true})).toHaveCount(0);
         await expect(tree).toHaveAttribute('data-mount-marker', 'initial-tree');
     });
 
@@ -96,21 +97,6 @@ test.describe('Object Summary', async () => {
         await queryEditor.closeSettingsDialog();
 
         await expect(queryEditor.resultTable.isPreviewVisible()).resolves.toBe(true);
-    });
-
-    test('Legacy navigation renders only the Schema tab for table objects', async ({page}) => {
-        await page.evaluate(() => {
-            localStorage.setItem('enableTenantNavigationV2', JSON.stringify(false));
-        });
-        await page.reload({waitUntil: 'domcontentloaded'});
-
-        const objectSummary = new ObjectSummary(page);
-
-        await expect(objectSummary.isTreeVisible()).resolves.toBe(true);
-        await expect(page.locator('.ydb-object-summary__info')).toBeVisible();
-        await expect(page.locator('button[data-tab="overview"]')).toHaveCount(0);
-        await expect(page.locator('button[data-tab="schema"]')).toBeVisible();
-        await expect(objectSummary.isSchemaViewerVisible()).resolves.toBe(true);
     });
 
     test('Actions dropdown menu opens and contains expected items', async ({page}) => {
@@ -282,7 +268,7 @@ test.describe('Object Summary', async () => {
         expect(clipboardContent).toBe('.sys/ds_vslots');
     });
 
-    test('Monitoring action opens monitoring tab with new navigation', async ({page}) => {
+    test('Monitoring action opens monitoring tab', async ({page}) => {
         await page.route(`${backend}/viewer/json/whoami*`, async (route) => {
             await route.fulfill({
                 status: 200,
@@ -385,33 +371,15 @@ test.describe('Object Summary', async () => {
         await expect(treeItemAfterRefresh).toBeVisible();
     });
 
-    test('Info panel collapse and expand functionality in legacy navigation', async ({page}) => {
-        await page.evaluate(() => {
-            localStorage.setItem('enableTenantNavigationV2', JSON.stringify(false));
-        });
-
-        const tenantPage = new TenantPage(page);
-        await tenantPage.goto(
-            {
-                schema: database,
-                database,
-                databasePage: 'query',
-            },
-            {waitUntil: 'domcontentloaded'},
-        );
-
+    test('Table schema panel collapses and expands', async ({page}) => {
         const objectSummary = new ObjectSummary(page);
-        await expect(objectSummary.isTreeVisible()).resolves.toBe(true);
-        await expect(page.locator('.ydb-object-summary__info')).toBeVisible();
-        await expect(page.locator('button[data-tab="overview"]')).toBeVisible();
-        await expect(page.locator('button[data-tab="schema"]')).toHaveCount(0);
+        await expect(objectSummary.schemaViewer).toBeInViewport();
 
-        // Test info panel collapse/expand
         await objectSummary.collapseInfoPanel();
-        await expect(objectSummary.isInfoPanelCollapsed()).resolves.toBe(true);
+        await expect(objectSummary.schemaViewer).not.toBeInViewport();
 
         await objectSummary.expandInfoPanel();
-        await expect(objectSummary.isInfoPanelCollapsed()).resolves.toBe(false);
+        await expect(objectSummary.schemaViewer).toBeInViewport();
     });
 
     test('Summary collapse and expand functionality', async ({page}) => {

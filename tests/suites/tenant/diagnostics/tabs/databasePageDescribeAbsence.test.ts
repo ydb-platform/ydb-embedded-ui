@@ -4,7 +4,7 @@ import {database} from '../../../../utils/constants';
 import {TenantPage} from '../../TenantPage';
 import {VISIBILITY_TIMEOUT} from '../../constants';
 
-test.describe('Database page in v2 navigation - no /describe calls', () => {
+test.describe('Database page - no /describe calls', () => {
     test('/describe is not called when navigating through Database page tabs', async ({page}) => {
         const describeCalls: string[] = [];
 

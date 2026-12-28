@@ -6,14 +6,9 @@ import {VISIBILITY_TIMEOUT} from '../TenantPage';
 import {ActionsMenu} from './ActionsMenu';
 import type {RowTableAction} from './types';
 
-export enum ObjectSummaryTab {
-    Overview = 'Overview',
-    Schema = 'Schema',
-}
 export class ObjectSummary {
+    readonly schemaViewer: Locator;
     private page: Page;
-    private tabs: Locator;
-    private schemaViewer: Locator;
     private tree: Locator;
     private treeRows: Locator;
     private treeLoaders: Locator;
@@ -27,14 +22,12 @@ export class ObjectSummary {
     private infoExpandButton: Locator;
     private summaryCollapseButton: Locator;
     private summaryExpandButton: Locator;
-    private overviewWrapper: Locator;
 
     constructor(page: Page) {
         this.page = page;
         this.tree = page.locator('.ydb-object-summary__tree');
         this.treeRows = this.tree.locator('.ydb-tree-view__item');
         this.treeLoaders = page.locator('.ydb-navigation-tree-view-loader');
-        this.tabs = page.locator('.ydb-object-summary__tabs');
         this.schemaViewer = page.locator('.schema-viewer');
         this.primaryKeys = page.locator('.schema-viewer__keys_type_primary');
         this.actionsMenu = new ActionsMenu(page.locator('.g-popup.g-popup_open'));
@@ -59,7 +52,6 @@ export class ObjectSummary {
             name: 'Expand navigation panel',
             exact: true,
         });
-        this.overviewWrapper = page.locator('.ydb-object-summary__overview-wrapper');
     }
 
     async collapseInfoPanel(): Promise<void> {
@@ -68,22 +60,6 @@ export class ObjectSummary {
 
     async expandInfoPanel(): Promise<void> {
         await this.infoExpandButton.click();
-    }
-
-    async isInfoPanelCollapsed(): Promise<boolean> {
-        const expandButtonVisible = await this.infoExpandButton.isVisible();
-        if (!expandButtonVisible) {
-            return false;
-        }
-
-        const isVisible = await this.overviewWrapper.isVisible();
-        if (!isVisible) {
-            return true;
-        }
-
-        // Check if it's actually in the viewport
-        const elementInViewport = await isInViewport(this.overviewWrapper);
-        return !elementInViewport;
     }
 
     async isCreateDirectoryModalVisible(): Promise<boolean> {
@@ -243,12 +219,6 @@ export class ObjectSummary {
             await new Promise((resolve) => setTimeout(resolve, 1000));
         }
         await this.actionsMenu.clickItem(itemText);
-    }
-
-    async clickTab(tabName: ObjectSummaryTab): Promise<void> {
-        const dataTab = tabName.toLowerCase();
-        const tab = this.tabs.locator(`button[data-tab="${dataTab}"]`);
-        await tab.click();
     }
 
     async getPrimaryKeys(): Promise<string[]> {

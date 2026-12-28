@@ -41,7 +41,7 @@ export interface UseDiagnosticsPagesParams {
     databaseFullPath: string;
     type?: EPathType;
     subType?: EPathSubType;
-    databasePagesDisplay?: DatabasePagesDisplay;
+    databasePagesDisplay: DatabasePagesDisplay;
     accessTitle?: string;
     accessBadge?: Page['badge'];
 }

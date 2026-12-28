@@ -1,7 +1,6 @@
 import {ChevronRight} from '@gravity-ui/icons';
-import {ActionTooltip, Alert, Button, Flex, Icon, Label, Skeleton} from '@gravity-ui/uikit';
+import {ActionTooltip, Flex, Icon, Label} from '@gravity-ui/uikit';
 
-import {ResponseError} from '../../../../../components/Errors/ResponseError';
 import {SELF_CHECK_RESULT_CONFIG} from '../../../../../components/HealthcheckStatus/config';
 import {healthcheckApi} from '../../../../../store/reducers/healthcheckInfo/healthcheckInfo';
 import {SelfCheckResult} from '../../../../../types/api/healthcheck';
@@ -20,11 +19,9 @@ const b = cn('ydb-healthcheck-preview');
 
 interface HealthcheckPreviewProps {
     database: string;
-    compact?: boolean;
 }
 
-export function HealthcheckPreview(props: HealthcheckPreviewProps) {
-    const {database} = props;
+export function HealthcheckPreview({database}: HealthcheckPreviewProps) {
     const clusterName = useClusterNameFromQuery();
     const [autoRefreshInterval] = useAutoRefreshInterval();
 
@@ -41,7 +38,9 @@ export function HealthcheckPreview(props: HealthcheckPreviewProps) {
         },
     );
 
-    const loading = isFetching && !data;
+    if (isFetching && !data && !error) {
+        return null;
+    }
 
     const apiSelfCheckResult = data?.self_check_result;
     const selfCheckResult =
@@ -52,96 +51,36 @@ export function HealthcheckPreview(props: HealthcheckPreviewProps) {
 
     const modifier = selfCheckResult.toLowerCase();
 
-    if (!props.compact && loading) {
-        return <Skeleton className={b('skeleton')} />;
-    }
-
     const issuesCount = data?.issue_log?.filter((issue) => !issue.reason).length ?? 0;
 
-    const issuesText = issuesCount ? i18n('description_problems', {count: issuesCount}) : '';
-
-    if (!props.compact && selfCheckResult === 'GOOD' && !issuesCount && !loading) {
-        return null;
-    }
-
-    if (props.compact) {
-        if (loading && !error) {
-            return null;
-        }
-
-        const {label, tooltip} = error
-            ? {label: i18n('value_unavailable'), tooltip: i18n('description_no-data')}
-            : {
-                  label: `${statusConfig.title}: ${i18n('issues-count', {count: issuesCount})}`,
-                  tooltip: HEALTHCHECK_RESULT_TO_TEXT[selfCheckResult],
-              };
-
-        return (
-            <ActionTooltip title={tooltip}>
-                <Label
-                    className={b('compact-status', {emergency: statusConfig.emergency})}
-                    theme={statusConfig.labelTheme}
-                    icon={
-                        <Icon
-                            size={12}
-                            data={statusConfig.icon}
-                            className={b('icon', {[modifier]: true})}
-                        />
-                    }
-                    onClick={() => {
-                        handleShowHealthcheckChange(true);
-                    }}
-                >
-                    <Flex alignItems={'center'} gap={1}>
-                        {label}
-                        <Icon data={ChevronRight} size={12} />
-                    </Flex>
-                </Label>
-            </ActionTooltip>
-        );
-    }
-
-    const renderAlertMessage = () => {
-        if (error) {
-            return <ResponseError error={error} defaultMessage={i18n('description_no-data')} />;
-        }
-        return (
-            <Flex
-                gap={1}
-                alignItems="center"
-                justifyContent={'space-between'}
-                className={b('alert-message')}
-            >
-                <Flex gap={1} alignItems="center">
-                    {HEALTHCHECK_RESULT_TO_TEXT[selfCheckResult]}
-                    {issuesText ? ` ${issuesText}` : ''}
-                </Flex>
-                {issuesCount && (
-                    <Button
-                        onClick={() => {
-                            handleShowHealthcheckChange(true);
-                        }}
-                    >
-                        {i18n('action_review-issues')}
-                    </Button>
-                )}
-            </Flex>
-        );
-    };
+    const {label, tooltip} = error
+        ? {label: i18n('value_unavailable'), tooltip: i18n('description_no-data')}
+        : {
+              label: `${statusConfig.title}: ${i18n('issues-count', {count: issuesCount})}`,
+              tooltip: HEALTHCHECK_RESULT_TO_TEXT[selfCheckResult],
+          };
 
     return (
-        <Alert
-            className={b()}
-            theme={statusConfig.alertTheme}
-            view={error ? 'outlined' : 'filled'}
-            message={renderAlertMessage()}
-            icon={
-                <Icon
-                    size={18}
-                    data={statusConfig.icon}
-                    className={b('icon', {[modifier]: true})}
-                />
-            }
-        />
+        <ActionTooltip title={tooltip}>
+            <Label
+                className={b('compact-status', {emergency: statusConfig.emergency})}
+                theme={statusConfig.labelTheme}
+                icon={
+                    <Icon
+                        size={12}
+                        data={statusConfig.icon}
+                        className={b('icon', {[modifier]: true})}
+                    />
+                }
+                onClick={() => {
+                    handleShowHealthcheckChange(true);
+                }}
+            >
+                <Flex alignItems={'center'} gap={1}>
+                    {label}
+                    <Icon data={ChevronRight} size={12} />
+                </Flex>
+            </Label>
+        </ActionTooltip>
     );
 }

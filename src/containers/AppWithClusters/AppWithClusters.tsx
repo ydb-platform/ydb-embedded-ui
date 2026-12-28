@@ -8,7 +8,6 @@ import {App, AppSlots} from '../App';
 import type {YDBEmbeddedUISettings} from '../UserSettings/settings';
 
 import {ExtendedCluster} from './ExtendedCluster/ExtendedCluster';
-import {ExtendedTenant} from './ExtendedTenant/ExtendedTenant';
 
 export interface AppWithClustersProps {
     store: Store;
@@ -41,18 +40,6 @@ export function AppWithClusters({
                     );
                 }}
             </AppSlots.ClusterSlot>
-            <AppSlots.TenantSlot>
-                {({component}) => {
-                    return (
-                        <ExtendedTenant
-                            component={component}
-                            getLogsLink={uiFactory.getLogsLink}
-                            getMonitoringLink={uiFactory.getMonitoringLink}
-                            getDatabaseLinks={uiFactory.getDatabaseLinks}
-                        />
-                    );
-                }}
-            </AppSlots.TenantSlot>
             {children}
         </App>
     );

@@ -118,10 +118,6 @@ async function setupDatabaseMocks(
 }
 
 async function gotoServerlessDatabase(page: Page) {
-    await page.addInitScript(() => {
-        localStorage.setItem('enableTenantNavigationV2', JSON.stringify(true));
-    });
-
     const tenantPage = new TenantPage(page);
     await tenantPage.goto({
         schema: serverlessDatabase.Name,
@@ -284,9 +280,6 @@ for (const useDatabaseId of [true, false]) {
                 describe: {Path: serverlessDatabase.Name},
                 nodelist: [],
             };
-            await page.addInitScript(() =>
-                localStorage.setItem('enableTenantNavigationV2', 'true'),
-            );
             await page.route('**/meta-api/**', (route) => {
                 const url = new URL(route.request().url());
                 const endpoint = url.pathname.split('/').pop() ?? '';

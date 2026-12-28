@@ -1,16 +1,22 @@
 import React from 'react';
 
 import {Helmet} from 'react-helmet-async';
+import {Redirect, useLocation} from 'react-router-dom';
 
 import {DrawerContextProvider} from '../../components/Drawer/DrawerContext';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
 import SplitPane from '../../components/SplitPane';
+import {useViewerNodesHandlerHasNetworkStats} from '../../store/reducers/capabilities/hooks';
 import {useClusterWithProxy} from '../../store/reducers/cluster/cluster';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
 import {useGetOverviewQuery} from '../../store/reducers/overview/overview';
 import {useCachedSchemaObject} from '../../store/reducers/schema/schema';
 import {resolveDatabasePath} from '../../store/reducers/tenant/availability';
-import {TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
+import {
+    TENANT_DIAGNOSTICS_TABS_IDS,
+    TENANT_PAGE,
+    TENANT_PAGES_IDS,
+} from '../../store/reducers/tenant/constants';
 import {useTenantBaseInfo} from '../../store/reducers/tenant/tenant';
 import type {AdditionalTenantsProps} from '../../types/additionalProps';
 import {useDatabaseAccessErrorCheck} from '../../uiFactory/useDatabaseAccessErrorCheck';
@@ -21,7 +27,6 @@ import {useSetting} from '../../utils/hooks/useSetting';
 import {isAccessError} from '../../utils/response';
 import {useAppTitle} from '../App/AppTitleContext';
 
-import {useDatabaseRuntimeState} from './DatabaseAvailability/useDatabaseAvailability';
 import Diagnostics from './Diagnostics/Diagnostics';
 import ObjectGeneral from './ObjectGeneral/ObjectGeneral';
 import {ObjectSummary} from './ObjectSummary/ObjectSummary';
@@ -29,26 +34,29 @@ import {TreeKeyProvider} from './ObjectSummary/UpdateTreeContext';
 import {TenantAccessError} from './TenantAccessError';
 import {TenantContextProvider} from './TenantContext';
 import {TenantDrawerWrapper} from './TenantDrawerWrappers';
-import {TenantNavigation} from './TenantNavigation/TenantNavigation';
 import {useTenantPage} from './TenantNavigation/useTenantNavigation';
+import {TenantTabsGroups} from './TenantPages';
 import i18n from './i18n';
 import {useTenantQueryParams} from './useTenantQueryParams';
+import {getDocumentTableTypeLabel} from './utils';
 import {
     PaneVisibilityActionTypes,
     paneVisibilityToggleReducer,
 } from './utils/paneVisibilityToggleHelpers';
-import {useNavigationV2Enabled} from './utils/useNavigationV2Enabled';
 
 import './Tenant.scss';
 
 const b = cn('tenant-page');
 
 interface TenantProps {
+    /** @deprecated Database links are provided by the header via uiFactory. */
     additionalTenantProps?: AdditionalTenantsProps;
 }
 
-export function Tenant({additionalTenantProps}: TenantProps) {
+export function Tenant(_props: TenantProps) {
     const useMetaProxy = useClusterWithProxy();
+    const hasNetworkStats = useViewerNodesHandlerHasNetworkStats();
+    const location = useLocation();
 
     const {database, schema} = useTenantQueryParams();
     if (!database) {
@@ -71,7 +79,6 @@ export function Tenant({additionalTenantProps}: TenantProps) {
         }
     }, [database]);
 
-    const {coldStart} = useDatabaseRuntimeState();
     const checkDatabaseAccessError = useDatabaseAccessErrorCheck(database);
     const showBlockingError = isAccessError(error) || checkDatabaseAccessError?.(error);
     const [shownDatabase, setShownDatabase] = React.useState<{scope: string; path: string}>();
@@ -104,29 +111,36 @@ export function Tenant({additionalTenantProps}: TenantProps) {
 
     const databaseAccessPath = resolveDatabasePath(database, databaseFullPath);
 
-    const isV2Enabled = useNavigationV2Enabled();
-    const {tenantPage} = useTenantPage();
-    const showDatabaseDiagnostics =
-        coldStart || (isV2Enabled && tenantPage === TENANT_PAGES_IDS.database);
-
+    const {tenantPage, coldStart} = useTenantPage();
     const title = (coldStart ? databaseName : path) || i18n('title_database');
     const {appTitle} = useAppTitle();
 
     const renderContent = () => {
-        if (showDatabaseDiagnostics) {
+        if (tenantPage === TENANT_PAGES_IDS.database) {
             return (
                 <div className={b('main')}>
-                    {/* The previous navigation lives in the page that is not rendered now */}
-                    {coldStart && !isV2Enabled ? <TenantNavigation /> : null}
                     <Diagnostics
                         database={database}
                         path={databaseFullPath}
                         databaseFullPath={databaseFullPath}
                         databasePagesDisplay="database"
-                        additionalTenantProps={additionalTenantProps}
                     />
                 </div>
             );
+        }
+
+        // Only /viewer/nodes can scope Network to an object. /viewer/netinfo always uses the root.
+        if (
+            tenantPage === TENANT_PAGES_IDS.diagnostics &&
+            (!hasNetworkStats || schema === databaseFullPath)
+        ) {
+            const params = new URLSearchParams(location.search);
+            if (
+                params.get(TenantTabsGroups.diagnosticsTab) === TENANT_DIAGNOSTICS_TABS_IDS.network
+            ) {
+                params.set(TENANT_PAGE, TENANT_PAGES_IDS.database);
+                return <Redirect to={{...location, search: params.toString()}} />;
+            }
         }
 
         return (
@@ -135,7 +149,6 @@ export function Tenant({additionalTenantProps}: TenantProps) {
                 database={database}
                 databaseName={databaseFullPath}
                 useMetaProxy={useMetaProxy}
-                additionalTenantProps={additionalTenantProps}
             />
         );
     };
@@ -174,13 +187,11 @@ function TreePagesContent({
     database,
     databaseName,
     useMetaProxy,
-    additionalTenantProps,
 }: {
     path: string;
     database: string;
     databaseName: string;
     useMetaProxy?: boolean;
-    additionalTenantProps?: AdditionalTenantsProps;
 }) {
     const {
         currentData: currentItem,
@@ -268,13 +279,13 @@ function TreePagesContent({
                     >
                         <ObjectSummary
                             type={currentPathType}
+                            typeLabel={getDocumentTableTypeLabel(currentItem?.PathDescription)}
                             onCollapseSummary={onCollapseSummaryHandler}
                             onExpandSummary={onExpandSummaryHandler}
                             isCollapsed={summaryVisibilityState.collapsed}
                         />
                         <div className={b('main')}>
                             <ObjectGeneral
-                                additionalTenantProps={additionalTenantProps}
                                 type={currentPathType}
                                 subType={currentPathSubType}
                                 diagnosticsAccessError={accessError}

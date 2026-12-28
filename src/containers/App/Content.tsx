@@ -28,6 +28,7 @@ import {getRedirectLocation} from '../../utils/queryParams';
 import Authentication from '../Authentication/Authentication';
 import {Header} from '../Header/Header';
 import {DatabaseDataWrapper} from '../Tenant/DatabaseAvailability/DatabaseDataWrapper';
+import {DatabaseRouteContext} from '../Tenant/TenantContext';
 
 import {DataWrapper} from './DataWrapper';
 import {
@@ -43,7 +44,7 @@ import {
     VDiskPageSlot,
 } from './appSlots';
 import {shouldRedirectClusterRouteToRoot} from './clusterRouteGuard';
-import {getLegacyClusterTenantsRedirect, getLegacyTenantRedirect} from './legacyRedirects';
+import {getLegacyClusterTenantsRedirect} from './legacyRedirects';
 
 import './App.scss';
 
@@ -157,7 +158,8 @@ export function Content(props: ContentProps) {
         search: currentLocation.search,
     });
 
-    const additionalRoutes = slots.get(RoutesSlot);
+    const additionalRoutes =
+        React.useContext(DatabaseRouteContext) === 'other' ? slots.get(RoutesSlot) : undefined;
 
     const redirect = slots.get(RedirectSlot);
     // Keep query params and hash, so links like `/?search=foo` survive the redirect to home page
@@ -185,11 +187,6 @@ export function Content(props: ContentProps) {
                         render={({location}) => (
                             <Redirect to={getLegacyClusterTenantsRedirect(location)} />
                         )}
-                    />
-                    {/* Backwards compatibility: redirect legacy `/tenant` URL to `/database`. */}
-                    <Route
-                        path={routes.legacyTenant}
-                        render={({location}) => <Redirect to={getLegacyTenantRedirect(location)} />}
                     />
                     {singleClusterMode
                         ? null

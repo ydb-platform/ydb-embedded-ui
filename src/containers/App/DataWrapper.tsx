@@ -9,9 +9,7 @@ import {
     useMetaCapabilitiesQuery,
 } from '../../store/reducers/capabilities/hooks';
 import {nodesListApi} from '../../store/reducers/nodesList';
-import {SETTING_KEYS} from '../../store/reducers/settings/constants';
 import {useNodesListQueryArgs} from '../../utils/hooks/useNodesListQueryArgs';
-import {useSetting} from '../../utils/hooks/useSetting';
 import {isForbiddenError, isRedirectToAuth, isUnauthenticatedError} from '../../utils/response';
 import {GetUser} from '../GetUserWrapper/GetUserWrapper';
 
@@ -38,8 +36,6 @@ export function DataWrapper({children, runtimeUnavailable}: DataWrapperProps) {
 }
 
 function GetNodesList() {
-    // Load the remote setting here; cache readers only use its value from the store.
-    useSetting(SETTING_KEYS.TENANT_INITIAL_PAGE);
     const args = useNodesListQueryArgs();
     nodesListApi.useGetNodesListQuery(args);
     return null;

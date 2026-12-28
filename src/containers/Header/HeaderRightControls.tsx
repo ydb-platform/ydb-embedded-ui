@@ -19,7 +19,6 @@ interface HeaderRightControlsProps {
     isClustersHomePage: boolean;
     isDatabaseDataLoading: boolean;
     isAddClusterAvailable: boolean;
-    isV2NavigationEnabled: boolean;
     isViewerUser?: boolean;
     prepareTenantBackend?: AdditionalTenantsProps['prepareTenantBackend'];
     clusterLinks: ClusterLinkWithTitle[];
@@ -38,7 +37,6 @@ export function HeaderRightControls({
     isClustersHomePage,
     isDatabaseDataLoading,
     isAddClusterAvailable,
-    isV2NavigationEnabled,
     isViewerUser,
     prepareTenantBackend,
     clusterLinks,
@@ -61,7 +59,6 @@ export function HeaderRightControls({
                     clusterName={clusterName}
                     databaseData={databaseData}
                     isDatabaseDataLoading={isDatabaseDataLoading}
-                    isV2NavigationEnabled={isV2NavigationEnabled}
                     isViewerUser={isViewerUser}
                     prepareTenantBackend={prepareTenantBackend}
                     showDeveloperUI={showDeveloperUI}

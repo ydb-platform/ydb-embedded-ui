@@ -3,16 +3,22 @@ import React from 'react';
 import type {Store} from '@reduxjs/toolkit';
 import type {History} from 'history';
 import {Helmet} from 'react-helmet-async';
+import {Redirect, useLocation} from 'react-router-dom';
 
 import {FullscreenProvider} from '../../components/Fullscreen/FullscreenContext';
+import {checkIsTenantPage} from '../../routes';
+import {SETTING_KEYS} from '../../store/reducers/settings/constants';
+import {getSettingValue} from '../../store/reducers/settings/settings';
 import {uiFactory} from '../../uiFactory/uiFactory';
 import {useTypedSelector} from '../../utils/hooks/useTypedSelector';
+import {DatabaseRouteContext} from '../Tenant/TenantContext';
 import type {YDBEmbeddedUISettings} from '../UserSettings/settings';
 
 import {useAppTitle} from './AppTitleContext';
 import ContentWrapper, {Content} from './Content';
 import {NavigationWrapper} from './NavigationWrapper';
 import {Providers} from './Providers';
+import {getDatabaseRedirect} from './legacyRedirects';
 
 import './App.scss';
 
@@ -47,6 +53,12 @@ function AppContent({
     const {appTitle} = useAppTitle();
     const singleClusterMode = useTypedSelector((state) => state.singleClusterMode);
     const fullscreenRootRef = React.useRef<HTMLDivElement>(null);
+    const location = useLocation();
+    const initialPage = useTypedSelector((state) =>
+        getSettingValue(state, SETTING_KEYS.TENANT_INITIAL_PAGE),
+    );
+    const redirect = getDatabaseRedirect(location, initialPage);
+    const page = checkIsTenantPage(location.pathname) ? 'database' : 'other';
 
     return (
         <React.Fragment>
@@ -59,15 +71,21 @@ function AppContent({
                 )}
             </Helmet>
             <FullscreenProvider fullscreenRootRef={fullscreenRootRef}>
-                <ContentWrapper>
-                    <NavigationWrapper
-                        singleClusterMode={singleClusterMode}
-                        userSettings={userSettings}
-                    >
-                        <Content singleClusterMode={singleClusterMode}>{children}</Content>
-                        <div ref={fullscreenRootRef}></div>
-                    </NavigationWrapper>
-                </ContentWrapper>
+                <DatabaseRouteContext.Provider value={redirect ? 'redirect' : page}>
+                    {/* Keep the sidebar mounted even when the host defers rendering its content. */}
+                    {redirect && <Redirect to={{...redirect, state: location.state}} />}
+                    <ContentWrapper>
+                        <NavigationWrapper
+                            singleClusterMode={singleClusterMode}
+                            userSettings={userSettings}
+                        >
+                            {!redirect && (
+                                <Content singleClusterMode={singleClusterMode}>{children}</Content>
+                            )}
+                            <div ref={fullscreenRootRef}></div>
+                        </NavigationWrapper>
+                    </ContentWrapper>
+                </DatabaseRouteContext.Provider>
             </FullscreenProvider>
         </React.Fragment>
     );

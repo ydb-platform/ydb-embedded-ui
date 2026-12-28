@@ -1,6 +1,6 @@
 import {TenantTabsGroups} from '../../containers/Tenant/TenantPages';
-import {getTenantPageForDiagnosticsTab} from '../../containers/Tenant/utils/diagnosticsNavigation';
-import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_PAGES_IDS} from '../../store/reducers/tenant/constants';
+import {isDatabaseOnlyTab} from '../../containers/Tenant/utils/diagnosticsNavigation';
+import {TENANT_DIAGNOSTICS_TABS_IDS} from '../../store/reducers/tenant/constants';
 import type {TenantDiagnosticsTab} from '../../store/reducers/tenant/types';
 
 type SchemaObjectLinkQueryParams = Record<string, unknown>;
@@ -14,18 +14,10 @@ function isTenantDiagnosticsTab(value: unknown): value is TenantDiagnosticsTab {
 
 export function getSchemaObjectLinkDiagnosticsTab(
     queryParams: SchemaObjectLinkQueryParams,
-    isV2NavigationEnabled: boolean,
-): TenantDiagnosticsTab | undefined {
+): TenantDiagnosticsTab {
     const diagnosticsTab = queryParams[TenantTabsGroups.diagnosticsTab];
 
-    if (!isTenantDiagnosticsTab(diagnosticsTab)) {
-        return isV2NavigationEnabled ? TENANT_DIAGNOSTICS_TABS_IDS.overview : undefined;
-    }
-
-    if (
-        getTenantPageForDiagnosticsTab(diagnosticsTab, isV2NavigationEnabled) ===
-        TENANT_PAGES_IDS.database
-    ) {
+    if (!isTenantDiagnosticsTab(diagnosticsTab) || isDatabaseOnlyTab(diagnosticsTab)) {
         return TENANT_DIAGNOSTICS_TABS_IDS.overview;
     }
 

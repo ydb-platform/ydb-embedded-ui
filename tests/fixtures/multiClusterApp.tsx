@@ -9,7 +9,6 @@ configureZod();
 configureUIFactory({
     emMetaAvailable: new URLSearchParams(window.location.search).get('emMetaAuth') !== '0',
     useMetaProxy: true,
-    hideNewFeaturesNotifications: {navigationV2: true},
 });
 const {store, history} = configureStore({singleClusterMode: false});
 const container = document.getElementById('root');

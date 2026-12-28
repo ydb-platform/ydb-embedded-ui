@@ -11,11 +11,11 @@ import {
     selectUserInput,
 } from '../../../../store/reducers/query/query';
 import {TENANT_PAGE} from '../../../../store/reducers/tenant/constants';
-import {tenantPageSchema} from '../../../../store/reducers/tenant/types';
 import createToast from '../../../../utils/createToast';
 import {useTypedSelector} from '../../../../utils/hooks';
 import {getRunningQueryConfirmation} from '../../../../utils/hooks/withConfirmation/RunningQueryDialog';
 import {changeInputWithConfirmation} from '../../../../utils/hooks/withConfirmation/useChangeInputWithConfirmation';
+import {getDatabaseRedirect} from '../../../App/legacyRedirects';
 import {queryExecutionManagerInstance} from '../QueryEditor/utils/queryExecutionManager';
 import i18n from '../i18n';
 
@@ -87,43 +87,17 @@ function isEquivalentQueryNormalization(
     previousLocation: QueryLocation,
     nextLocation: QueryLocation,
 ) {
+    const nextParams = new URLSearchParams(nextLocation.search);
+    const redirect = getDatabaseRedirect(previousLocation, nextParams.get(TENANT_PAGE));
     if (
-        previousLocation.pathname !== nextLocation.pathname ||
-        previousLocation.hash !== nextLocation.hash
+        !redirect ||
+        redirect.pathname !== nextLocation.pathname ||
+        redirect.hash !== nextLocation.hash
     ) {
         return false;
     }
 
-    const previousParams = new URLSearchParams(previousLocation.search);
-    const nextParams = new URLSearchParams(nextLocation.search);
-    const legacyDatabase = previousParams.get('name');
-    let normalizesDatabase = false;
-    if (legacyDatabase && !previousParams.has('database')) {
-        normalizesDatabase = true;
-        previousParams.delete('name');
-        previousParams.set('database', legacyDatabase);
-    }
-
-    const legacyTenantPage = previousParams.get('tenantPage');
-    const normalizesTenantPage = legacyTenantPage !== null;
-    if (normalizesTenantPage) {
-        previousParams.delete('tenantPage');
-        if (!previousParams.has('databasePage')) {
-            previousParams.set('databasePage', legacyTenantPage);
-        }
-    }
-
-    const previousTenantPage = tenantPageSchema.safeParse(previousParams.get(TENANT_PAGE));
-    const nextTenantPage = tenantPageSchema.safeParse(nextParams.get(TENANT_PAGE));
-    const normalizesFallbackTenantPage = !previousTenantPage.success && nextTenantPage.success;
-    if (normalizesFallbackTenantPage) {
-        previousParams.set(TENANT_PAGE, nextTenantPage.data);
-    }
-
-    if (!normalizesDatabase && !normalizesTenantPage && !normalizesFallbackTenantPage) {
-        return false;
-    }
-
+    const previousParams = new URLSearchParams(redirect.search);
     previousParams.sort();
     nextParams.sort();
 

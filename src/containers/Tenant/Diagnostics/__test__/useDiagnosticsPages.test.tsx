@@ -148,6 +148,7 @@ describe('useDiagnosticsPages', () => {
                     database: '/local',
                     databaseFullPath: '/local',
                     type: EPathType.EPathTypeSubDomain,
+                    databasePagesDisplay: 'database',
                 }),
             );
             expect(result.current.map((page) => page.id)).not.toContain(
@@ -185,6 +186,7 @@ describe('useDiagnosticsPages', () => {
                 database: '/local',
                 databaseFullPath: '/local',
                 type: EPathType.EPathTypeSubDomain,
+                databasePagesDisplay: 'database',
             }),
         );
 
@@ -203,6 +205,7 @@ describe('useDiagnosticsPages', () => {
                 database: '/local',
                 databaseFullPath: '/local',
                 type: EPathType.EPathTypeTable,
+                databasePagesDisplay: 'diagnostics',
             }),
         );
 
@@ -220,6 +223,7 @@ describe('useDiagnosticsPages', () => {
                 database: '/local',
                 databaseFullPath: '/local',
                 type: EPathType.EPathTypeTable,
+                databasePagesDisplay: 'diagnostics',
             }),
         );
 
@@ -228,7 +232,7 @@ describe('useDiagnosticsPages', () => {
         );
     });
 
-    test.each(['all', 'database'] as const)('configures Replications for %s pages', (display) => {
+    test('configures Replications for the database page', () => {
         const badge = {text: 'New', size: 'xs', theme: 'info'} as const;
         const tabs = new Map([
             ['/one', {}],
@@ -246,7 +250,7 @@ describe('useDiagnosticsPages', () => {
                     database,
                     path: database,
                     databaseFullPath: database,
-                    databasePagesDisplay: display,
+                    databasePagesDisplay: 'database',
                 }),
             {initialProps: '/two', wrapper},
         );

@@ -93,17 +93,11 @@
         @include mixins.sticky-top();
     }
 
-    &__tabs {
-        padding: 8px 12px 16px;
-    }
+    &__schema-header {
+        margin: 0 12px 16px;
+        padding: 8px 0;
 
-    &__tabs-inner {
-        --g-tabs-border-width: 0;
-        box-shadow: inset 0 -1px 0 0 var(--g-color-line-generic);
-    }
-
-    &__tab {
-        text-decoration: none;
+        border-bottom: 1px solid var(--g-color-line-generic);
     }
 
     &__info {
@@ -170,18 +164,5 @@
 
         border-radius: 3px;
         background-color: var(--g-color-base-generic);
-
-        &_error {
-            padding: 3px 0;
-
-            background-color: transparent;
-        }
-    }
-    &__overview-title {
-        @include mixins.info-viewer-title();
-    }
-    &__overview-item-content {
-        text-align: end;
-        white-space: nowrap;
     }
 }

@@ -15,7 +15,6 @@ interface UseHeaderBreadcrumbsParams {
     pageBreadcrumbsOptions: BreadcrumbsOptions;
     singleClusterMode: boolean;
     isViewerUser?: boolean;
-    isV2NavigationEnabled: boolean;
     homePageTabFromPath?: HomePageTab;
     savedHomePageTab?: HomePageTab;
     savedDatabasesEnvironment?: string;
@@ -32,7 +31,6 @@ export function useHeaderBreadcrumbs({
     pageBreadcrumbsOptions,
     singleClusterMode,
     isViewerUser,
-    isV2NavigationEnabled,
     homePageTabFromPath,
     savedHomePageTab,
     savedDatabasesEnvironment,
@@ -46,7 +44,6 @@ export function useHeaderBreadcrumbs({
             ...pageBreadcrumbsOptions,
             singleClusterMode,
             isViewerUser,
-            isV2NavigationEnabled,
             environment,
             homePageTab: homePageTabFromPath ?? savedHomePageTab,
             databasesPageEnvironment: savedDatabasesEnvironment,
@@ -69,6 +66,5 @@ export function useHeaderBreadcrumbs({
         pageBreadcrumbsOptions,
         singleClusterMode,
         isViewerUser,
-        isV2NavigationEnabled,
     ]);
 }
