@@ -80,6 +80,7 @@ export function TenantDrawerHealthcheck({children, clusterName}: TenantDrawerHea
             title={i18n('title_healthcheck-dashboard')}
             status={healthcheckStatus}
             healthcheckData={healthcheckData}
+            isDownloadDisabled={!healthcheckData}
             downloadFilePrefix={`${database}-healthcheck`}
             downloadTooltip={i18n('action_download-healthcheck')}
         >

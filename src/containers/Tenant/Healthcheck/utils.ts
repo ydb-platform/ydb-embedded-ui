@@ -1,4 +1,5 @@
 import type {IssuesTree} from '../../../store/reducers/healthcheckInfo/types';
+import {getRouteEnvironment} from '../../../store/runtimeParams';
 import type {RenderHealthcheckAssistantAction} from '../../../uiFactory/types';
 import {uiFactory} from '../../../uiFactory/uiFactory';
 
@@ -28,15 +29,21 @@ export function getHealthcheckIssueDisclosureLabel({
 export function getDatabaseHealthcheckAssistantTarget({
     database,
     clusterName,
+    environmentName,
     scope,
 }: {
     database: string;
     clusterName?: string;
+    environmentName?: string;
     scope: 'cluster' | 'database';
 }): HealthcheckAssistantTarget {
     const request = clusterName ? {database, clusterName} : {database};
 
-    return scope === 'database' ? {scope: 'database', request} : {scope: 'cluster', request};
+    if (scope === 'cluster') {
+        return {scope, request};
+    }
+    const environment = getRouteEnvironment(environmentName);
+    return {scope, request: environment ? {...request, environment} : request};
 }
 
 export function getHealthcheckAssistantContext({

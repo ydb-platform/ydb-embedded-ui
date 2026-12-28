@@ -149,7 +149,7 @@ export function useClusterBaseInfo() {
     const shouldFetchClusterBaseInfo = Boolean(
         window.api.meta && clusterNameFromQuery && isViewerUser,
     );
-    const {currentData, isSuccess, isError} = clusterApi.useGetClusterBaseInfoQuery(
+    const {currentData, fulfilledTimeStamp, isError} = clusterApi.useGetClusterBaseInfoQuery(
         clusterNameFromQuery || skipToken,
         {
             skip: !shouldFetchClusterBaseInfo,
@@ -165,9 +165,9 @@ export function useClusterBaseInfo() {
     const clusterName = name ?? clusterNameFromQuery ?? undefined;
     const clusterTitle = title || clusterName;
 
-    // Whether the request settled (or is not needed). Until then `settings` is
-    // not yet known and any decision that depends on it must be deferred.
-    const isResolved = !shouldFetchClusterBaseInfo || isSuccess || isError;
+    // RTK Query can keep isSuccess from the previous cluster while loading a new one.
+    // The timestamp belongs to the current query, including successful empty responses.
+    const isResolved = !shouldFetchClusterBaseInfo || fulfilledTimeStamp !== undefined || isError;
 
     return {
         ...data,
