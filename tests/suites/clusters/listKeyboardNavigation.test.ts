@@ -21,6 +21,36 @@ test.beforeEach(async ({page}) => {
     await page.route('**/viewer/json/nodelist*', (route) => route.fulfill({json: []}));
 });
 
+test('cluster and database search keep the typed layout while filtering', async ({page}) => {
+    await page.route('**/meta/cp_databases?*', (route) =>
+        route.fulfill({
+            json: {
+                databases: ['test', 'other'].map((name) => ({
+                    Name: `/local/${name}`,
+                    Type: 'Dedicated',
+                    State: 'RUNNING',
+                })),
+            },
+        }),
+    );
+    await new PageModel(page).goto();
+    const search = page.locator('.ydb-clusters input').first();
+    await expect(page.getByRole('link', {name: 'Alpha', exact: true})).toBeVisible();
+    await search.fill('икфмщ');
+    await expect(page.locator('.ydb-clusters tbody tr')).toHaveCount(1);
+    await expect(search).toHaveValue('икфмщ');
+    expect(new URL(page.url()).searchParams.get('search')).toBe('икфмщ');
+    await page.getByRole('link', {name: 'Bravo', exact: true}).click();
+
+    const databaseSearch = page.getByPlaceholder('Database name');
+    await expect(page.getByRole('link', {name: 'other', exact: true})).toBeVisible();
+    await databaseSearch.fill('еуые');
+    await expect(page.getByRole('link', {name: 'other', exact: true})).toHaveCount(0);
+    await expect(page.getByRole('link', {name: 'test', exact: true})).toBeVisible();
+    await expect(databaseSearch).toHaveValue('еуые');
+    expect(new URL(page.url()).searchParams.get('search')).toBe('еуые');
+});
+
 test('arrows and Enter activate the highlighted cluster in displayed order', async ({page}) => {
     await new PageModel(page).goto();
     const table = page.locator('.ydb-clusters .data-table');

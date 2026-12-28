@@ -43,6 +43,26 @@ describe('filterTenantsBySearch', () => {
         expect(getNames('cp-name')).toEqual(['/Root/first']);
     });
 
+    test('converts only the mistyped part of a path and treats punctuation literally', () => {
+        const rows = [
+            makeTenant({Name: '/prod/test.dev-01'}),
+            makeTenant({Name: '/prod/testXdev-01'}),
+            makeTenant({Name: '/prod/еуые.dev-01', controlPlaneName: 'prod/test.dev-01'}),
+        ];
+        expect(filterTenantsBySearch(rows, 'prod/ЕУЫЕ.dev-01')).toEqual([rows[0], rows[2]]);
+    });
+
+    test('matches a full path typed on the Russian layout including slashes and dots', () => {
+        const rows = [makeTenant({Name: '/Root/test.dev'})];
+        expect(filterTenantsBySearch(rows, '.Кщще.еуыеювум')).toEqual(rows);
+    });
+
+    test('matches Cyrillic names typed on an English keyboard', () => {
+        const rows = [makeTenant({Name: '/Root/db', controlPlaneName: 'Привет.База'})];
+        expect(filterTenantsBySearch(rows, 'Ghbdtn')).toEqual(rows);
+        expect(filterTenantsBySearch(rows, 'Ghbdtn/<fpf')).toEqual(rows);
+    });
+
     test('finds databases by id', () => {
         expect(getNames('678944-202')).toEqual(['/Root/second']);
     });
