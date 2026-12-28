@@ -19,8 +19,8 @@ interface HealthcheckIssueDetailsProps {
 }
 
 export function IssueDetails({issue}: HealthcheckIssueDetailsProps) {
-    const {clusterName, database} = useHealthcheckContext();
-    const getTabletPagePath = useTabletPagePath(database);
+    const {clusterName, database, environment} = useHealthcheckContext();
+    const getTabletPagePath = useTabletPagePath(database, environment);
 
     const {detailsFields, hiddenStorageFields, hiddenComputeFields} = React.useMemo(() => {
         const hiddenStorageFields: LocationFieldStorage[] = [];

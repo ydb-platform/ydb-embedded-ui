@@ -32,7 +32,7 @@ function getModeLabel({BridgeMode}: DatabaseRow) {
     return BridgeMode === false ? i18n('value_non-bridge') : EMPTY_DATA_PLACEHOLDER;
 }
 
-export function getDatabaseBridgeColumns(): Column<DatabaseRow>[] {
+export function getDatabaseBridgeColumns<T extends DatabaseRow = DatabaseRow>(): Column<T>[] {
     return [
         {
             name: DATABASES_COLUMNS_IDS.BridgeMode,

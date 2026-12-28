@@ -1,5 +1,12 @@
 # Changelog
 
+## [24.2.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.2.0...v24.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **header:** prevent vertical scrolling in database breadcrumbs ([#4790](https://github.com/ydb-platform/ydb-embedded-ui/issues/4790)) ([5a9f549](https://github.com/ydb-platform/ydb-embedded-ui/commit/5a9f54982e1dfe6170db2bc8fab49d67397ff138))
+
 ## [24.2.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.1.0...v24.2.0) (2026-12-25)
 
 

@@ -676,11 +676,12 @@ export class ViewerAPI extends BaseYdbAPI {
             database,
             maxLevel,
             clusterName,
-        }: {database: string; maxLevel?: number; clusterName?: string},
+            environment,
+        }: {database: string; maxLevel?: number; clusterName?: string; environment?: string},
         {concurrentId, signal}: AxiosOptions = {},
     ) {
         return this.get<HealthCheckAPIResponse>(
-            this.getPath('/viewer/json/healthcheck?merge_records=true', clusterName),
+            this.getPath('/viewer/json/healthcheck?merge_records=true', clusterName, environment),
             {database, max_level: maxLevel},
             {concurrentId, requestConfig: {signal}},
         );

@@ -34,7 +34,7 @@ export function HealthcheckPreview({database}: HealthcheckPreviewProps) {
         },
     );
 
-    if (isFetching && data === undefined) {
+    if (isFetching && !data) {
         return null;
     }
 

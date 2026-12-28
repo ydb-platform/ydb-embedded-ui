@@ -27,7 +27,15 @@ export const useHealthcheck = (
         autorefresh,
         clusterName,
         databaseType,
-    }: {autorefresh?: number; clusterName?: string; databaseType?: ETenantType} = {},
+        reportKey,
+        environmentName,
+    }: {
+        autorefresh?: number;
+        clusterName?: string;
+        databaseType?: ETenantType;
+        reportKey?: string;
+        environmentName?: string;
+    } = {},
 ): HealthcheckParams => {
     const {databaseType: databaseTypeFromLookup} = useTenantBaseInfo(database, clusterName, {
         skip: databaseType !== undefined,
@@ -40,7 +48,7 @@ export const useHealthcheck = (
         refetch,
         fulfilledTimeStamp,
     } = healthcheckApi.useGetHealthcheckInfoQuery(
-        {database, clusterName},
+        {database, clusterName, environmentName, reportKey},
         {
             pollingInterval: autorefresh,
             skip: resolvedDatabaseType === 'Serverless',
@@ -49,12 +57,12 @@ export const useHealthcheck = (
 
     const selfCheckResult = data?.self_check_result || SelfCheckResult.UNSPECIFIED;
     const leavesIssues = useTypedSelector((state) =>
-        selectLeavesIssues(state, database, clusterName),
+        selectLeavesIssues(state, database, clusterName, environmentName, reportKey),
     );
 
     return {
-        loading: data === undefined && isFetching,
-        successful: data !== undefined && error === undefined,
+        loading: !data && isFetching,
+        successful: Boolean(data) && error === undefined,
         error,
         refetch,
         selfCheckResult,
