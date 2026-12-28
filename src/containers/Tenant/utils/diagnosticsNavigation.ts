@@ -30,8 +30,15 @@ export function isDatabaseOnlyTab(tab: unknown) {
 }
 
 // A Diagnostics link must not carry a database-only tab or it will look like an old bookmark.
-export function getTenantPageChanges(page: TenantPage, tab: unknown) {
-    if (page === TENANT_PAGES_IDS.diagnostics && isDatabaseOnlyTab(tab)) {
+export function getTenantPageChanges(
+    page: TenantPage,
+    current: {databasePage?: unknown; diagnosticsTab?: unknown},
+) {
+    if (
+        page === TENANT_PAGES_IDS.diagnostics &&
+        current.databasePage !== page &&
+        isDatabaseOnlyTab(current.diagnosticsTab)
+    ) {
         return {databasePage: page, diagnosticsTab: TENANT_DIAGNOSTICS_TABS_IDS.overview};
     }
     return {databasePage: page};
@@ -41,6 +48,12 @@ export function getTenantPageForDiagnosticsTab(
     tab: TenantDiagnosticsTab,
     currentTenantPage?: TenantPage,
 ): TenantPage {
+    if (
+        tab === TENANT_DIAGNOSTICS_TABS_IDS.network &&
+        currentTenantPage === TENANT_PAGES_IDS.diagnostics
+    ) {
+        return currentTenantPage;
+    }
     const onDatabasePage =
         isDatabaseOnlyTab(tab) ||
         (currentTenantPage === TENANT_PAGES_IDS.database && DUPLICATED_TABS.has(tab));

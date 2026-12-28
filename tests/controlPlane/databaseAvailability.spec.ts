@@ -250,6 +250,39 @@ for (const path of ['/env-a/tenant/', '/cluster:8765/tenant/', '/database/']) {
     });
 }
 
+test('Network keeps the ColumnStore path on legacy links and tab changes', async ({page}) => {
+    await mockApi(page, {calls: [], healthy: true, useMetaProxy: false});
+    await page.route('**/viewer/capabilities*', (route) =>
+        route.fulfill({json: {Capabilities: {'/viewer/nodes': 20}}}),
+    );
+    await page.route('**/describe?*', (route) => {
+        if (new URL(route.request().url()).searchParams.get('path') !== '/db/store') {
+            return route.fallback();
+        }
+        return route.fulfill({
+            json: {PathDescription: {Self: {PathType: 'EPathTypeColumnStore', Name: 'store'}}},
+        });
+    });
+    const nodes = page.waitForRequest(/\/viewer\/json\/nodes\?/);
+    await page.goto(
+        '/tenant?clusterName=scope-a&database=/db&schema=/db/store&tenantPage=diagnostics&diagnosticsTab=network',
+    );
+    expect(new URL((await nodes).url()).searchParams.get('path')).toBe('/db/store');
+    const sidebar = page.getByTestId('aside-navigation');
+    await sidebar.getByRole('link', {name: 'Diagnostics'}).click();
+    await expect(page.getByRole('tab', {name: 'Network', selected: true})).toBeVisible();
+    await page.getByRole('tab', {name: 'Describe'}).click();
+    await page.getByRole('tab', {name: 'Network'}).click();
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('databasePage') === 'diagnostics' &&
+            url.searchParams.get('diagnosticsTab') === 'network',
+    );
+    const databaseNodes = page.waitForRequest(/\/viewer\/json\/nodes\?/);
+    await sidebar.getByRole('link', {name: 'Database', exact: true}).click();
+    expect(new URL((await databaseNodes).url()).searchParams.get('path')).toBe('/db');
+});
+
 test('legacy schema links open Describe instead of the saved SQL editor', async ({page}) => {
     await mockApi(page, {calls: [], healthy: true, useMetaProxy: false});
     await page.goto(
@@ -257,7 +290,7 @@ test('legacy schema links open Describe instead of the saved SQL editor', async 
     );
     await expect(page.getByRole('tab', {name: 'Describe', selected: true})).toBeVisible();
     await expect(page.locator('.ydb-object-summary__entity-type')).toHaveText('Table');
-    await expect(page.getByRole('tab', {name: 'Schema', selected: true})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Schema', exact: true})).toBeVisible();
     await expect(page).toHaveURL(
         (url) =>
             url.searchParams.get('databasePage') === 'diagnostics' &&

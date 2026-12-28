@@ -27,15 +27,14 @@ test.describe('Object Summary', async () => {
         await tenantPage.goto(pageQueryParams, {waitUntil: 'domcontentloaded'});
     });
 
-    test('Renders only the Schema tab for table objects', async ({page}) => {
+    test('Shows the schema and controls for table objects', async ({page}) => {
         const objectSummary = new ObjectSummary(page);
         const summaryActions = page.locator('.ydb-object-summary__actions');
         const infoControls = page.locator('.ydb-object-summary__info-controls');
 
         await expect(objectSummary.isTreeVisible()).resolves.toBe(true);
         await expect(page.locator('.ydb-object-summary__info')).toBeVisible();
-        await expect(page.locator('button[data-tab="overview"]')).toHaveCount(0);
-        await expect(page.locator('button[data-tab="schema"]')).toBeVisible();
+        await expect(page.getByRole('heading', {name: 'Schema', exact: true})).toBeVisible();
         await expect(objectSummary.isSchemaViewerVisible()).resolves.toBe(true);
         await expect(
             infoControls.locator('.kv-pane-visibility-button_type_collapse'),
@@ -50,7 +49,9 @@ test.describe('Object Summary', async () => {
         ).toBeVisible();
     });
 
-    test('Keeps navigation tree mounted when selected object has no tabs', async ({page}) => {
+    test('Keeps navigation tree mounted when switching from a table to the database', async ({
+        page,
+    }) => {
         const objectSummary = new ObjectSummary(page);
         const tree = page.locator('.ydb-object-summary__tree');
 
@@ -63,7 +64,7 @@ test.describe('Object Summary', async () => {
         await rootItem.click();
 
         await expect.poll(() => new URL(page.url()).searchParams.get('schema')).toBe(database);
-        await expect(page.locator('.ydb-object-summary__tabs')).toHaveCount(0);
+        await expect(page.getByRole('heading', {name: 'Schema', exact: true})).toHaveCount(0);
         await expect(tree).toHaveAttribute('data-mount-marker', 'initial-tree');
     });
 

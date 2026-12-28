@@ -5,6 +5,7 @@ import routes from '../../routes';
 import {DEFAULT_USER_SETTINGS, SETTING_KEYS} from '../../store/reducers/settings/constants';
 import {
     LEGACY_TENANT_PAGE,
+    TENANT_DIAGNOSTICS_TABS_IDS,
     TENANT_PAGE,
     TENANT_PAGES_IDS,
 } from '../../store/reducers/tenant/constants';
@@ -30,6 +31,16 @@ function resolveDatabasePage(params: URLSearchParams, initialPage: unknown) {
     if (page === TENANT_PAGES_IDS.query) {
         return page;
     }
+    // ColumnStore also exposes Network in Diagnostics, scoped to the selected object.
+    const schema = params.get('schema');
+    if (
+        tab === TENANT_DIAGNOSTICS_TABS_IDS.network &&
+        (page === TENANT_PAGES_IDS.diagnostics || page === 'schema') &&
+        schema &&
+        schema !== params.get('database')
+    ) {
+        return TENANT_PAGES_IDS.diagnostics;
+    }
     if (isDatabaseOnlyTab(tab)) {
         return TENANT_PAGES_IDS.database;
     }
@@ -54,9 +65,14 @@ export function getDatabaseRedirect(location: LegacyRedirectLocation, initialPag
     }
 
     const params = new URLSearchParams(location.search);
-    const page = resolveDatabasePage(params, initialPage);
     const legacyName = params.get('name');
     const useLegacyName = legacyName && !params.get('database');
+    if (useLegacyName) {
+        params.set('database', legacyName);
+        params.delete('name');
+    }
+
+    const page = resolveDatabasePage(params, initialPage);
     const legacyPath = match.path === routes.legacyTenant;
     if (
         !legacyPath &&
@@ -67,10 +83,6 @@ export function getDatabaseRedirect(location: LegacyRedirectLocation, initialPag
         return undefined;
     }
 
-    if (useLegacyName) {
-        params.set('database', legacyName);
-        params.delete('name');
-    }
     params.delete(LEGACY_TENANT_PAGE);
     params.set(TENANT_PAGE, page);
 

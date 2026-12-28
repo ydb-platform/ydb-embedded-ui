@@ -21,13 +21,7 @@ import {
 } from './availability';
 import type {TenantInfoData} from './availability';
 import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_METRICS_TABS_IDS} from './constants';
-import type {
-    TenantDiagnosticsTab,
-    TenantMetricsTab,
-    TenantQueryTab,
-    TenantState,
-    TenantSummaryTab,
-} from './types';
+import type {TenantDiagnosticsTab, TenantMetricsTab, TenantQueryTab, TenantState} from './types';
 
 export const initialState: TenantState = {
     metricsTab: TENANT_METRICS_TABS_IDS.cpu,
@@ -44,9 +38,6 @@ const slice = createSlice({
         setDiagnosticsTab: (state, action: PayloadAction<TenantDiagnosticsTab>) => {
             state.diagnosticsTab = action.payload;
         },
-        setSummaryTab: (state, action: PayloadAction<TenantSummaryTab>) => {
-            state.summaryTab = action.payload;
-        },
         setMetricsTab: (state, action: PayloadAction<TenantMetricsTab>) => {
             // Ensure we always have a valid metrics tab - fallback to CPU if empty/invalid
             const validTabs = Object.values(TENANT_METRICS_TABS_IDS) as TenantMetricsTab[];
@@ -60,8 +51,7 @@ const slice = createSlice({
 });
 
 export default slice.reducer;
-export const {setQueryTab, setDiagnosticsTab, setSummaryTab, setMetricsTab, setRuntimeSeenScope} =
-    slice.actions;
+export const {setQueryTab, setDiagnosticsTab, setMetricsTab, setRuntimeSeenScope} = slice.actions;
 
 interface TenantInfoQueryArgs {
     database: string;

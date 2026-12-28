@@ -63,7 +63,7 @@ export function useTenantNavigation(): TenantNavigationItem[] | undefined {
         title: mapPageToTitle[pageId],
         icon: mapPageToIcon[pageId],
         path: getTenantPath(
-            {...queryParams, ...getTenantPageChanges(pageId, queryParams.diagnosticsTab)},
+            {...queryParams, ...getTenantPageChanges(pageId, queryParams)},
             {withBasename: true},
         ),
         current: tenantPage === pageId,
@@ -96,7 +96,7 @@ export function useTenantPageChange() {
 
     return React.useCallback(
         (page: TenantPage) => {
-            setQueryParams(({diagnosticsTab}) => getTenantPageChanges(page, diagnosticsTab));
+            setQueryParams((current) => getTenantPageChanges(page, current));
             setInitialTenantPage(page);
         },
         [setQueryParams, setInitialTenantPage],

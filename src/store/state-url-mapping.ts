@@ -36,9 +36,6 @@ const databasePageParams = {
     diagnosticsTab: {
         stateKey: 'tenant.diagnosticsTab',
     },
-    summaryTab: {
-        stateKey: 'tenant.summaryTab',
-    },
     metricsTab: {
         stateKey: 'tenant.metricsTab',
         initialState: initialTenantState.metricsTab,

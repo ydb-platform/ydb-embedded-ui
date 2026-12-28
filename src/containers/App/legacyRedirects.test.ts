@@ -94,6 +94,19 @@ describe('legacyRedirects', () => {
             expect(params.get('diagnosticsTab')).toBe(tab);
         });
 
+        test('distinguishes Network for a schema object from Network for the database', () => {
+            const link = '?name=/db&tenantPage=diagnostics&diagnosticsTab=network&schema=';
+            expect(redirect(link + '/db')?.search).toContain('databasePage=database');
+            expect(redirect(link + '/db/store')?.search).toContain('databasePage=diagnostics');
+            for (const page of ['database', 'query', 'diagnostics']) {
+                expect(
+                    redirect(
+                        `?database=/db&schema=/db/store&databasePage=${page}&diagnosticsTab=network`,
+                    ),
+                ).toBeUndefined();
+            }
+        });
+
         test('keeps canonical pages and unrelated routes unchanged', () => {
             expect(
                 redirect('?databasePage=diagnostics&diagnosticsTab=overview&metricsTab=storage'),

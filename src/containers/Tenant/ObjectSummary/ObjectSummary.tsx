@@ -1,12 +1,8 @@
 import React from 'react';
 
-import {ClipboardButton, Flex, Tab, TabList, TabProvider} from '@gravity-ui/uikit';
-import {useLocation} from 'react-router-dom';
+import {ClipboardButton, Flex, Text} from '@gravity-ui/uikit';
 
-import {InternalLink} from '../../../components/InternalLink';
 import SplitPane from '../../../components/SplitPane';
-import {getTenantPath, parseQuery} from '../../../routes';
-import {TENANT_SUMMARY_TABS_IDS} from '../../../store/reducers/tenant/constants';
 import type {EPathType} from '../../../types/api/schema';
 import {
     DEFAULT_IS_TENANT_COMMON_INFO_COLLAPSED,
@@ -17,7 +13,6 @@ import {useSetting} from '../../../utils/hooks/useSetting';
 import {SchemaViewer} from '../Schema/SchemaViewer/SchemaViewer';
 import {useCurrentSchema} from '../TenantContext';
 import {useTenantPageChange} from '../TenantNavigation/useTenantNavigation';
-import {TenantTabsGroups} from '../TenantPages';
 import {useTenantQueryParams} from '../useTenantQueryParams';
 import {getSummaryControls} from '../utils/controls';
 import {
@@ -74,40 +69,8 @@ export function ObjectSummary({
     );
 
     const showInfoPanel = isTableType(type);
-    const schemaTab = TENANT_SUMMARY_TABS_IDS.schema;
 
     const handleTenantPageChange = useTenantPageChange();
-
-    const location = useLocation();
-
-    const renderTabs = () => {
-        return (
-            <div className={b('tabs')}>
-                <Flex
-                    className={b('tabs-inner')}
-                    justifyContent="space-between"
-                    alignItems="center"
-                >
-                    <TabProvider value={schemaTab}>
-                        <TabList size="l">
-                            <Tab value={schemaTab}>
-                                <InternalLink
-                                    to={getTenantPath({
-                                        ...parseQuery(location),
-                                        [TenantTabsGroups.summaryTab]: schemaTab,
-                                    })}
-                                    as="tab"
-                                >
-                                    {i18n('title_schema')}
-                                </InternalLink>
-                            </Tab>
-                        </TabList>
-                    </TabProvider>
-                    <SchemaActions />
-                </Flex>
-            </div>
-        );
-    };
 
     const onCollapseInfoHandler = () => {
         setIsCommonInfoCollapsed(true);
@@ -184,7 +147,16 @@ export function ObjectSummary({
                                             {renderCommonInfoControls()}
                                         </div>
                                     </div>
-                                    {renderTabs()}
+                                    <Flex
+                                        className={b('schema-header')}
+                                        justifyContent="space-between"
+                                        alignItems="center"
+                                    >
+                                        <Text as="h3" variant="subheader-2">
+                                            {i18n('title_schema')}
+                                        </Text>
+                                        <SchemaActions />
+                                    </Flex>
                                 </div>
                                 <div className={b('overview-wrapper')}>
                                     <SchemaViewer
