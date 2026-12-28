@@ -22,7 +22,7 @@ import './Tenants.scss';
 const b = cn('tenants');
 const SETTINGS_WITH_FOOTER = {...DEFAULT_TABLE_SETTINGS, stickyFooter: 'moving'} as const;
 
-export function useDatabaseTable(
+export function useDatabaseTable<T extends DatabaseRow = DatabaseRow>(
     {
         openDatabase,
         openHealthcheck,
@@ -30,7 +30,7 @@ export function useDatabaseTable(
     }: Pick<DatabasesViewProps, 'openDatabase' | 'openHealthcheck' | 'environmentName'>,
     cluster?: ClusterTableOptions,
 ) {
-    const columns = useDatabaseColumns(openHealthcheck, environmentName, cluster);
+    const columns = useDatabaseColumns<T>(openHealthcheck, environmentName, cluster);
     const [sortOrder, onSortChange] = React.useState<SortOrder | SortOrder[]>();
     const columnsWidthLSKey = (
         cluster ? DATABASES_TABLE_SETTINGS_KEYS : MY_DATABASES_TABLE_SETTINGS_KEYS

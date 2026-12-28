@@ -6,6 +6,7 @@ import type {PreparedTenant} from '../../store/reducers/tenants/types';
 import type {DatabaseFiltersController} from './useMyDatabasesFilters';
 
 export interface DatabaseRow extends PreparedTenant {
+    /** Available for navigable rows once the current cluster settings are resolved. */
     link?: ReturnType<typeof getTenantLink>;
     canOpenHealthcheck?: boolean;
 }

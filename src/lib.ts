@@ -17,7 +17,7 @@ export type {
     DatabaseFilters,
     DatabaseFiltersController,
 } from './containers/Tenants/useMyDatabasesFilters';
-export {DatabaseFiltersBar} from './containers/Tenants/DatabaseFiltersBar';
+export {DatabaseFiltersBar, DatabaseSearch} from './containers/Tenants/DatabaseFiltersBar';
 export {
     DatabaseTable,
     DatabaseTableLayout,

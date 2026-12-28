@@ -57,18 +57,25 @@ const DatabaseSelectors = React.memo(
     ),
 );
 
+/** Standalone search for custom views with their own filter controls. */
+export function DatabaseSearch({filters}: {filters: DatabaseFiltersController}) {
+    return (
+        <HomePageSearch
+            list="databases"
+            value={filters.value.search}
+            resetVersion={filters.resetVersion}
+            onChange={(search) => filters.update({search})}
+            placeholder={i18n('context_search-databases')}
+            className={b('search')}
+        />
+    );
+}
+
 export function DatabaseFiltersBar({rows, filters}: DatabaseFiltersBarProps) {
     const {value, update} = filters;
     return (
         <React.Fragment>
-            <HomePageSearch
-                list="databases"
-                value={value.search}
-                resetVersion={filters.resetVersion}
-                onChange={(search) => update({search})}
-                placeholder={i18n('context_search-databases')}
-                className={b('search')}
-            />
+            <DatabaseSearch filters={filters} />
             <DatabaseSelectors
                 rows={rows}
                 databaseType={value.databaseType}

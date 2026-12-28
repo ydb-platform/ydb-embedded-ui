@@ -64,9 +64,14 @@ export function filterTenantsBySearch<T extends PreparedTenant>(
             matches(getOwnedDatabaseId(item)),
     );
 }
-export function filterTenantsByDomain(tenants: PreparedTenant[], showDomainDatabase?: boolean) {
-    if (!showDomainDatabase && tenants.filter((item) => !item.isControlPlaneOnly).length > 1) {
-        return tenants.filter((item) => item.isControlPlaneOnly || item.Type !== 'Domain');
+export function getTenantDomainFilter(tenants: PreparedTenant[], showDomainDatabase?: boolean) {
+    if (!showDomainDatabase) {
+        let viewerCount = 0;
+        for (const tenant of tenants) {
+            if (!tenant.isControlPlaneOnly && ++viewerCount > 1) {
+                return (item: PreparedTenant) => item.isControlPlaneOnly || item.Type !== 'Domain';
+            }
+        }
     }
-    return tenants;
+    return () => true;
 }

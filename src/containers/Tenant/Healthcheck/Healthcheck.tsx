@@ -40,7 +40,7 @@ type HealthcheckDetailsProps = (
           database: string;
           clusterName?: string;
           databaseType?: ETenantType;
-          databaseId?: string;
+          reportKey?: string;
           environmentName?: string;
           scope?: 'cluster' | 'database';
       }
@@ -70,7 +70,7 @@ export function Healthcheck(props: HealthcheckDetailsProps) {
                     database={props.database}
                     clusterName={props.clusterName}
                     databaseType={props.databaseType}
-                    databaseId={props.databaseId}
+                    reportKey={props.reportKey}
                     environmentName={props.environmentName}
                     scope={props.scope}
                     targetIssueId={props.targetIssueId}
@@ -92,7 +92,7 @@ function DatabaseHealthcheckInner({
     database,
     clusterName,
     databaseType,
-    databaseId,
+    reportKey,
     environmentName,
     scope = 'database',
     targetIssueId,
@@ -102,7 +102,7 @@ function DatabaseHealthcheckInner({
     database: string;
     clusterName?: string;
     databaseType?: ETenantType;
-    databaseId?: string;
+    reportKey?: string;
     environmentName?: string;
     scope?: 'cluster' | 'database';
     targetIssueId?: string;
@@ -112,7 +112,7 @@ function DatabaseHealthcheckInner({
     const healthcheck = useHealthcheck(database, {
         clusterName,
         databaseType,
-        databaseId,
+        reportKey,
         environmentName,
     });
     const target = getDatabaseHealthcheckAssistantTarget({
@@ -173,6 +173,7 @@ function HealthcheckContent({
     const {visibleRightInset} = useDrawerContextInternal();
 
     const fullscreen = useTypedSelector((state) => state.fullscreen);
+    const [filterResetVersion, resetFilter] = React.useReducer((version: number) => version + 1, 0);
     const {
         loading,
         successful,
@@ -203,42 +204,26 @@ function HealthcheckContent({
         snapshot,
     });
 
-    const renderControls = () => {
-        return (
-            <Flex direction="column" gap={3} className={b('controls', {fullscreen})}>
-                <Flex justifyContent="space-between" gap={2}>
-                    {assistant && issues.length > 0 ? (
-                        <React.Fragment>
-                            <Flex gap={2} alignItems="center">
-                                <HealthcheckStatus status={selfCheckResult} />
-                                {assistant.renderAction({
-                                    action: 'diagnostics',
-                                    target: assistant.target,
-                                    snapshot: assistant.snapshot,
-                                })}
-                            </Flex>
-                            <HealthcheckRefresh
-                                lastFullfiled={fulfilledTimeStamp}
-                                refresh={refetch}
-                            />
-                        </React.Fragment>
-                    ) : (
-                        <React.Fragment>
-                            <HealthcheckStatus status={selfCheckResult} />
-                            <HealthcheckRefresh
-                                lastFullfiled={fulfilledTimeStamp}
-                                refresh={refetch}
-                            />
-                        </React.Fragment>
-                    )}
+    const renderControls = () => (
+        <React.Fragment>
+            <Flex justifyContent="space-between" gap={2}>
+                <Flex gap={2} alignItems="center">
+                    <HealthcheckStatus status={selfCheckResult} />
+                    {assistant && issues.length > 0
+                        ? assistant.renderAction({
+                              action: 'diagnostics',
+                              target: assistant.target,
+                              snapshot: assistant.snapshot,
+                          })
+                        : null}
                 </Flex>
-                <HealthcheckView issuesCount={issuesCount} />
-                <HealthcheckFilter />
+                <HealthcheckRefresh lastFullfiled={fulfilledTimeStamp} refresh={refetch} />
             </Flex>
-        );
-    };
+            <HealthcheckView issuesCount={issuesCount} onResetFilter={resetFilter} />
+        </React.Fragment>
+    );
 
-    const renderContent = () => {
+    const renderPlaceholder = () => {
         if (error) {
             return (
                 <Flex direction="column" gap={1} className={b('stub-wrapper')}>
@@ -261,26 +246,37 @@ function HealthcheckContent({
             );
         }
 
-        return (
-            <Flex direction="column" grow={1}>
-                {renderControls()}
-                <Flex direction="column" gap={4} grow={1} className={b('issues')}>
-                    <Issues
-                        issues={leavesIssues}
-                        targetIssueId={targetIssueId}
-                        targetLeafIssueId={targetLeafIssueId}
-                        targetLeafIssueRef={targetLeafIssueRef}
-                    />
-                </Flex>
-            </Flex>
-        );
+        return null;
     };
 
+    const placeholder = renderPlaceholder();
     return (
         <HealthcheckContext.Provider value={{...healthcheckContext, assistant}}>
             <Fullscreen rightInset={visibleRightInset}>
                 <Flex className={b()} grow={1}>
-                    {renderContent()}
+                    <Flex direction="column" grow={1}>
+                        <Flex
+                            direction="column"
+                            gap={3}
+                            className={placeholder ? undefined : b('controls', {fullscreen})}
+                        >
+                            {placeholder ? null : renderControls()}
+                            <HealthcheckFilter
+                                visible={!placeholder}
+                                resetVersion={filterResetVersion}
+                            />
+                        </Flex>
+                        {placeholder ?? (
+                            <Flex direction="column" gap={4} grow={1} className={b('issues')}>
+                                <Issues
+                                    issues={leavesIssues}
+                                    targetIssueId={targetIssueId}
+                                    targetLeafIssueId={targetLeafIssueId}
+                                    targetLeafIssueRef={targetLeafIssueRef}
+                                />
+                            </Flex>
+                        )}
+                    </Flex>
                 </Flex>
             </Fullscreen>
         </HealthcheckContext.Provider>

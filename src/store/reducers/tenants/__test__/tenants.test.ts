@@ -45,9 +45,12 @@ describe('tenantsApi.getTenantsInfo', () => {
             expect(cached()).toMatchObject({error: {status}, data: null});
             await request.refetch();
             expect(cached()).toMatchObject({error: {status: 503}, data: null});
-            await request.refetch();
-            expect(cached()).toMatchObject({isSuccess: true, data: [{Name: '/db/after'}]});
             request.unsubscribe();
+            const reopened = store.dispatch(endpoint.initiate(args));
+            await reopened;
+            expect(cached()).toMatchObject({isSuccess: true, data: [{Name: '/db/after'}]});
+            reopened.unsubscribe();
+            store.dispatch(api.util.resetApiState());
         },
     );
 

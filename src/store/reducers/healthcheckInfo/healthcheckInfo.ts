@@ -1,6 +1,7 @@
-import {createSelector} from '@reduxjs/toolkit';
+import {createSelector, lruMemoize} from '@reduxjs/toolkit';
 
-import type {IssueLog, StatusFlag} from '../../../types/api/healthcheck';
+import type {HealthCheckAPIResponse, IssueLog, StatusFlag} from '../../../types/api/healthcheck';
+import {isAccessError} from '../../../utils/response';
 import type {RootState} from '../../defaultStore';
 import {getRouteEnvironment} from '../../runtimeParams';
 import {api} from '../api';
@@ -9,8 +10,8 @@ import {getLeavesFromTree, linkStateStorageSummaries} from './utils';
 
 type DatabaseHealthcheckQuery = {
     database: string;
-    /** Cache discriminator for databases addressed by path. Never sent to Viewer. */
-    databaseId?: string;
+    /** Local scope of a list drawer request. Never sent to Viewer. */
+    reportKey?: string;
     maxLevel?: number;
     environmentName?: string;
     clusterName?: string;
@@ -18,11 +19,21 @@ type DatabaseHealthcheckQuery = {
 
 export const healthcheckApi = api.injectEndpoints({
     endpoints: (builder) => ({
-        getHealthcheckInfo: builder.query({
-            queryFn: async (
-                {database, maxLevel, clusterName, environmentName}: DatabaseHealthcheckQuery,
-                {signal},
-            ) => {
+        getHealthcheckInfo: builder.query<HealthCheckAPIResponse | null, DatabaseHealthcheckQuery>({
+            async onQueryStarted(_, {queryFulfilled, requestId, getCacheEntry, updateCachedData}) {
+                try {
+                    await queryFulfilled;
+                } catch {
+                    // A later transient error must not restore a report from before an access denial.
+                    const entry = getCacheEntry();
+                    if (entry.requestId === requestId && isAccessError(entry.error) && entry.data) {
+                        updateCachedData(() => null);
+                    }
+                }
+            },
+            // RTK Query retains the last successful timestamp even after the report is cleared.
+            forceRefetch: ({endpointState}) => endpointState?.data === null,
+            queryFn: async ({database, maxLevel, clusterName, environmentName}, {signal}) => {
                 try {
                     const data = await window.api.viewer.getHealthcheckInfo(
                         {
@@ -85,19 +96,17 @@ const getRoots = (data: IssueLog[]): IssueLog[] => {
     );
 };
 
-const createGetHealthcheckInfoSelector = createSelector(
-    (database: string) => database,
-    (_database: string, clusterName?: string) => clusterName,
-    (_database: string, _clusterName?: string, environmentName?: string) => environmentName,
-    (_database: string, _clusterName?: string, _environmentName?: string, databaseId?: string) =>
-        databaseId,
-    (database, clusterName, environmentName, databaseId) =>
+// A list drawer gets a fresh report key on every address change. Do not retain
+// its selector indefinitely after RTK Query has released the corresponding entry.
+const createGetHealthcheckInfoSelector = lruMemoize(
+    (database: string, clusterName?: string, environmentName?: string, reportKey?: string) =>
         healthcheckApi.endpoints.getHealthcheckInfo.select({
             database,
             clusterName,
             environmentName,
-            databaseId,
+            reportKey,
         }),
+    {maxSize: 4},
 );
 
 export const selectAllHealthcheckInfo = createSelector(
@@ -107,9 +116,12 @@ export const selectAllHealthcheckInfo = createSelector(
         database: string,
         clusterName?: string,
         environmentName?: string,
-        databaseId?: string,
-    ) => createGetHealthcheckInfoSelector(database, clusterName, environmentName, databaseId),
-    (state, selectQuery) => selectQuery(state).data,
+        reportKey?: string,
+    ) => createGetHealthcheckInfoSelector(database, clusterName, environmentName, reportKey),
+    (state, selectQuery) => {
+        const {data, error} = selectQuery(state);
+        return isAccessError(error) ? undefined : (data ?? undefined);
+    },
 );
 
 export const selectCheckStatus = createSelector(

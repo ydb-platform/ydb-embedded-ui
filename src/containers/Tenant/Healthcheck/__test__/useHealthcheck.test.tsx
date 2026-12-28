@@ -42,7 +42,7 @@ describe('useHealthcheck', () => {
                 clusterName: 'test-cluster',
                 databaseType: 'Dedicated',
                 environmentName: 'env-a',
-                databaseId: 'id-1',
+                reportKey: 'id-1',
             }),
         );
 
@@ -54,7 +54,7 @@ describe('useHealthcheck', () => {
                 database: '/Root/database',
                 clusterName: 'test-cluster',
                 environmentName: 'env-a',
-                databaseId: 'id-1',
+                reportKey: 'id-1',
             },
             {pollingInterval: undefined, skip: false},
         );

@@ -28,6 +28,8 @@ export const tenantsApi = api.injectEndpoints({
                     }
                 }
             },
+            // A revoked list still has the timestamp of its last successful response.
+            forceRefetch: ({endpointState}) => endpointState?.data === null,
             queryFn: async (
                 {clusterName, environmentName, isMetaDatabasesAvailable, includeTransitions},
                 {signal},

@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import type {Page} from '@playwright/test';
+import type {Page, Route} from '@playwright/test';
 
 import {EFlag} from '../../src/types/api/enums';
 import type {MetaTenants, TransitioningTenant} from '../../src/types/api/meta';
@@ -904,10 +904,10 @@ test('a custom Databases view filters, refreshes and opens databases without the
 
     const view = page.getByRole('region', {name: 'Database list'});
     const items = view.getByRole('listitem');
-    const search = view.getByRole('textbox', {name: 'Find database'});
+    const search = view.getByPlaceholder('Database name');
     await expect(view.getByRole('status')).toHaveText('env-a: 4 of 4');
     await expect(page.getByRole('table')).toHaveCount(0);
-    await expect(page.getByPlaceholder('Database name')).toHaveCount(0);
+    await expect(view.getByRole('combobox')).toHaveCount(0);
 
     const preset = view.getByRole('button', {name: 'Serverless in beta'});
     await preset.click();
@@ -953,6 +953,16 @@ test('a custom Databases view filters, refreshes and opens databases without the
     await database.close();
 });
 
+test('a custom Databases view combines standard columns with a required host field', async ({
+    page,
+}) => {
+    await mockDatabases(page, [{Name: '/db/orders', Type: 'Dedicated', Cluster: 'alpha'}]);
+    await page.goto(databasesUrl + '&extendedTableFixture');
+    const row = transitionRow(page, 'orders');
+    await expect(row.getByRole('link', {name: 'orders'})).toBeVisible();
+    await expect(row.getByText('Level 3', {exact: true})).toBeVisible();
+});
+
 const healthcheckListUrl = databasesUrl + '&databasesViewFixture&healthcheckFixture';
 const ordersDatabase: TTenant = {
     Name: '/db/orders',
@@ -996,16 +1006,46 @@ test('a custom list waits for current cluster settings before offering healthche
     }
 });
 
+test('a custom table waits for cluster settings before linking to a database', async ({page}) => {
+    await mockDatabases(page, [
+        {...ordersDatabase, Id: 'cp-orders', ControlPlane: {id: 'cp-orders'}},
+    ]);
+    const settings = Promise.withResolvers<void>();
+    await page.route('**/meta/db_clusters?*name=alpha*', async (route) => {
+        await settings.promise;
+        await route.fulfill({
+            json: {clusters: [{name: 'alpha', settings: {use_database_id: false}}]},
+        });
+    });
+    const row = transitionRow(page, 'orders');
+    try {
+        await page.goto(
+            databasesUrl + '&extendedTableFixture&healthcheckFixture&clusterName=alpha',
+        );
+        await expect(row.getByText('Level 3')).toBeVisible();
+        await expect(row.getByRole('link')).toHaveCount(0);
+    } finally {
+        settings.resolve();
+    }
+    await expect(row.getByRole('link', {name: 'orders'})).toHaveAttribute(
+        'href',
+        /database=%2Fdb%2Forders/,
+    );
+});
+
 test('My databases opens the right healthcheck for rows with empty IDs', async ({page}) => {
     await mockDatabases(page, [
         {...ordersDatabase, Id: '', Name: '/db/first'},
-        {...ordersDatabase, Id: '', Name: '/db/second'},
+        {...ordersDatabase, Id: '', Name: '/db/second', KnownIds: ['shared']},
+        {...ordersDatabase, Id: 'shared', Name: '/db/shared', Type: 'Shared'},
     ]);
     await page.goto(healthcheckListUrl);
     const request = page.waitForRequest('**/viewer/json/healthcheck?*');
     await page.getByRole('button', {name: 'Check /db/second'}).click();
     expect(new URL((await request).url()).searchParams.get('database')).toBe('/db/second');
-    await expect(page.getByTestId('database-list-healthcheck-details')).toContainText('/db/second');
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    await expect(drawer).toContainText('/db/second');
+    await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
 });
 
 const viewerOrders = {...ordersDatabase, Id: 'viewer-orders', Overall: EFlag.Green};
@@ -1016,10 +1056,17 @@ const metaOrders = {
     ControlPlane: {id: 'cp-orders', status: 'RUNNING'},
 };
 
-async function openPollingHealthcheck(page: Page, response: MetaTenants) {
+async function openPollingHealthcheck(
+    page: Page,
+    response: MetaTenants,
+    report?: (route: Route) => Promise<void>,
+) {
     await page.clock.install();
     await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '15000'));
     await mockDatabaseTransitions(page, response);
+    if (report) {
+        await page.route('**/viewer/json/healthcheck?*', report);
+    }
     await page.goto(databasesUrl + '&healthcheckFixture');
     await transitionRow(page, 'orders').getByText('Good', {exact: true}).click();
     const drawer = page.getByTestId('database-list-healthcheck-details');
@@ -1110,6 +1157,159 @@ for (const scenario of ['recreated', 'renamed'] as const) {
         );
     });
 }
+
+test('My databases prefers the confirmed CP database when its Viewer ID is reused', async ({
+    page,
+}) => {
+    const response: MetaTenants = {databases: [metaOrders]};
+    const drawer = await openPollingHealthcheck(page, response);
+    const refresh = async (databases: TTenant[], address: string) => {
+        response.databases = databases;
+        const request = page.waitForRequest('**/viewer/json/healthcheck?*');
+        await page.clock.fastForward(15000);
+        expect(new URL((await request).url()).searchParams.get('database')).toBe(address);
+        await expect(drawer).toContainText('/db/orders');
+    };
+    await refresh([viewerOrders], '/db/orders');
+    const old = {...viewerOrders, Name: '/db/other'};
+    await refresh([old, metaOrders], 'cp-orders');
+
+    // The CP record now explicitly binds to a new Viewer ID.
+    response.databases = [{...metaOrders, KnownIds: ['new-viewer']}];
+    await page.clock.fastForward(15000);
+    await expect(page.getByText('other', {exact: true})).toHaveCount(0);
+    await refresh([old, {...viewerOrders, Id: 'new-viewer'}], '/db/orders');
+});
+
+const competingDatabase: TTenant = {
+    ...metaOrders,
+    Name: '/db/shared',
+    Id: 'cp-shared',
+    ControlPlane: {id: 'cp-shared'},
+    Type: 'Shared',
+};
+
+for (const {scenario, before, after} of [
+    {
+        scenario: 'hidden owner before CP loss',
+        before: [metaOrders, competingDatabase],
+        after: [viewerOrders],
+    },
+    {
+        scenario: 'hidden owner during CP loss',
+        before: [metaOrders],
+        after: [viewerOrders, competingDatabase],
+    },
+    {
+        scenario: 'hidden owner during CP recovery',
+        before: [viewerOrders],
+        after: [metaOrders, competingDatabase],
+    },
+    {
+        scenario: 'Viewer ID reused at a different path',
+        before: [viewerOrders],
+        after: [metaOrders, {...viewerOrders, Name: '/db/other'}],
+    },
+    {
+        scenario: 'duplicate CP ID during recovery',
+        before: [viewerOrders],
+        after: [metaOrders, {...metaOrders, Name: '/db/other', KnownIds: ['another-id']}],
+    },
+]) {
+    test(`My databases rejects an ambiguous healthcheck without sending a request (${scenario})`, async ({
+        page,
+    }) => {
+        const response: MetaTenants = {databases: before};
+        const requests: string[] = [];
+        const drawer = await openPollingHealthcheck(page, response, (route) => {
+            requests.push(route.request().url());
+            return route.fulfill({json: {}});
+        });
+        await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+        response.databases = after;
+        await page.clock.fastForward(15000);
+        await expect(drawer).toBeHidden();
+        await expect(page.getByRole('link', {name: 'shared', exact: true})).toHaveCount(0);
+        expect(requests).toHaveLength(1);
+    });
+}
+
+test('My databases clears a pending issue filter on a manual category change', async ({page}) => {
+    const drawer = await openPollingHealthcheck(page, {databases: [metaOrders]});
+    const search = drawer.getByPlaceholder('Search issue...');
+    await drawer.getByRole('radio', {name: /Compute/}).check();
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));
+    await search.fill('unfinished');
+    await drawer.getByRole('radio', {name: /Storage/}).check();
+    await page.clock.runFor(350);
+    await expect(search).toHaveValue('');
+    await expect(page).toHaveURL(
+        (url) =>
+            url.searchParams.get('view') === 'storage' && !url.searchParams.get('issuesFilter'),
+    );
+});
+
+test('My databases ignores a late alias claimed by another database', async ({page}) => {
+    const sales = {
+        ...metaOrders,
+        Id: 'cp-sales',
+        ControlPlane: {id: 'cp-sales'},
+        Name: '/db/sales',
+        KnownIds: ['viewer-sales'],
+    };
+    const response: MetaTenants = {databases: [viewerOrders, sales]};
+    const requests: (string | null)[] = [];
+    const drawer = await openPollingHealthcheck(page, response, (route) => {
+        requests.push(new URL(route.request().url()).searchParams.get('database'));
+        return route.fulfill({json: {}});
+    });
+    await expect(drawer.getByPlaceholder('Search issue...')).toBeVisible();
+    response.databases = [{...sales, KnownIds: [viewerOrders.Id]}];
+    await page.clock.fastForward(15000);
+    await expect(drawer).toBeHidden();
+    expect(requests).toEqual(['/db/orders']);
+});
+
+test('My databases preserves an uncommitted issue filter while the report reloads', async ({
+    page,
+}) => {
+    const response: MetaTenants = {databases: [metaOrders]};
+    const nextReport = Promise.withResolvers<void>();
+    const drawer = await openPollingHealthcheck(page, response, async (route) => {
+        if (new URL(route.request().url()).searchParams.get('database') === '/db/orders') {
+            await nextReport.promise;
+        }
+        await route.fulfill({json: {}});
+    });
+    const search = drawer.getByPlaceholder('Search issue...');
+    await search.fill('old');
+    await expect(page).toHaveURL(/issuesFilter=old/);
+    const update = Promise.withResolvers<void>();
+    await page.route('**/meta/databases?*', async (route) => {
+        await update.promise;
+        await route.fulfill({json: {databases: [viewerOrders]}});
+    });
+    try {
+        const polling = page.waitForRequest('**/meta/databases?*');
+        await page.clock.fastForward(15000);
+        await polling;
+        await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 500));
+        await search.fill('draft');
+        await expect(page).toHaveURL(/issuesFilter=old/);
+        const updated = page.waitForResponse('**/meta/databases?*');
+        update.resolve();
+        await updated;
+        await page.clock.runFor(80);
+        await expect(search).toBeHidden();
+        await page.clock.runFor(250);
+    } finally {
+        update.resolve();
+        nextReport.resolve();
+        await page.clock.resume();
+    }
+    await expect(search).toHaveValue('draft');
+    await expect(page).toHaveURL(/issuesFilter=draft/);
+});
 
 test('My databases keeps a confirmed ID when Meta stops returning the Viewer alias', async ({
     page,
@@ -1264,6 +1464,41 @@ for (const prefixed of [true, false]) {
     });
 }
 
+test('My databases does not switch healthcheck to a row with a shared alias', async ({page}) => {
+    const orders = {...viewerOrders, KnownIds: ['shared']};
+    const sales = {...orders, Id: 'sales', Name: '/db/sales', KnownIds: ['shared', orders.Id]};
+    const response = {databases: [orders, sales]};
+    const drawer = await openPollingHealthcheck(page, response);
+
+    // A partial response must not make previously shared identifiers trustworthy.
+    response.databases = [orders];
+    await page.clock.fastForward(15000);
+    await expect(page.getByText('sales', {exact: true})).toHaveCount(0);
+    await expect(drawer).toContainText('/db/orders');
+
+    response.databases = [sales];
+    await page.clock.fastForward(15000);
+    await expect(drawer).toBeHidden();
+    await expect(transitionRow(page, 'sales')).toBeVisible();
+});
+
+test('My databases keeps a unique Viewer ID even when another alias is shared', async ({page}) => {
+    const orders = {...metaOrders, KnownIds: [viewerOrders.Id, 'shared']};
+    const sales = {...viewerOrders, Id: 'sales', Name: '/db/sales', KnownIds: ['shared']};
+    const response: MetaTenants = {databases: [orders, sales]};
+    const drawer = await openPollingHealthcheck(page, response);
+    const search = drawer.getByPlaceholder('Search issue...');
+    await search.fill('warning');
+    await expect(page).toHaveURL(/issuesFilter=warning/);
+
+    response.databases = [viewerOrders, sales];
+    const request = page.waitForRequest('**/viewer/json/healthcheck?*', {timeout: 5000});
+    await page.clock.fastForward(15000);
+    expect(new URL((await request).url()).searchParams.get('database')).toBe('/db/orders');
+    await expect(drawer).toContainText('/db/orders');
+    await expect(search).toHaveValue('warning');
+});
+
 test('My databases leaves fullscreen when the selected healthcheck database disappears', async ({
     page,
 }) => {
@@ -1317,7 +1552,12 @@ for (const scenario of [
             await pending;
             const databases = scenario === 'removed' ? [] : [updated];
             if (scenario === 'ambiguous') {
-                databases.push({...updated, Id: 'second', Name: '/db/another'});
+                databases.push({
+                    ...updated,
+                    Id: 'second',
+                    Name: '/db/another',
+                    KnownIds: ['db-id-1', 'first'],
+                });
             }
             await route.fulfill({json: {databases}});
         });
@@ -1344,8 +1584,170 @@ for (const scenario of [
                 scenario === 'removed' || scenario === 'serverless' ? 0 : 1,
             );
         }
+
+        if (scenario === 'ambiguous') {
+            // The old alias is ambiguous, but each current database still has a unique ID.
+            await page.getByPlaceholder('Database name').fill('');
+            for (const name of ['/db/orders', '/db/another']) {
+                await page.getByRole('button', {name: 'Check ' + name}).click();
+                await expect(drawer).toContainText(name);
+                await drawer
+                    .getByRole('dialog')
+                    .getByRole('button', {name: 'Close', exact: true})
+                    .click();
+                await expect(drawer).toBeHidden();
+            }
+        }
     });
 }
+
+for (const initial of ['id', 'path'] as const) {
+    test(`My databases never restores a denied healthcheck after returning to the original ${initial}`, async ({
+        page,
+    }) => {
+        const first = initial === 'id' ? metaOrders : viewerOrders;
+        const other = initial === 'id' ? viewerOrders : metaOrders;
+        const response: MetaTenants = {databases: [first]};
+        const requests: (string | null)[] = [];
+        const drawer = await openPollingHealthcheck(page, response, (route) => {
+            requests.push(new URL(route.request().url()).searchParams.get('database'));
+            if (requests.length === 1) {
+                return route.fulfill({
+                    json: {
+                        self_check_result: 'DEGRADED',
+                        issue_log: [
+                            {id: 'issue', type: 'STORAGE', status: 'ORANGE', message: 'Old report'},
+                        ],
+                    },
+                });
+            }
+            return route.fulfill({status: 403, json: {message: 'Denied ' + requests.length}});
+        });
+        const download = drawer.getByRole('button', {name: 'Download healthcheck data'});
+        await expect(drawer).toContainText('Old report');
+        await expect(download).toBeEnabled();
+
+        for (const [index, database] of [other, first].entries()) {
+            response.databases = [database];
+            await page.clock.fastForward(15000);
+            await expect(drawer).toContainText('Denied ' + (index + 2));
+            await expect(drawer).not.toContainText('Old report');
+            await expect(download).toBeDisabled();
+        }
+        expect(requests).toEqual(
+            initial === 'id'
+                ? ['cp-orders', '/db/orders', 'cp-orders']
+                : ['/db/orders', 'cp-orders', '/db/orders'],
+        );
+    });
+}
+
+for (const lateStatus of [200, 503]) {
+    test(`My databases ignores a pending refresh that returns ${lateStatus} after access was denied`, async ({
+        page,
+    }) => {
+        const first = lateStatus === 200 ? metaOrders : viewerOrders;
+        const other = lateStatus === 200 ? viewerOrders : metaOrders;
+        const response: MetaTenants = {databases: [first]};
+        const finishRefresh = Promise.withResolvers<void>();
+        const pending = Promise.withResolvers<void>();
+        const addresses: (string | null)[] = [];
+        const drawer = await openPollingHealthcheck(page, response, async (route) => {
+            addresses.push(new URL(route.request().url()).searchParams.get('database'));
+            const n = addresses.length;
+            if (n === 2) {
+                pending.resolve();
+                await finishRefresh.promise;
+            }
+            if (n > 2) {
+                return route.fulfill({status: 403, json: {message: 'Access denied ' + n}});
+            }
+            return route.fulfill({
+                status: n === 1 ? 200 : lateStatus,
+                json: {
+                    self_check_result: 'DEGRADED',
+                    issue_log: [
+                        {
+                            id: 'one',
+                            type: 'STORAGE',
+                            status: 'ORANGE',
+                            message: 'Private report ' + n,
+                        },
+                    ],
+                },
+            });
+        });
+        const download = drawer.getByRole('button', {name: 'Download healthcheck data'});
+        await expect(drawer).toContainText('Private report 1');
+        await expect(download).toBeEnabled();
+        try {
+            await drawer.getByRole('button', {name: 'Refresh', exact: true}).click();
+            await pending.promise;
+            for (const [index, row] of [other, first].entries()) {
+                response.databases = [row];
+                await page.clock.fastForward(15000);
+                await expect(drawer).toContainText('Access denied ' + (index + 3));
+                await expect(download).toBeDisabled();
+            }
+            const late = page.waitForResponse('**/viewer/json/healthcheck?*');
+            finishRefresh.resolve();
+            expect((await late).status()).toBe(lateStatus);
+            await page.clock.runFor(100);
+            await expect(drawer).toContainText('Access denied 4');
+            await expect(download).toBeDisabled();
+            await expect(drawer).not.toContainText('Private report');
+            expect(addresses).toEqual(
+                [first, first, other, first].map((row) =>
+                    row === metaOrders ? 'cp-orders' : '/db/orders',
+                ),
+            );
+        } finally {
+            finishRefresh.resolve();
+        }
+    });
+}
+
+test('My databases discards a cached report when Viewer denies healthcheck access', async ({
+    page,
+}) => {
+    await mockDatabases(page, [ordersDatabase]);
+    let status = 200;
+    let message = 'Previous report';
+    await page.route('**/viewer/json/healthcheck?*', (route) =>
+        route.fulfill({
+            status,
+            json:
+                status === 200
+                    ? {
+                          self_check_result: 'DEGRADED',
+                          issue_log: [{id: 'issue', type: 'STORAGE', status: 'ORANGE', message}],
+                      }
+                    : {message: 'Healthcheck denied'},
+        }),
+    );
+    await page.goto(healthcheckListUrl);
+    const check = page.getByRole('button', {name: 'Check /db/orders'});
+    const drawer = page.getByTestId('database-list-healthcheck-details');
+    const download = drawer.getByRole('button', {name: 'Download healthcheck data'});
+    await check.click();
+    await expect(drawer).toContainText('Previous report');
+    await expect(download).toBeEnabled();
+
+    status = 403;
+    await drawer.getByRole('button', {name: 'Refresh', exact: true}).click();
+    await expect(drawer).toContainText('Healthcheck denied');
+    await expect(download).toBeDisabled();
+    await expect(drawer).not.toContainText('Previous report');
+    await expect(drawer).not.toContainText('Some issues, but still working');
+
+    await drawer.getByRole('dialog').getByRole('button', {name: 'Close', exact: true}).click();
+    await expect(drawer).toBeHidden();
+    status = 200;
+    message = 'Current report';
+    await check.click();
+    await expect(drawer).toContainText('Current report');
+    await expect(download).toBeEnabled();
+});
 
 test('My databases closes healthcheck and hides cached rows after an access denial', async ({
     page,
@@ -1403,7 +1805,9 @@ test('My databases closes healthcheck and hides cached rows after an access deni
     await expect(view.getByRole('status')).toHaveCount(0);
 
     status = 200;
-    await refresh.click();
+    await page.getByRole('radio', {name: 'All Clusters'}).click();
+    await expect(view).toBeHidden();
+    await page.getByRole('radio', {name: 'Databases', exact: true}).click();
     await expect(items).toHaveCount(2);
     await expect(drawer).toBeHidden();
 });

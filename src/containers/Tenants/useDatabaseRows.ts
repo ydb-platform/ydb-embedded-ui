@@ -5,7 +5,7 @@ import {useHistory} from 'react-router-dom';
 import {getTenantLink} from '../../components/TenantNameWrapper/utils';
 import {useClusterBaseInfo} from '../../store/reducers/cluster/cluster';
 import {hasMetaError} from '../../store/reducers/tenant/availability';
-import {filterTenantsByDomain} from '../../store/reducers/tenants/filters';
+import {getTenantDomainFilter} from '../../store/reducers/tenants/filters';
 import {tenantsApi} from '../../store/reducers/tenants/tenants';
 import type {PreparedTenant} from '../../store/reducers/tenants/types';
 import {getRouteEnvironment} from '../../store/runtimeParams';
@@ -54,42 +54,48 @@ export function useDatabaseRows({
     const useMetaProxySetting = settings?.use_meta_proxy;
     const useDatabaseIdSetting = settings?.use_database_id;
 
-    // Select the list before applying user filters. Search still resolves IDs against all tenants.
     const currentData = isAccessError(error) ? undefined : cached;
     const allTenants = currentData ?? EMPTY_TENANTS;
-    const rows = React.useMemo(() => {
-        const pageTenants = myDatabases
-            ? allTenants.filter(isMyDatabase)
-            : filterTenantsByDomain(allTenants, showDomainDatabase);
-
+    const {rows, allRows} = React.useMemo(() => {
+        const isVisible = myDatabases
+            ? isMyDatabase
+            : getTenantDomainFilter(allTenants, showDomainDatabase);
         const environment = getRouteEnvironment(environmentName);
-        return pageTenants.map((tenant): DatabaseRow => {
-            const link = tenant.isControlPlaneOnly
-                ? undefined
-                : getTenantLink({
-                      tenant,
-                      additionalTenantsProps,
-                      externalLink: Boolean(environmentName),
-                      environment,
-                      useDatabaseId: uiFactory.useDatabaseId,
-                      isMetaDatabasesAvailable,
-                      settings: {
-                          use_meta_proxy: useMetaProxySetting,
-                          use_database_id: useDatabaseIdSetting,
-                      },
-                  });
-            return {
+        const visible: DatabaseRow[] = [];
+        // Hidden tenants still claim IDs for search and Healthcheck, but have no list actions.
+        const all = allTenants.map((tenant): DatabaseRow => {
+            if (!isVisible(tenant)) {
+                return tenant;
+            }
+            const link =
+                tenant.isControlPlaneOnly || !isClusterInfoResolved
+                    ? undefined
+                    : getTenantLink({
+                          tenant,
+                          additionalTenantsProps,
+                          externalLink: Boolean(environmentName),
+                          environment,
+                          useDatabaseId: uiFactory.useDatabaseId,
+                          isMetaDatabasesAvailable,
+                          settings: {
+                              use_meta_proxy: useMetaProxySetting,
+                              use_database_id: useDatabaseIdSetting,
+                          },
+                      });
+            const row = {
                 ...tenant,
                 link,
                 canOpenHealthcheck: Boolean(
-                    isClusterInfoResolved &&
-                        link?.database &&
+                    link?.database &&
                         tenant.Type !== 'Serverless' &&
                         uiFactory.useMetaProxy &&
                         useMetaProxySetting !== false,
                 ),
             };
+            visible.push(row);
+            return row;
         });
+        return {rows: visible, allRows: all};
     }, [
         allTenants,
         myDatabases,
@@ -125,7 +131,7 @@ export function useDatabaseRows({
     );
 
     return {
-        allTenants,
+        allRows,
         domainRoot,
         list: {
             rows,

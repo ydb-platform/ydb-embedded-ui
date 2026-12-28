@@ -35,7 +35,7 @@ export function TenantsClusterTab({scrollContainerRef, additionalTenantsProps}: 
     const isMetaDatabasesAvailable = useDatabasesV2();
     const [showDomainDatabase] = useSetting<boolean>(SETTING_KEYS.SHOW_DOMAIN_DATABASE);
 
-    const {list, allTenants, domainRoot} = useDatabaseRows({
+    const {list, allRows, domainRoot} = useDatabaseRows({
         clusterName,
         isMetaDatabasesAvailable,
         additionalTenantsProps,
@@ -48,15 +48,15 @@ export function TenantsClusterTab({scrollContainerRef, additionalTenantsProps}: 
             filterTenantsBySearch(
                 filterTenantsByProblems(list.rows, withProblems),
                 search,
-                allTenants,
+                allRows,
             ),
-        [list.rows, withProblems, search, allTenants],
+        [list.rows, withProblems, search, allRows],
     );
     const isCreateDBAvailable = useEmMetaAvailable() && uiFactory.onCreateDB !== undefined;
     const SuccessImage = getIllustration('SuccessOperation');
 
     return (
-        <DatabaseDrawerHealthcheck rows={list.rows} key={clusterName} clusterName={clusterName}>
+        <DatabaseDrawerHealthcheck rows={allRows} key={clusterName} clusterName={clusterName}>
             {(openHealthcheck) => (
                 <TenantsTable
                     model={{...list, scrollContainerRef, openHealthcheck}}

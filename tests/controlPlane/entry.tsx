@@ -6,11 +6,19 @@ import ReactDOM from 'react-dom/client';
 
 import {ResponseError} from '../../src/components/Errors/ResponseError';
 import type {
+    DatabaseRow,
     DatabasesViewProps,
     QueryAssistantActionProps,
     TopicMonitoringProps,
 } from '../../src/lib';
-import {MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
+import {
+    DatabaseSearch,
+    DatabaseTable,
+    MultiClusterApp,
+    TopicConsumerSelect,
+    useDatabaseTable,
+    useTopicConsumers,
+} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {api} from '../../src/store/reducers/api';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
@@ -129,6 +137,27 @@ function QueryAssistantExtension(props: QueryAssistantActionProps) {
     );
 }
 
+// Exercise the public table hook with a required, host-owned row field.
+function ExtendedDatabasesView(model: DatabasesViewProps) {
+    type Row = DatabaseRow & {criticality: number};
+    const {columns, tableProps} = useDatabaseTable<Row>(model);
+    const rows = model.filteredRows.map((row) => ({...row, criticality: 3}));
+    return (
+        <DatabaseTable<Row>
+            {...tableProps}
+            rows={rows}
+            columns={[
+                columns[0],
+                {
+                    name: 'criticality',
+                    header: 'Criticality',
+                    render: ({row}) => 'Level ' + row.criticality,
+                },
+            ]}
+        />
+    );
+}
+
 function DatabasesViewExtension({
     environmentName,
     rows,
@@ -148,11 +177,7 @@ function DatabasesViewExtension({
                     {environmentName}: {filteredRows.length} of {rows.length}
                 </output>
             )}
-            <input
-                aria-label="Find database"
-                value={value.search}
-                onChange={(event) => update({search: event.target.value})}
-            />
+            <DatabaseSearch filters={filters} />
             <Button
                 selected={value.clusters.includes('beta') && value.databaseType === 'Serverless'}
                 onClick={() => update({clusters: ['beta'], databaseType: 'Serverless'})}
@@ -227,6 +252,10 @@ configureUIFactory({
         throw new Error('Runtime delete callback must not be available without runtime');
     },
 });
+
+if (databasesFixture.has('extendedTableFixture')) {
+    configureUIFactory({DatabasesView: ExtendedDatabasesView});
+}
 
 if (databasesFixture.has('databaseExtensions')) {
     configureUIFactory({

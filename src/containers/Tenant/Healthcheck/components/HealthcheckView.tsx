@@ -9,6 +9,7 @@ import type {countHealthcheckIssuesByCategory} from '../utils';
 import {resolveHealthcheckView} from '../utils';
 
 interface HealthcheckViewProps {
+    onResetFilter: () => void;
     issuesCount: ReturnType<typeof countHealthcheckIssuesByCategory>;
     viewTitles?: ReturnType<typeof uiFactory.healthcheck.getHealthckechViewTitles>;
     sortOrder?: ReturnType<typeof uiFactory.healthcheck.getHealthcheckViewsOrder>;
@@ -16,6 +17,7 @@ interface HealthcheckViewProps {
 
 export function HealthcheckView({
     issuesCount,
+    onResetFilter,
     viewTitles = uiFactory.healthcheck.getHealthckechViewTitles(),
     sortOrder = uiFactory.healthcheck.getHealthcheckViewsOrder(),
 }: HealthcheckViewProps) {
@@ -61,6 +63,7 @@ export function HealthcheckView({
             onUpdate={(newView) => {
                 handleHealthcheckViewChange(newView);
                 handleIssuesFilterChange('');
+                onResetFilter();
             }}
             className={b('control-wrapper')}
         >

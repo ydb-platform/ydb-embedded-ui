@@ -83,7 +83,7 @@ export interface ClusterTableOptions {
     onShowShared: (name: string) => void;
 }
 
-export function useDatabaseColumns(
+export function useDatabaseColumns<T extends DatabaseRow = DatabaseRow>(
     openHealthcheck: DatabaseListState['openHealthcheck'],
     environmentName?: string,
     cluster?: ClusterTableOptions,
@@ -94,13 +94,13 @@ export function useDatabaseColumns(
     const bridgeColumnsAvailable = bridgeModeEnabled && tenantInfoHasBridgeFields;
 
     return React.useMemo(() => {
-        const columns: Column<DatabaseRow>[] = [
+        const columns: Column<T>[] = [
             {
                 name: DATABASES_COLUMNS_IDS.Name,
                 header: DATABASES_COLUMNS_TITLES[DATABASES_COLUMNS_IDS.Name],
                 sortAccessor: getDatabaseDisplayName,
                 render: ({row}) =>
-                    row.isControlPlaneOnly ? (
+                    row.isControlPlaneOnly || !row.link ? (
                         <span>{getDatabaseDisplayName(row)}</span>
                     ) : (
                         <TenantNameWrapper
@@ -174,7 +174,7 @@ export function useDatabaseColumns(
                     );
                 },
             },
-            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns() : []),
+            ...(bridgeColumnsAvailable ? getDatabaseBridgeColumns<T>() : []),
             {
                 name: DATABASES_COLUMNS_IDS.CPU,
                 header: (

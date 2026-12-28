@@ -24,16 +24,16 @@ export function DatabasesPage({
     environmentName,
     scrollContainerRef,
 }: Pick<DatabasesViewProps, 'environmentName' | 'scrollContainerRef'>) {
-    const {list, allTenants} = useDatabaseRows({
+    const {list, allRows} = useDatabaseRows({
         myDatabases: true,
         environmentName,
         isMetaDatabasesAvailable: true,
     });
-    const {filteredRows, filters} = useMyDatabasesFilters(list.rows, allTenants);
+    const {filteredRows, filters} = useMyDatabasesFilters(list.rows, allRows);
     const View = uiFactory.DatabasesView ?? DefaultDatabasesView;
 
     return (
-        <DatabaseDrawerHealthcheck rows={list.rows} environmentName={environmentName}>
+        <DatabaseDrawerHealthcheck rows={allRows} environmentName={environmentName}>
             {(openHealthcheck) => (
                 <View
                     {...list}
