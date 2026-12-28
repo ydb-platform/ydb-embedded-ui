@@ -1,3 +1,8 @@
+import React from 'react';
+
+import {useLocation} from 'react-router-dom';
+
+import {matchDatabasePath} from '../../routes';
 import {authenticationApi} from '../../store/reducers/authentication/authentication';
 import type {TUserToken} from '../../types/api/whoami';
 import {getUserInfo} from '../user';
@@ -30,7 +35,22 @@ export function useWhoami() {
     // create a separate whoami subscription with potentially different data.
     const useMeta = useMetaAuth() || undefined;
 
-    return authenticationApi.useWhoamiQuery({database, useMeta});
+    // On a legacy link, let the router replace name with database before the
+    // sidebar requests whoami. Host pages may keep their own name parameter.
+    const location = useLocation();
+    const [settled, setSettled] = React.useState<typeof location>();
+    const pendingRedirect =
+        !database &&
+        location !== settled &&
+        Boolean(new URLSearchParams(location.search).get('name')) &&
+        Boolean(matchDatabasePath(location.pathname));
+    React.useEffect(() => {
+        if (pendingRedirect) {
+            setSettled(location);
+        }
+    }, [location, pendingRedirect]);
+
+    return authenticationApi.useWhoamiQuery({database, useMeta}, {skip: pendingRedirect});
 }
 
 export function useUserPermissions(): UserPermissions | undefined {

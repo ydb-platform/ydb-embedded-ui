@@ -157,7 +157,8 @@ const EXTENSIONS_URL = '/database?clusterName=scope-a&databaseExtensions';
 
 for (const pathname of ['/billing/tenant', '/billing/database']) {
     test(`host routes take priority over database redirects at ${pathname}`, async ({page}) => {
-        await mockApi(page, {calls: [], healthy: true});
+        const state: MockState = {calls: [], healthy: true};
+        await mockApi(page, state);
         await page.goto(pathname + '?name=invoice&tenantPage=schema#details');
         await expect(page.getByTestId('billing-page')).toHaveText('Billing');
         const url = new URL(page.url());
@@ -167,6 +168,8 @@ for (const pathname of ['/billing/tenant', '/billing/database']) {
         expect(url.searchParams.get('tenantPage')).toBe('schema');
         expect(url.searchParams.has('database')).toBe(false);
         expect(url.searchParams.has('databasePage')).toBe(false);
+        await expect.poll(() => countCalls(state, /\/viewer\/json\/whoami/)).toBeGreaterThan(0);
+        expect(state.calls.some((path) => path.includes('database=invoice'))).toBe(false);
     });
 }
 
@@ -199,11 +202,19 @@ test('legacy database links are resolved before checking permissions', async ({p
     });
     expect(url.searchParams.has('name')).toBe(false);
     expect(url.searchParams.has('tenantPage')).toBe(false);
-    const requests = state.calls.filter((path) => path.includes('/viewer/json/whoami'));
-    expect(requests.length).toBeGreaterThan(0);
-    for (const path of requests) {
-        expect(new URL(path, page.url()).searchParams.get('database')).toBe('/db');
-    }
+    const whoamiDatabases = () =>
+        state.calls
+            .filter((path) => path.includes('/viewer/json/whoami'))
+            .map((path) => new URL(path, page.url()).searchParams.get('database'));
+    expect(new Set(whoamiDatabases())).toEqual(new Set(['/db']));
+
+    await page.evaluate(() =>
+        window.controlPlaneTest.navigate(
+            '/env-a/database?clusterName=scope-a&name=/other&databasePage=database',
+        ),
+    );
+    await expect(page).toHaveURL((next) => next.searchParams.get('database') === '/other');
+    await expect.poll(() => new Set(whoamiDatabases())).toEqual(new Set(['/db', '/other']));
 });
 
 for (const path of ['/env-a/tenant/', '/database/']) {

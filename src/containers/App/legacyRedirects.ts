@@ -1,7 +1,6 @@
 import type {Location} from 'history';
-import {matchPath} from 'react-router-dom';
 
-import routes from '../../routes';
+import routes, {matchDatabasePath} from '../../routes';
 import {DEFAULT_USER_SETTINGS, SETTING_KEYS} from '../../store/reducers/settings/constants';
 import {
     LEGACY_TENANT_PAGE,
@@ -14,19 +13,12 @@ import {isDatabaseOnlyTab} from '../Tenant/utils/diagnosticsNavigation';
 
 type LegacyRedirectLocation = Pick<Location, 'pathname' | 'search' | 'hash'>;
 
-function makeRedirectLocation(location: LegacyRedirectLocation, pathname: string) {
+export function getLegacyClusterTenantsRedirect({pathname, search, hash}: LegacyRedirectLocation) {
     return {
-        pathname,
-        search: location.search,
-        hash: location.hash,
+        pathname: pathname.replace(/\/cluster\/tenants(\/|$)/, '/cluster/databases$1'),
+        search,
+        hash,
     };
-}
-
-export function getLegacyClusterTenantsRedirect(location: LegacyRedirectLocation) {
-    return makeRedirectLocation(
-        location,
-        location.pathname.replace(/\/cluster\/tenants(\/|$)/, '/cluster/databases$1'),
-    );
 }
 
 function resolveDatabasePage(params: URLSearchParams, initialPage: unknown) {
@@ -50,12 +42,9 @@ function resolveDatabasePage(params: URLSearchParams, initialPage: unknown) {
     );
 }
 
-/** Resolve bookmarks before the sidebar and access checks request data for the database. */
+/** Resolve bookmarks before the database page requests data. */
 export function getDatabaseRedirect(location: LegacyRedirectLocation, initialPage: unknown) {
-    const match = matchPath(location.pathname, {
-        path: [routes.database, routes.legacyTenant],
-        exact: true,
-    });
+    const match = matchDatabasePath(location.pathname);
     if (!match) {
         return undefined;
     }
