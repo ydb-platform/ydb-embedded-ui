@@ -1,5 +1,21 @@
 # Changelog
 
+## [25.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.2.1...v25.0.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **databases:** expose a custom my databases view ([#4701](https://github.com/ydb-platform/ydb-embedded-ui/issues/4701))
+
+### Features
+
+* **databases:** expose a custom my databases view ([#4701](https://github.com/ydb-platform/ydb-embedded-ui/issues/4701)) ([33995a0](https://github.com/ydb-platform/ydb-embedded-ui/commit/33995a0d8e93ca6855d510a1d4be06184000795e))
+
+
+### Bug Fixes
+
+* show when the database healthcheck is unavailable ([#4789](https://github.com/ydb-platform/ydb-embedded-ui/issues/4789)) ([c5ef67d](https://github.com/ydb-platform/ydb-embedded-ui/commit/c5ef67d0fb48f5dd1130dd982237da306d0f3c93))
+
 ## [24.2.1](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.2.0...v24.2.1) (2026-12-28)
 
 
