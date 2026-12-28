@@ -170,14 +170,40 @@ for (const pathname of ['/billing/tenant', '/billing/database']) {
         expect(url.searchParams.has('databasePage')).toBe(false);
         await expect.poll(() => countCalls(state, /\/viewer\/json\/whoami/)).toBeGreaterThan(0);
         expect(state.calls.some((path) => path.includes('database=invoice'))).toBe(false);
+        const sidebar = page.getByTestId('aside-navigation');
+        await expect(
+            sidebar.getByRole('link', {name: /^(Database|Diagnostics|SQL Editor)$/}),
+        ).toHaveCount(0);
     });
 }
+
+test('a host route with a database parameter does not load database availability', async ({
+    page,
+}) => {
+    const state: MockState = {calls: [], healthy: true};
+    await mockApi(page, state);
+    await page.goto('/billing/database?clusterName=scope-a&database=/db');
+    await expect(page.getByTestId('billing-page')).toBeVisible();
+    await expect.poll(() => countCalls(state, /\/viewer\/json\/whoami/)).toBeGreaterThan(0);
+    expect(countCalls(state, /\/viewer\/.*capabilities|\/meta\/(cp_)?databases/)).toBe(0);
+});
 
 test('host redirects take priority over database redirects', async ({page}) => {
     await mockApi(page, {calls: [], healthy: true});
     await page.goto('/partner/tenant');
     await expect(page).toHaveURL((url) => url.pathname === '/billing/tenant');
     await expect(page.getByTestId('billing-page')).toHaveText('Billing');
+});
+
+test('legacy name is resolved even when the host defers rendering the page', async ({page}) => {
+    await mockApi(page, {calls: [], healthy: true});
+    const whoami = page.waitForRequest(/\/viewer\/json\/whoami\b/);
+    await page.goto('/tenant?name=/db&clusterName=scope-a&databasePage=database&deferContent');
+    const showPage = page.getByRole('button', {name: 'Show page'});
+    await expect(showPage).toBeVisible();
+    expect(new URL((await whoami).url()).searchParams.get('database')).toBe('/db');
+    await showPage.click();
+    await expect(page.getByTestId('database-header')).toBeVisible({timeout: 20000});
 });
 
 test('legacy database links are resolved before checking permissions', async ({page}) => {
@@ -217,7 +243,7 @@ test('legacy database links are resolved before checking permissions', async ({p
     await expect.poll(() => new Set(whoamiDatabases())).toEqual(new Set(['/db', '/other']));
 });
 
-for (const path of ['/env-a/tenant/', '/database/']) {
+for (const path of ['/env-a/tenant/', '/cluster:8765/tenant/', '/database/']) {
     test(`trailing slashes preserve the selected tab at ${path}`, async ({page}) => {
         await mockApi(page, {calls: [], healthy: true});
         const legacy = path.endsWith('/tenant/');

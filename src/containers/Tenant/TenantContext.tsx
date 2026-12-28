@@ -1,5 +1,8 @@
 import React from 'react';
 
+// The host can own a URL that also matches the built-in database route.
+export const DatabaseRouteContext = React.createContext(false);
+
 export interface TenantContextType {
     path: string;
     database: string;

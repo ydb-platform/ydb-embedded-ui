@@ -3,7 +3,6 @@ import React from 'react';
 import type {Location} from 'history';
 import {compile, match} from 'path-to-regexp';
 import qs from 'qs';
-import {matchPath} from 'react-router-dom';
 import type {QueryParamConfig} from 'use-query-params';
 import {StringParam} from 'use-query-params';
 import {z} from 'zod';
@@ -276,10 +275,6 @@ export function useTabletPagePath(databaseOverride?: string) {
 export function checkIsHomePage(pathname: string) {
     const matchFn = match(routes.homePage);
     return Boolean(matchFn(pathname));
-}
-
-export function matchDatabasePath(pathname: string) {
-    return matchPath(pathname, {path: [routes.database, routes.legacyTenant], exact: true});
 }
 
 export function checkIsTenantPage(pathname: string) {

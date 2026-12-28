@@ -7,7 +7,14 @@ import {Redirect, Route} from 'react-router-dom';
 
 import {ResponseError} from '../../src/components/Errors/ResponseError';
 import type {QueryAssistantActionProps, TopicMonitoringProps} from '../../src/lib';
-import {AppSlots, MultiClusterApp, TopicConsumerSelect, useTopicConsumers} from '../../src/lib';
+import {
+    AppSlots,
+    AsideNavigation,
+    MultiClusterApp,
+    TopicConsumerSelect,
+    componentsRegistry,
+    useTopicConsumers,
+} from '../../src/lib';
 import {configureStore} from '../../src/store';
 import {api} from '../../src/store/reducers/api';
 import {useClusterBaseInfo} from '../../src/store/reducers/cluster/cluster';
@@ -183,6 +190,14 @@ if (databasesFixture.has('databaseExtensions')) {
         renderDatabaseOverviewExtension: ({database}) => (
             <Alert qa="host-overview" message={database} />
         ),
+    });
+}
+
+if (databasesFixture.has('deferContent')) {
+    componentsRegistry.set('AsideNavigation', function DeferredNavigation(props) {
+        const [ready, setReady] = React.useState(false);
+        const showPage = <button onClick={() => setReady(true)}>Show page</button>;
+        return <AsideNavigation {...props} content={ready ? props.content : showPage} />;
     });
 }
 

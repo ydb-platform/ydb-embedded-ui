@@ -3,16 +3,25 @@ import React from 'react';
 import type {Store} from '@reduxjs/toolkit';
 import type {History} from 'history';
 import {Helmet} from 'react-helmet-async';
+import type {RedirectProps, RouteProps} from 'react-router-dom';
+import {Redirect, matchPath, useLocation} from 'react-router-dom';
 
 import {FullscreenProvider} from '../../components/Fullscreen/FullscreenContext';
+import {useSlots} from '../../components/slots';
+import routes from '../../routes';
+import {SETTING_KEYS} from '../../store/reducers/settings/constants';
+import {getSettingValue} from '../../store/reducers/settings/settings';
 import {uiFactory} from '../../uiFactory/uiFactory';
 import {useTypedSelector} from '../../utils/hooks/useTypedSelector';
+import {DatabaseRouteContext} from '../Tenant/TenantContext';
 import type {YDBEmbeddedUISettings} from '../UserSettings/settings';
 
 import {useAppTitle} from './AppTitleContext';
 import ContentWrapper, {Content} from './Content';
 import {NavigationWrapper} from './NavigationWrapper';
 import {Providers} from './Providers';
+import {RoutesSlot} from './appSlots';
+import {getDatabaseRedirect} from './legacyRedirects';
 
 import './App.scss';
 
@@ -37,6 +46,18 @@ function App({store, history, children, userSettings, appTitle = defaultAppTitle
     );
 }
 
+// Match the same Route and Redirect children as the Switch in Content before
+// normalizing a database URL. A host can own a path such as /billing/tenant.
+function matchesHostRoute(pathname: string, children: React.ReactNode) {
+    return React.Children.toArray(children).some((route) => {
+        if (!React.isValidElement<RouteProps & Pick<RedirectProps, 'from'>>(route)) {
+            return false;
+        }
+        const path = route.props.path || route.props.from;
+        return !path || Boolean(matchPath(pathname, {...route.props, path}));
+    });
+}
+
 function AppContent({
     userSettings,
     children,
@@ -47,6 +68,18 @@ function AppContent({
     const {appTitle} = useAppTitle();
     const singleClusterMode = useTypedSelector((state) => state.singleClusterMode);
     const fullscreenRootRef = React.useRef<HTMLDivElement>(null);
+    const slots = useSlots({children});
+    const location = useLocation();
+    const initialPage = useTypedSelector((state) =>
+        getSettingValue(state, SETTING_KEYS.TENANT_INITIAL_PAGE),
+    );
+    const isHostRoute = matchesHostRoute(location.pathname, slots.get(RoutesSlot)?.rendered);
+    const redirect = isHostRoute ? undefined : getDatabaseRedirect(location, initialPage);
+    if (redirect) {
+        return <Redirect to={{...redirect, state: location.state}} />;
+    }
+
+    const isDatabasePage = !isHostRoute && Boolean(matchPath(location.pathname, routes.tenant));
 
     return (
         <React.Fragment>
@@ -59,15 +92,17 @@ function AppContent({
                 )}
             </Helmet>
             <FullscreenProvider fullscreenRootRef={fullscreenRootRef}>
-                <ContentWrapper>
-                    <NavigationWrapper
-                        singleClusterMode={singleClusterMode}
-                        userSettings={userSettings}
-                    >
-                        <Content singleClusterMode={singleClusterMode}>{children}</Content>
-                        <div ref={fullscreenRootRef}></div>
-                    </NavigationWrapper>
-                </ContentWrapper>
+                <DatabaseRouteContext.Provider value={isDatabasePage}>
+                    <ContentWrapper>
+                        <NavigationWrapper
+                            singleClusterMode={singleClusterMode}
+                            userSettings={userSettings}
+                        >
+                            <Content singleClusterMode={singleClusterMode} slots={slots} />
+                            <div ref={fullscreenRootRef}></div>
+                        </NavigationWrapper>
+                    </ContentWrapper>
+                </DatabaseRouteContext.Provider>
             </FullscreenProvider>
         </React.Fragment>
     );

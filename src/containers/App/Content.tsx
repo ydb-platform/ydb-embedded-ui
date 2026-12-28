@@ -6,7 +6,6 @@ import {Redirect, Route, Switch, useLocation} from 'react-router-dom';
 
 import {AccessDenied} from '../../components/Errors/403';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
-import {useSlots} from '../../components/slots';
 import type {SlotMap} from '../../components/slots/SlotMap';
 import type {SlotComponent} from '../../components/slots/types';
 import routes, {
@@ -21,11 +20,8 @@ import {
     useMetaCapabilitiesLoaded,
     useMetaCapabilitiesQuery,
 } from '../../store/reducers/capabilities/hooks';
-import {SETTING_KEYS} from '../../store/reducers/settings/constants';
-import {getSettingValue} from '../../store/reducers/settings/settings';
 import {cn} from '../../utils/cn';
 import {useMetaAuthUnavailable} from '../../utils/hooks/useMetaAuth';
-import {useTypedSelector} from '../../utils/hooks/useTypedSelector';
 import {lazyComponent} from '../../utils/lazyComponent';
 import {getRedirectLocation} from '../../utils/queryParams';
 import Authentication from '../Authentication/Authentication';
@@ -46,7 +42,7 @@ import {
     VDiskPageSlot,
 } from './appSlots';
 import {shouldRedirectClusterRouteToRoot} from './clusterRouteGuard';
-import {getDatabaseRedirect, getLegacyClusterTenantsRedirect} from './legacyRedirects';
+import {getLegacyClusterTenantsRedirect} from './legacyRedirects';
 
 import './App.scss';
 
@@ -147,15 +143,10 @@ function renderRouteSlot(slots: SlotMap, route: RouteSlot) {
 
 interface ContentProps {
     singleClusterMode: boolean;
-    children?: React.ReactNode;
+    slots: SlotMap;
 }
-export function Content({singleClusterMode, children}: ContentProps) {
-    const slots = useSlots({children});
+export function Content({singleClusterMode, slots}: ContentProps) {
     const currentLocation = useLocation();
-    const initialPage = useTypedSelector((state) =>
-        getSettingValue(state, SETTING_KEYS.TENANT_INITIAL_PAGE),
-    );
-    const databaseRedirect = getDatabaseRedirect(currentLocation, initialPage);
     const shouldRedirectToRoot = shouldRedirectClusterRouteToRoot({
         singleClusterMode,
         pathname: currentLocation.pathname,
@@ -176,9 +167,6 @@ export function Content({singleClusterMode, children}: ContentProps) {
     return (
         <Switch>
             {additionalRoutes?.rendered}
-            {databaseRedirect && (
-                <Redirect to={{...databaseRedirect, state: currentLocation.state}} />
-            )}
             {shouldRedirectToRoot ? <Redirect to="/" /> : null}
             <Route>
                 <Header />

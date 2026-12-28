@@ -2,16 +2,17 @@ import React from 'react';
 
 import {CircleTree, Code, Database} from '@gravity-ui/icons';
 import type {IconData} from '@gravity-ui/uikit';
-import {useLocation, useRouteMatch} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
 import {StringParam, useQueryParam, useQueryParams} from 'use-query-params';
 
-import routes, {getTenantPath, parseQuery} from '../../../routes';
+import {getTenantPath, parseQuery} from '../../../routes';
 import {DEFAULT_USER_SETTINGS, SETTING_KEYS} from '../../../store/reducers/settings/constants';
 import {TENANT_PAGE, TENANT_PAGES_IDS} from '../../../store/reducers/tenant/constants';
 import {tenantPageSchema} from '../../../store/reducers/tenant/types';
 import type {TenantPage} from '../../../store/reducers/tenant/types';
 import {useSetting} from '../../../utils/hooks';
 import {useDatabaseRuntimeState} from '../DatabaseAvailability/useDatabaseAvailability';
+import {DatabaseRouteContext} from '../TenantContext';
 import i18n from '../i18n';
 import {getTenantPageChanges} from '../utils/diagnosticsNavigation';
 
@@ -48,11 +49,11 @@ interface TenantNavigationItem {
 
 export function useTenantNavigation(): TenantNavigationItem[] | undefined {
     const location = useLocation();
-    const match = useRouteMatch(routes.tenant);
+    const isDatabasePage = React.useContext(DatabaseRouteContext);
     const {tenantPage, coldStart} = useTenantPage();
     const handleTenantPageChange = useTenantPageChange();
 
-    if (!match) {
+    if (!isDatabasePage) {
         return undefined;
     }
 

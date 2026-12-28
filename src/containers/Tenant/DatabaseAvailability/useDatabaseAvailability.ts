@@ -1,8 +1,5 @@
 import React from 'react';
 
-import {useRouteMatch} from 'react-router-dom';
-
-import routes from '../../../routes';
 import {authenticationApi} from '../../../store/reducers/authentication/authentication';
 import {capabilitiesApi} from '../../../store/reducers/capabilities/capabilities';
 import {useEmMetaAvailable} from '../../../store/reducers/capabilities/hooks';
@@ -21,6 +18,7 @@ import {
     useDatabaseIdFromQuery,
 } from '../../../utils/hooks/useDatabaseFromQuery';
 import {useDatabasesV2} from '../../../utils/hooks/useDatabasesV2';
+import {DatabaseRouteContext} from '../TenantContext';
 
 const LEGACY: DatabaseAvailability = {status: 'legacy'};
 
@@ -112,7 +110,7 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
  * data can be shown. Otherwise the runtime was lost under an open page, which stays as it is.
  */
 export function useDatabaseRuntimeState() {
-    const isDatabasePage = Boolean(useRouteMatch(routes.tenant));
+    const isDatabasePage = React.useContext(DatabaseRouteContext);
     const {availability, retry, scope, databasePath} = useDatabaseAvailability({
         skip: !isDatabasePage,
     });

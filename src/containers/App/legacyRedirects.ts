@@ -1,6 +1,7 @@
 import type {Location} from 'history';
+import {matchPath} from 'react-router-dom';
 
-import routes, {matchDatabasePath} from '../../routes';
+import routes from '../../routes';
 import {DEFAULT_USER_SETTINGS, SETTING_KEYS} from '../../store/reducers/settings/constants';
 import {
     LEGACY_TENANT_PAGE,
@@ -44,7 +45,10 @@ function resolveDatabasePage(params: URLSearchParams, initialPage: unknown) {
 
 /** Resolve bookmarks before the database page requests data. */
 export function getDatabaseRedirect(location: LegacyRedirectLocation, initialPage: unknown) {
-    const match = matchDatabasePath(location.pathname);
+    const match = matchPath(location.pathname, {
+        path: [routes.database, routes.legacyTenant],
+        exact: true,
+    });
     if (!match) {
         return undefined;
     }
