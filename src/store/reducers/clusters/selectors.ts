@@ -1,5 +1,7 @@
 import escapeRegExp from 'lodash/escapeRegExp';
 
+import {getKeyboardLayoutVariants} from '../../../utils/keyboardLayout';
+
 import type {
     ClusterAvailability,
     ClustersFilters,
@@ -69,45 +71,46 @@ export const splitNameIntoParts = (name: string | undefined): string[] => {
     return name?.toLowerCase().match(/[a-zA-Z]+|\d+/g) || [];
 };
 
-const isMatchesByTextQuery = (clusterData: PreparedCluster, searchQuery = '') => {
-    const preparedSearchQuery = searchQuery.trim().toLowerCase();
-
-    if (!preparedSearchQuery) {
-        return true;
+function createClusterSearch(search = '') {
+    const query = search.trim().toLowerCase();
+    if (!query) {
+        return () => true;
     }
 
-    const searchTokens = preparedSearchQuery.split(' ');
+    const variants = getKeyboardLayoutVariants(query).map((text) => ({
+        text,
+        tokens: text.split(' ').map((token) => ({
+            token,
+            prefix: new RegExp(`(?:^|[^a-zA-Z0-9])${escapeRegExp(token)}`, 'i'),
+        })),
+    }));
 
-    const clusterNameParts = splitNameIntoParts(clusterData.title);
-
-    const filteredByName = searchTokens.every((token) => {
-        const escapedToken = escapeRegExp(token);
-        const startsWithTokenRegExp = new RegExp(
-            `^${escapedToken}|[^a-zA-Z0-9]${escapedToken}`,
-            'i',
-        );
-
-        // both tests are required so that both searches '03' and 'vla03' would match 'YDB DEV VLA03'
-        return (
-            (clusterData.title && startsWithTokenRegExp.test(clusterData.title)) ||
-            clusterNameParts.some((name) => name.startsWith(token))
-        );
-    });
-    const filteredByVersion = clusterData.preparedVersions.some((item) =>
-        item.version.includes(preparedSearchQuery),
-    );
-    const filteredByHost = Boolean(clusterData.hosts && clusterData.hosts[preparedSearchQuery]);
-
-    const filteredByDomain = clusterData.domain?.toLowerCase().includes(preparedSearchQuery);
-
-    return filteredByName || filteredByVersion || filteredByHost || filteredByDomain;
-};
+    return (cluster: PreparedCluster) => {
+        const parts = splitNameIntoParts(cluster.title);
+        const domain = cluster.domain?.toLowerCase();
+        return variants.some(({text, tokens}) => {
+            // Both '03' and 'vla03' should match 'YDB DEV VLA03'.
+            const matchesName = tokens.every(
+                ({token, prefix}) =>
+                    (cluster.title && prefix.test(cluster.title)) ||
+                    parts.some((part) => part.startsWith(token)),
+            );
+            return (
+                matchesName ||
+                cluster.preparedVersions.some(({version}) => version.includes(text)) ||
+                cluster.hosts?.[text] ||
+                domain?.includes(text)
+            );
+        });
+    };
+}
 
 export function filterClusters(
     clusters: PreparedCluster[],
     filters: ClustersFilters,
     search?: string,
 ) {
+    const matchesSearch = createClusterSearch(search);
     return clusters.filter((cluster) => {
         return (
             isMatchesByAvailability(cluster, filters.availability) &&
@@ -115,7 +118,7 @@ export function filterClusters(
             isMatchesByStatus(cluster, filters.status) &&
             isMatchesByService(cluster, filters.service) &&
             isMatchesByVersion(cluster, filters.version) &&
-            isMatchesByTextQuery(cluster, search)
+            matchesSearch(cluster)
         );
     });
 }

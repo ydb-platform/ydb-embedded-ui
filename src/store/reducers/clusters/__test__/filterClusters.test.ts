@@ -19,6 +19,42 @@ const clusters = prepareClustersData({
 });
 
 describe('filterClusters', () => {
+    test('keeps literal and alternate layout matches in order without duplicates', () => {
+        const rows = prepareClustersData({
+            clusters: [
+                {name: 'test'},
+                {name: 'еуые'},
+                {name: 'test-еуые'},
+                {name: 'contest'},
+                {name: 'test-hidden', settings: {unavailable: true}},
+            ],
+        });
+
+        expect(filterClusters(rows, defaultFilters, ' ЕУЫЕ ').map(({name}) => name)).toEqual([
+            'test',
+            'еуые',
+            'test-еуые',
+        ]);
+    });
+
+    test('preserves token and numeric prefix matching in the alternate layout', () => {
+        const rows = prepareClustersData({
+            clusters: [{name: 'YDB DEV VLA03'}, {name: 'YDB VLA02'}],
+        });
+        expect(filterClusters(rows, defaultFilters, '03 нви')).toEqual([rows[0]]);
+    });
+
+    test('still matches hosts exactly and domains by substring in the alternate layout', () => {
+        const rows = prepareClustersData({
+            clusters: [
+                {name: 'one', hosts: {'test.dev': 1}},
+                {name: 'two', domain: 'test.dev'},
+            ],
+        });
+        expect(filterClusters(rows, defaultFilters, 'еуые.dev')).toEqual(rows);
+        expect(filterClusters(rows, defaultFilters, 'еуые')).toEqual([rows[1]]);
+    });
+
     test('hides unavailable clusters by default for object and JSON settings', () => {
         expect(filterClusters(clusters, defaultFilters).map(({name}) => name)).toEqual([
             'available',

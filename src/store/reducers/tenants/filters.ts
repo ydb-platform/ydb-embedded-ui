@@ -1,6 +1,7 @@
 import escapeRegExp from 'lodash/escapeRegExp';
 
 import {EFlag} from '../../../types/api/enums';
+import {getKeyboardLayoutVariants} from '../../../utils/keyboardLayout';
 
 import type {PreparedTenant} from './types';
 
@@ -49,7 +50,8 @@ export function filterTenantsBySearch<T extends PreparedTenant>(
         return tenants;
     }
 
-    const re = new RegExp(escapeRegExp(preparedSearch), 'i');
+    const variants = getKeyboardLayoutVariants(preparedSearch);
+    const re = new RegExp(variants.map(escapeRegExp).join('|'), 'i');
     const getOwnedDatabaseId = getOwnedDatabaseIds(allTenants);
 
     // Short-circuit on a match without allocating an array of IDs for every row.

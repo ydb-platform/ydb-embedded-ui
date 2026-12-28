@@ -43,6 +43,20 @@ describe('filterTenantsBySearch', () => {
         expect(getNames('cp-name')).toEqual(['/Root/first']);
     });
 
+    test('converts only the mistyped part of a path and treats punctuation literally', () => {
+        const rows = [
+            makeTenant({Name: '/prod/test.dev-01'}),
+            makeTenant({Name: '/prod/testXdev-01'}),
+            makeTenant({Name: '/prod/еуые.dev-01', controlPlaneName: 'prod/test.dev-01'}),
+        ];
+        expect(filterTenantsBySearch(rows, 'prod/ЕУЫЕ.dev-01')).toEqual([rows[0], rows[2]]);
+    });
+
+    test('matches Cyrillic names typed on an English keyboard', () => {
+        const rows = [makeTenant({Name: '/Root/db', controlPlaneName: 'Привет'})];
+        expect(filterTenantsBySearch(rows, 'Ghbdtn')).toEqual(rows);
+    });
+
     test('finds databases by id', () => {
         expect(getNames('678944-202')).toEqual(['/Root/second']);
     });
