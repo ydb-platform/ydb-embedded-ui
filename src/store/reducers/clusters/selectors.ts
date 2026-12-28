@@ -98,7 +98,7 @@ function createClusterSearch(search = '') {
             return (
                 matchesName ||
                 cluster.preparedVersions.some(({version}) => version.includes(text)) ||
-                cluster.hosts?.[text] ||
+                (cluster.hosts && Object.hasOwn(cluster.hosts, text) && cluster.hosts[text]) ||
                 domain?.includes(text)
             );
         });

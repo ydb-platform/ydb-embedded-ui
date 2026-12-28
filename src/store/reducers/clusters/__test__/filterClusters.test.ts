@@ -53,6 +53,7 @@ describe('filterClusters', () => {
         });
         expect(filterClusters(rows, defaultFilters, 'еуые.dev')).toEqual(rows);
         expect(filterClusters(rows, defaultFilters, 'еуые')).toEqual([rows[1]]);
+        expect(filterClusters(rows, defaultFilters, 'сщтыекгсещк')).toEqual([]);
     });
 
     test('hides unavailable clusters by default for object and JSON settings', () => {
