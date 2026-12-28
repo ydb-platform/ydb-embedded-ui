@@ -27,29 +27,41 @@ export function HealthcheckPreview({database}: HealthcheckPreviewProps) {
 
     const {handleShowHealthcheckChange} = useTenantQueryParams();
 
-    const {currentData: data, isFetching} = healthcheckApi.useGetHealthcheckInfoQuery(
+    const {
+        currentData: data,
+        isFetching,
+        error,
+    } = healthcheckApi.useGetHealthcheckInfoQuery(
         {database, clusterName},
         {
             pollingInterval: autoRefreshInterval,
         },
     );
 
-    if (isFetching && !data) {
+    if (isFetching && !data && !error) {
         return null;
     }
 
     const apiSelfCheckResult = data?.self_check_result;
-    const selfCheckResult = isEnumMember(SelfCheckResult, apiSelfCheckResult)
-        ? apiSelfCheckResult
-        : SelfCheckResult.UNSPECIFIED;
+    const selfCheckResult =
+        !error && isEnumMember(SelfCheckResult, apiSelfCheckResult)
+            ? apiSelfCheckResult
+            : SelfCheckResult.UNSPECIFIED;
     const statusConfig = SELF_CHECK_RESULT_CONFIG[selfCheckResult];
 
     const modifier = selfCheckResult.toLowerCase();
 
     const issuesCount = data?.issue_log?.filter((issue) => !issue.reason).length ?? 0;
 
+    const {label, tooltip} = error
+        ? {label: i18n('value_unavailable'), tooltip: i18n('description_no-data')}
+        : {
+              label: `${statusConfig.title}: ${i18n('issues-count', {count: issuesCount})}`,
+              tooltip: HEALTHCHECK_RESULT_TO_TEXT[selfCheckResult],
+          };
+
     return (
-        <ActionTooltip title={HEALTHCHECK_RESULT_TO_TEXT[selfCheckResult]}>
+        <ActionTooltip title={tooltip}>
             <Label
                 className={b('compact-status', {emergency: statusConfig.emergency})}
                 theme={statusConfig.labelTheme}
@@ -65,7 +77,7 @@ export function HealthcheckPreview({database}: HealthcheckPreviewProps) {
                 }}
             >
                 <Flex alignItems={'center'} gap={1}>
-                    {statusConfig.title}: {i18n('issues-count', {count: issuesCount})}
+                    {label}
                     <Icon data={ChevronRight} size={12} />
                 </Flex>
             </Label>

@@ -109,7 +109,7 @@ const createGetHealthcheckInfoSelector = lruMemoize(
     {maxSize: 4},
 );
 
-export const selectAllHealthcheckInfo = createSelector(
+const selectHealthcheckQuery = createSelector(
     (state: RootState) => state,
     (
         _state: RootState,
@@ -118,15 +118,15 @@ export const selectAllHealthcheckInfo = createSelector(
         environmentName?: string,
         reportKey?: string,
     ) => createGetHealthcheckInfoSelector(database, clusterName, environmentName, reportKey),
-    (state, selectQuery) => {
-        const {data, error} = selectQuery(state);
-        return isAccessError(error) ? undefined : (data ?? undefined);
-    },
+    (state, selectQuery) => selectQuery(state),
 );
 
-export const selectCheckStatus = createSelector(
-    selectAllHealthcheckInfo,
-    (data) => data?.self_check_result,
+export const selectAllHealthcheckInfo = createSelector(selectHealthcheckQuery, ({data, error}) =>
+    isAccessError(error) ? undefined : (data ?? undefined),
+);
+
+export const selectCheckStatus = createSelector(selectHealthcheckQuery, ({data, error}) =>
+    error ? undefined : data?.self_check_result,
 );
 
 const getIssuesLog = createSelector(selectAllHealthcheckInfo, (data) =>

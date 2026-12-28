@@ -1,3 +1,5 @@
 {
-  "issues-count": ["{{count}} issue", "{{count}} issues", "{{count}} issues", "{{count}} issues"]
+  "issues-count": ["{{count}} issue", "{{count}} issues", "{{count}} issues", "{{count}} issues"],
+  "value_unavailable": "Healthcheck unavailable",
+  "description_no-data": "No healthcheck data"
 }
