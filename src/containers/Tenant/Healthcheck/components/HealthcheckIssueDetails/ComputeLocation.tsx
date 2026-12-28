@@ -85,8 +85,8 @@ interface ComputeSectionProps {
 }
 
 function TabletInfo({location}: ComputeSectionProps) {
-    const {clusterName, database} = useHealthcheckContext();
-    const getTabletPagePath = useTabletPagePath(database);
+    const {clusterName, database, environment} = useHealthcheckContext();
+    const getTabletPagePath = useTabletPagePath(database, environment);
     const {tablet} = location ?? {};
 
     if (!tablet) {

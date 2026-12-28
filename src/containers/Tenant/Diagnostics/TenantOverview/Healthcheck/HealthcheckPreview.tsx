@@ -41,7 +41,7 @@ export function HealthcheckPreview(props: HealthcheckPreviewProps) {
         },
     );
 
-    const loading = isFetching && data === undefined;
+    const loading = isFetching && !data;
 
     const apiSelfCheckResult = data?.self_check_result;
     const selfCheckResult =

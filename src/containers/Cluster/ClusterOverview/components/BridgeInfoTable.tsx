@@ -349,10 +349,8 @@ export const BridgeInfoTable = React.memo(function BridgeInfoTable({
     );
 
     const healthcheckAvailable =
-        Boolean(isMonitoringAllowed) &&
-        healthcheckData !== undefined &&
-        healthcheckError === undefined;
-    const healthcheckLoading = healthcheckData === undefined && healthcheckFetching;
+        Boolean(isMonitoringAllowed) && Boolean(healthcheckData) && healthcheckError === undefined;
+    const healthcheckLoading = !healthcheckData && healthcheckFetching;
     const currentPileName = healthcheckData?.location?.pile?.name;
     const healthcheckSupportsPiles = healthcheckData?.location?.pile !== undefined;
 

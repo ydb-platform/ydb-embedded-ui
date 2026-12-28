@@ -1,4 +1,4 @@
-import {filterTenantsByDomain, filterTenantsBySearch} from '../filters';
+import {filterTenantsBySearch, getTenantDomainFilter} from '../filters';
 import type {PreparedTenant} from '../types';
 
 function makeTenant(tenant: Partial<PreparedTenant>): PreparedTenant {
@@ -155,11 +155,9 @@ test('hides the cluster domain only when there are other Viewer databases', () =
     const pending = makeTenant({Id: 'pending', Type: 'Dedicated', isControlPlaneOnly: true});
     const running = makeTenant({Name: '/Root/running', Type: 'Dedicated'});
 
-    expect(filterTenantsByDomain([domain, pending], false)).toEqual([domain, pending]);
-    expect(filterTenantsByDomain([domain, running, pending], false)).toEqual([running, pending]);
-    expect(filterTenantsByDomain([domain, running, pending], true)).toEqual([
-        domain,
-        running,
-        pending,
-    ]);
+    const single = [domain, pending];
+    const multiple = [domain, running, pending];
+    expect(single.filter(getTenantDomainFilter(single, false))).toEqual(single);
+    expect(multiple.filter(getTenantDomainFilter(multiple, false))).toEqual([running, pending]);
+    expect(multiple.filter(getTenantDomainFilter(multiple, true))).toEqual(multiple);
 });

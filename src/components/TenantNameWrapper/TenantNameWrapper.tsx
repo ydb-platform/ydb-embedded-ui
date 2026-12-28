@@ -35,7 +35,7 @@ interface TenantNameWrapperProps {
     additionalTenantsProps?: AdditionalTenantsProps;
     externalLink?: boolean;
     link?: ReturnType<typeof getTenantLink>;
-    onStatusClick?: (tenant: PreparedTenant, database: string | undefined) => void;
+    onStatusClick?: () => void;
 }
 
 export function TenantNameWrapper({
@@ -53,20 +53,16 @@ export function TenantNameWrapper({
 
     const {settings} = useClusterBaseInfo();
 
-    const {
-        href: dbUrl,
-        database,
-        isExternalLink,
-    } = tenantLink ??
-    getTenantLink({
-        tenant,
-        additionalTenantsProps,
-        externalLink,
-        useDatabaseId: uiFactory.useDatabaseId,
-        isMetaDatabasesAvailable: emMetaAvailable,
-        settings,
-    });
-    const useMetaProxy = uiFactory.useMetaProxy && settings?.use_meta_proxy !== false;
+    const {href: dbUrl, isExternalLink} =
+        tenantLink ??
+        getTenantLink({
+            tenant,
+            additionalTenantsProps,
+            externalLink,
+            useDatabaseId: uiFactory.useDatabaseId,
+            isMetaDatabasesAvailable: emMetaAvailable,
+            settings,
+        });
 
     const legacyLinks = React.useMemo(
         () => getDatabaseLinks(additionalTenantsProps, tenant?.Name, tenant?.Type),
@@ -195,9 +191,9 @@ export function TenantNameWrapper({
     const handleStatusClick = React.useCallback(
         (event: React.MouseEvent<HTMLElement>) => {
             event.stopPropagation();
-            onStatusClick?.(tenant, database);
+            onStatusClick?.();
         },
-        [database, onStatusClick, tenant],
+        [onStatusClick],
     );
 
     const renderStatus = React.useCallback(() => {
@@ -205,14 +201,10 @@ export function TenantNameWrapper({
             <EntityStatus.Label
                 status={dbStatus ?? EFlag.Grey}
                 size="xs"
-                onClick={
-                    onStatusClick && database && useMetaProxy && tenant.Type !== 'Serverless'
-                        ? handleStatusClick
-                        : undefined
-                }
+                onClick={onStatusClick ? handleStatusClick : undefined}
             />
         );
-    }, [database, dbStatus, handleStatusClick, onStatusClick, tenant.Type, useMetaProxy]);
+    }, [dbStatus, handleStatusClick, onStatusClick]);
 
     const renderPath = React.useCallback(() => {
         if (!dbPath) {

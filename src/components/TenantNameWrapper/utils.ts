@@ -27,6 +27,7 @@ export function getTenantLink({
     tenant,
     additionalTenantsProps,
     externalLink,
+    environment,
     useDatabaseId,
     isMetaDatabasesAvailable,
     settings,
@@ -34,6 +35,7 @@ export function getTenantLink({
     tenant: PreparedTenant;
     additionalTenantsProps?: AdditionalTenantsProps;
     externalLink?: boolean;
+    environment?: string;
     useDatabaseId?: boolean;
     isMetaDatabasesAvailable?: boolean;
     settings?: MetaClusterSettings;
@@ -50,7 +52,7 @@ export function getTenantLink({
     const getHref = (query: TenantQuery = {}) =>
         getTenantPath(
             {...query, clusterName: tenant.Cluster, database, backend},
-            {withBasename: isExternalLink},
+            {withBasename: isExternalLink, environment},
         );
 
     return {
