@@ -110,7 +110,7 @@ export function useDatabaseAvailability({skip = false}: {skip?: boolean} = {}) {
  * data can be shown. Otherwise the runtime was lost under an open page, which stays as it is.
  */
 export function useDatabaseRuntimeState() {
-    const isDatabasePage = React.useContext(DatabaseRouteContext);
+    const isDatabasePage = React.useContext(DatabaseRouteContext) === 'database';
     const {availability, retry, scope, databasePath} = useDatabaseAvailability({
         skip: !isDatabasePage,
     });

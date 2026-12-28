@@ -75,11 +75,7 @@ function AppContent({
     );
     const isHostRoute = matchesHostRoute(location.pathname, slots.get(RoutesSlot)?.rendered);
     const redirect = isHostRoute ? undefined : getDatabaseRedirect(location, initialPage);
-    if (redirect) {
-        return <Redirect to={{...redirect, state: location.state}} />;
-    }
-
-    const isDatabasePage = !isHostRoute && Boolean(matchPath(location.pathname, routes.tenant));
+    const page = !isHostRoute && matchPath(location.pathname, routes.tenant) ? 'database' : 'other';
 
     return (
         <React.Fragment>
@@ -92,13 +88,17 @@ function AppContent({
                 )}
             </Helmet>
             <FullscreenProvider fullscreenRootRef={fullscreenRootRef}>
-                <DatabaseRouteContext.Provider value={isDatabasePage}>
+                <DatabaseRouteContext.Provider value={redirect ? 'redirect' : page}>
+                    {/* Keep the sidebar mounted even when the host defers rendering its content. */}
+                    {redirect && <Redirect to={{...redirect, state: location.state}} />}
                     <ContentWrapper>
                         <NavigationWrapper
                             singleClusterMode={singleClusterMode}
                             userSettings={userSettings}
                         >
-                            <Content singleClusterMode={singleClusterMode} slots={slots} />
+                            {!redirect && (
+                                <Content singleClusterMode={singleClusterMode} slots={slots} />
+                            )}
                             <div ref={fullscreenRootRef}></div>
                         </NavigationWrapper>
                     </ContentWrapper>

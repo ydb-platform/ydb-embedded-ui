@@ -49,7 +49,7 @@ interface TenantNavigationItem {
 
 export function useTenantNavigation(): TenantNavigationItem[] | undefined {
     const location = useLocation();
-    const isDatabasePage = React.useContext(DatabaseRouteContext);
+    const isDatabasePage = React.useContext(DatabaseRouteContext) === 'database';
     const {tenantPage, coldStart} = useTenantPage();
     const handleTenantPageChange = useTenantPageChange();
 

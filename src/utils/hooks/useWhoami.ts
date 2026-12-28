@@ -1,3 +1,6 @@
+import React from 'react';
+
+import {DatabaseRouteContext} from '../../containers/Tenant/TenantContext';
 import {authenticationApi} from '../../store/reducers/authentication/authentication';
 import type {TUserToken} from '../../types/api/whoami';
 import {getUserInfo} from '../user';
@@ -30,7 +33,8 @@ export function useWhoami() {
     // create a separate whoami subscription with potentially different data.
     const useMeta = useMetaAuth() || undefined;
 
-    return authenticationApi.useWhoamiQuery({database, useMeta});
+    const redirecting = React.useContext(DatabaseRouteContext) === 'redirect';
+    return authenticationApi.useWhoamiQuery({database, useMeta}, {skip: redirecting});
 }
 
 export function useUserPermissions(): UserPermissions | undefined {

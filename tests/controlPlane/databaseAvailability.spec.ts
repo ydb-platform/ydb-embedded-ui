@@ -206,6 +206,32 @@ test('legacy name is resolved even when the host defers rendering the page', asy
     await expect(page.getByTestId('database-header')).toBeVisible({timeout: 20000});
 });
 
+for (const [params, expectedPage] of [
+    ['', 'query'],
+    ['&tenantPage=diagnostics&diagnosticsTab=monitoring', 'database'],
+]) {
+    test(`host sidebar keeps its state after redirect to ${expectedPage}`, async ({page}) => {
+        await mockApi(page, {calls: [], healthy: true});
+        await page.goto(EXTENSIONS_URL + '&database=/db&databasePage=database&deferContent');
+        const showPage = page.getByRole('button', {name: 'Show page'});
+        await showPage.click();
+        const badge = page.getByTestId('host-database');
+        await expect(badge).toHaveText('/db', {timeout: 20000});
+
+        await page.evaluate(
+            (url) => window.controlPlaneTest.navigate(url),
+            '/database?clusterName=scope-a&database=/other' + params,
+        );
+        await expect(page).toHaveURL(
+            (url) =>
+                url.searchParams.get('database') === '/other' &&
+                url.searchParams.get('databasePage') === expectedPage,
+        );
+        await expect(showPage).toHaveCount(0);
+        await expect(badge).toHaveText('/other');
+    });
+}
+
 test('legacy database links are resolved before checking permissions', async ({page}) => {
     const state: MockState = {calls: [], healthy: true};
     await mockApi(page, state);
