@@ -2,6 +2,7 @@ import type {LabelProps} from '@gravity-ui/uikit';
 import {useLocation} from 'react-router-dom';
 
 import {getTenantPath, parseQuery} from '../../../routes';
+import {useViewerNodesHandlerHasNetworkStats} from '../../../store/reducers/capabilities/hooks';
 import {TENANT_DIAGNOSTICS_TABS_IDS, TENANT_PAGE} from '../../../store/reducers/tenant/constants';
 import {tenantPageSchema} from '../../../store/reducers/tenant/types';
 import type {TenantDiagnosticsTab} from '../../../store/reducers/tenant/types';
@@ -376,6 +377,7 @@ export const getPagesByType = (
 
 export const useDiagnosticsPageLinkGetter = () => {
     const location = useLocation();
+    const hasNetworkStats = useViewerNodesHandlerHasNetworkStats();
     const queryParams = parseQuery(location);
     const currentPage = tenantPageSchema.safeParse(queryParams[TENANT_PAGE]).data;
 
@@ -384,7 +386,7 @@ export const useDiagnosticsPageLinkGetter = () => {
             ...queryParams,
             ...params,
             // Set the owning page after params so callers cannot override the tab's destination.
-            [TENANT_PAGE]: getTenantPageForDiagnosticsTab(tab, currentPage),
+            [TENANT_PAGE]: getTenantPageForDiagnosticsTab(tab, currentPage, hasNetworkStats),
             [TenantTabsGroups.diagnosticsTab]: tab,
         });
 };

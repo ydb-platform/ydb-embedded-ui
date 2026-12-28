@@ -47,9 +47,11 @@ export function getTenantPageChanges(
 export function getTenantPageForDiagnosticsTab(
     tab: TenantDiagnosticsTab,
     currentTenantPage?: TenantPage,
+    hasNetworkStats = false,
 ): TenantPage {
     if (
         tab === TENANT_DIAGNOSTICS_TABS_IDS.network &&
+        hasNetworkStats &&
         currentTenantPage === TENANT_PAGES_IDS.diagnostics
     ) {
         return currentTenantPage;

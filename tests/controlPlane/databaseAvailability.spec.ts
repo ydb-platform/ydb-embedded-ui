@@ -250,7 +250,7 @@ for (const path of ['/env-a/tenant/', '/cluster:8765/tenant/', '/database/']) {
     });
 }
 
-async function mockNetwork(page: Page) {
+async function mockNetwork(page: Page, nodesVersion: number | 'unavailable' = 20) {
     await mockApi(page, {calls: [], healthy: true, useMetaProxy: false});
     await page.route('**/meta/databases?*', (route) =>
         route.fulfill({
@@ -258,8 +258,18 @@ async function mockNetwork(page: Page) {
         }),
     );
     await page.route('**/viewer/capabilities*', (route) =>
-        route.fulfill({json: {Capabilities: {'/viewer/nodes': 20}}}),
+        nodesVersion === 'unavailable'
+            ? route.fulfill({status: 503})
+            : route.fulfill({json: {Capabilities: {'/viewer/nodes': nodesVersion}}}),
     );
+    await page.route('**/describe?*', (route) => {
+        if (new URL(route.request().url()).searchParams.get('path') !== '/db/store') {
+            return route.fallback();
+        }
+        return route.fulfill({
+            json: {PathDescription: {Self: {PathType: 'EPathTypeColumnStore', Name: 'store'}}},
+        });
+    });
 }
 
 test('Network opens the database root when the link identifies the database by ID', async ({
@@ -283,16 +293,44 @@ test('Network opens the database root when the link identifies the database by I
     expect(url.hash).toBe('#peers');
 });
 
+test('ColumnStore links to database Network when Viewer capabilities fail', async ({page}) => {
+    await mockNetwork(page, 'unavailable');
+    await page.goto(
+        '/database?clusterName=scope-a&database=/db&schema=/db/store&databasePage=diagnostics&diagnosticsTab=describe',
+    );
+    await expect(page.getByRole('tab', {name: 'Describe', selected: true})).toBeVisible();
+    const network = page.getByRole('tab', {name: 'Network'});
+    await expect(network.getByRole('link')).toHaveAttribute('href', /databasePage=database/);
+    const request = page.waitForRequest(/\/viewer\/json\/netinfo\?/);
+    await network.click();
+    await expect(page.getByTestId('database-header')).toContainText('/db');
+    await expect(page.getByRole('tab', {name: 'Network', selected: true})).toBeVisible();
+    expect(new URL((await request).url()).searchParams.get('path')).toBe('/db');
+    await page.goBack();
+    await expect(page.getByRole('tab', {name: 'Describe', selected: true})).toBeVisible();
+});
+
+for (const version of ['unavailable', 13] as const) {
+    test(`ColumnStore Network bookmarks open Database when nodes version is ${version}`, async ({
+        page,
+    }) => {
+        await mockNetwork(page, version);
+        await page.goto(
+            '/tenant?clusterName=scope-a&database=/db&schema=/db/store&tenantPage=diagnostics&diagnosticsTab=network#peers',
+        );
+        await expect(page.getByRole('tab', {name: 'Network', selected: true})).toBeVisible();
+        await expect(page.getByTestId('database-header')).toContainText('/db');
+        await expect(page).toHaveURL(
+            (url) =>
+                url.searchParams.get('databasePage') === 'database' &&
+                url.searchParams.get('schema') === '/db/store' &&
+                url.hash === '#peers',
+        );
+    });
+}
+
 test('Network keeps the ColumnStore path on legacy links and tab changes', async ({page}) => {
     await mockNetwork(page);
-    await page.route('**/describe?*', (route) => {
-        if (new URL(route.request().url()).searchParams.get('path') !== '/db/store') {
-            return route.fallback();
-        }
-        return route.fulfill({
-            json: {PathDescription: {Self: {PathType: 'EPathTypeColumnStore', Name: 'store'}}},
-        });
-    });
     const nodes = page.waitForRequest(/\/viewer\/json\/nodes\?/);
     await page.goto(
         '/tenant?clusterName=scope-a&database=/db&schema=/db/store&tenantPage=diagnostics&diagnosticsTab=network',

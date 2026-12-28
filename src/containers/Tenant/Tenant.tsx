@@ -6,6 +6,7 @@ import {Redirect, useLocation} from 'react-router-dom';
 import {DrawerContextProvider} from '../../components/Drawer/DrawerContext';
 import {LoaderWrapper} from '../../components/LoaderWrapper/LoaderWrapper';
 import SplitPane from '../../components/SplitPane';
+import {useViewerNodesHandlerHasNetworkStats} from '../../store/reducers/capabilities/hooks';
 import {useClusterWithProxy} from '../../store/reducers/cluster/cluster';
 import {setHeaderBreadcrumbs} from '../../store/reducers/header/header';
 import {useGetOverviewQuery} from '../../store/reducers/overview/overview';
@@ -54,6 +55,7 @@ interface TenantProps {
 
 export function Tenant(_props: TenantProps) {
     const useMetaProxy = useClusterWithProxy();
+    const hasNetworkStats = useViewerNodesHandlerHasNetworkStats();
     const location = useLocation();
 
     const {database, schema} = useTenantQueryParams();
@@ -127,8 +129,11 @@ export function Tenant(_props: TenantProps) {
             );
         }
 
-        // For links by ID, only the resolved path tells us whether Network targets the root.
-        if (tenantPage === TENANT_PAGES_IDS.diagnostics && schema && schema === databaseFullPath) {
+        // Only /viewer/nodes can scope Network to an object. /viewer/netinfo always uses the root.
+        if (
+            tenantPage === TENANT_PAGES_IDS.diagnostics &&
+            (!hasNetworkStats || schema === databaseFullPath)
+        ) {
             const params = new URLSearchParams(location.search);
             if (
                 params.get(TenantTabsGroups.diagnosticsTab) === TENANT_DIAGNOSTICS_TABS_IDS.network
