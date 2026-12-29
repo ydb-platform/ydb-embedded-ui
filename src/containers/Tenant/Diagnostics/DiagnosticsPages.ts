@@ -34,6 +34,7 @@ export type DatabasePagesDisplay = 'database' | 'diagnostics';
 interface GetPagesOptions {
     hasTopicData?: boolean;
     hasTopicMonitoring?: boolean;
+    hasStreamingQueryMonitoring?: boolean;
     isDatabase?: boolean;
     hasStorageUsage?: boolean;
     hasBackups?: boolean;
@@ -143,6 +144,10 @@ const topicData = {
 };
 const topicMonitoring = {
     id: TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring,
+    title: i18n('title_monitoring'),
+};
+const streamingQueryMonitoring = {
+    id: TENANT_DIAGNOSTICS_TABS_IDS.streamingQueryMonitoring,
     title: i18n('title_monitoring'),
 };
 
@@ -258,7 +263,13 @@ const EXTERNAL_TABLE_PAGES = [overview, schema, describe, access];
 
 const VIEW_PAGES = [overview, schema, describe, access];
 
-const STREAMING_QUERY_PAGES = [overview, computationGraph, describe, access];
+const STREAMING_QUERY_PAGES = [
+    overview,
+    computationGraph,
+    streamingQueryMonitoring,
+    describe,
+    access,
+];
 const SECRET_PAGES = [overview, describe, access];
 
 // verbose mapping to guarantee correct tabs for new path types
@@ -327,6 +338,9 @@ function applyFilters(pages: Page[], options: GetPagesOptions = {}) {
     }
     if (!options.hasTopicMonitoring) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring);
+    }
+    if (!options.hasStreamingQueryMonitoring) {
+        removals.push(TENANT_DIAGNOSTICS_TABS_IDS.streamingQueryMonitoring);
     }
     if (!options.hasStorageUsage) {
         removals.push(TENANT_DIAGNOSTICS_TABS_IDS.storageUsage);

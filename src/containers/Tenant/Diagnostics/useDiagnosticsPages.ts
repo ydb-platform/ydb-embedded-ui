@@ -83,6 +83,7 @@ export function useDiagnosticsPages({
         const pages = getPagesByType(type, subType, {
             hasTopicData,
             hasTopicMonitoring: Boolean(uiFactory.renderMonitoring?.topic),
+            hasStreamingQueryMonitoring: Boolean(uiFactory.renderMonitoring?.streamingQuery),
             isDatabase,
             hasStorageUsage,
             hasBackups: canShowTenantBackupsTab(controlPlane, controlPlaneError),

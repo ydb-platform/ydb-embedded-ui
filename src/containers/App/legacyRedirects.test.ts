@@ -86,6 +86,7 @@ describe('legacyRedirects', () => {
             'access',
             'storageUsage',
             'topicMonitoring',
+            'streamingQueryMonitoring',
         ])('keeps %s in Diagnostics', (tab) => {
             const result = redirect('?tenantPage=diagnostics&diagnosticsTab=' + tab, '/tenant');
             expect(result?.pathname).toBe('/database');

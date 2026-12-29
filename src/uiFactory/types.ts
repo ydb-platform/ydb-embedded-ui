@@ -386,16 +386,22 @@ export type RenderEvents = (props: {
 export interface RenderMonitoring {
     database?: (props: {database: string; databaseFullPath?: string}) => React.ReactNode;
     topic?: (props: TopicMonitoringProps) => React.ReactNode;
+    streamingQuery?: (props: StreamingQueryMonitoringProps) => React.ReactNode;
 }
 
-export interface TopicMonitoringProps {
+interface SchemaObjectMonitoringProps {
     environment?: string;
     clusterName?: string;
     backend?: string;
     database: string;
     databaseFullPath: string;
-    /** Full schema path used by the topic API. */
+    /** Full schema path of the selected object, including the database path. */
     path: string;
+}
+
+export type StreamingQueryMonitoringProps = SchemaObjectMonitoringProps;
+
+export interface TopicMonitoringProps extends SchemaObjectMonitoringProps {
     /** Topic path relative to the database, without a leading slash. */
     topic: string;
 }

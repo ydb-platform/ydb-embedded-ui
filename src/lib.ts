@@ -92,6 +92,7 @@ export type {
     RenderHealthcheckAssistantAction,
     RenderQueryAssistantAction,
     ResolveUser,
+    StreamingQueryMonitoringProps,
     TopicMonitoringProps,
     HealthcheckDrawerExtensionProps,
 } from './uiFactory/types';

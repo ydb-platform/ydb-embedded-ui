@@ -66,30 +66,24 @@ function Diagnostics({
         accessBadge: uiFactory.access?.getTabBadge?.({capabilities}),
     });
 
-    const activeTab = React.useMemo(() => {
-        let activeTab = pages.find((el) => el.id === diagnosticsTab);
-        if (!activeTab) {
-            activeTab = pages[0];
-        }
-
-        return activeTab;
-    }, [diagnosticsTab, pages]);
+    const activeTab = pages.find((page) => page.id === diagnosticsTab) ?? pages[0];
 
     // At a cold start the requested tab may be hidden; it is kept in the URL and opens
     // once the runtime responds.
     const {coldStart} = useDatabaseRuntimeState();
     // Resolving a database ID changes the describe request. Keep the requested tab
     // until the new response identifies the schema object.
-    const waitingForTopicType =
-        diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring &&
-        Boolean(uiFactory.renderMonitoring?.topic) &&
-        path !== databaseFullPath &&
-        !type;
+    const hasObjectMonitoringRenderer =
+        (diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring &&
+            Boolean(uiFactory.renderMonitoring?.topic)) ||
+        (diagnosticsTab === TENANT_DIAGNOSTICS_TABS_IDS.streamingQueryMonitoring &&
+            Boolean(uiFactory.renderMonitoring?.streamingQuery));
+    const waitingForType = hasObjectMonitoringRenderer && path !== databaseFullPath && !type;
     React.useEffect(() => {
-        if (!coldStart && !waitingForTopicType && activeTab && activeTab.id !== diagnosticsTab) {
+        if (!coldStart && !waitingForType && activeTab && activeTab.id !== diagnosticsTab) {
             dispatch(setDiagnosticsTab(activeTab.id));
         }
-    }, [activeTab, coldStart, waitingForTopicType, diagnosticsTab, dispatch]);
+    }, [activeTab, coldStart, waitingForType, diagnosticsTab, dispatch]);
 
     const renderTabContent = () => {
         return renderDiagnosticsTabContent({

@@ -9,6 +9,7 @@ import type {
     DatabaseRow,
     DatabasesViewProps,
     QueryAssistantActionProps,
+    StreamingQueryMonitoringProps,
     TopicMonitoringProps,
 } from '../../src/lib';
 import {
@@ -65,6 +66,10 @@ function ExternalExtension({
             {data?.ControlPlane?.id}:{data?.ControlPlane?.name}
         </div>
     );
+}
+
+function renderStreamingQueryMonitoring(props: StreamingQueryMonitoringProps) {
+    return <div data-qa="streaming-query-monitoring">{JSON.stringify(props)}</div>;
 }
 
 function renderTopicMonitoring(props: TopicMonitoringProps) {
@@ -242,6 +247,9 @@ configureUIFactory({
             <ExternalExtension database={database} kind="monitoring" fullPath={databaseFullPath} />
         ),
         topic: databasesFixture.has('topicMonitoringFixture') ? renderTopicMonitoring : undefined,
+        streamingQuery: databasesFixture.has('streamingQueryMonitoringFixture')
+            ? renderStreamingQueryMonitoring
+            : undefined,
     },
     renderQueryAssistantAction: databasesFixture.has('queryAssistantFixture')
         ? (props) => <QueryAssistantExtension {...props} />
