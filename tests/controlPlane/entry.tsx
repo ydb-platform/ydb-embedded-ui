@@ -16,7 +16,9 @@ import {
     AsideNavigation,
     DatabaseSearch,
     DatabaseTable,
+    DatabaseTableLayout,
     MultiClusterApp,
+    TableGroup,
     TopicConsumerSelect,
     componentsRegistry,
     useDatabaseTable,
@@ -144,6 +146,37 @@ function QueryAssistantExtension(props: QueryAssistantActionProps) {
     );
 }
 
+function GroupedDatabasesView(model: DatabasesViewProps) {
+    const {columns, tableProps} = useDatabaseTable(model);
+    return (
+        <DatabaseTableLayout
+            model={model}
+            count={model.filteredRows.length}
+            controls={<DatabaseSearch filters={model.filters} />}
+            extraControls={null}
+            sortOrder={tableProps.sortOrder}
+        >
+            {['Busy', 'Idle'].map((title) => {
+                const rows = model.filteredRows.filter(
+                    (row) => (Number(row.CoresUsed) >= 1 ? 'Busy' : 'Idle') === title,
+                );
+                return rows.length ? (
+                    <TableGroup
+                        key={title}
+                        title={title}
+                        entityName="Databases"
+                        count={rows.length}
+                        expanded
+                        onIsExpandedChange={() => {}}
+                    >
+                        <DatabaseTable {...tableProps} rows={rows} columns={[columns[0]]} />
+                    </TableGroup>
+                ) : null;
+            })}
+        </DatabaseTableLayout>
+    );
+}
+
 // Exercise the public table hook with a required, host-owned row field.
 function ExtendedDatabasesView(model: DatabasesViewProps) {
     type Row = DatabaseRow & {criticality: number};
@@ -261,6 +294,10 @@ configureUIFactory({
         throw new Error('Runtime delete callback must not be available without runtime');
     },
 });
+
+if (databasesFixture.has('groupedTableFixture')) {
+    configureUIFactory({DatabasesView: GroupedDatabasesView});
+}
 
 if (databasesFixture.has('extendedTableFixture')) {
     configureUIFactory({DatabasesView: ExtendedDatabasesView});

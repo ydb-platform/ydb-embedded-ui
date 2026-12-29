@@ -104,6 +104,7 @@ export function DataTableKeyboardNavigation<T>({
             const row = order.data[indices[index]];
             return row === undefined ? undefined : getRowKey?.(row);
         },
+        clearOnMissingKey: true,
         findRowIndex: getRowKey ? (key) => indexByKey.get(key) : undefined,
         getRowLabel: getRowLabel
             ? (index) => {

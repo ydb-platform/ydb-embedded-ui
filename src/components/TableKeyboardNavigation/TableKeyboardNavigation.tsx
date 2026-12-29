@@ -15,6 +15,9 @@ interface Scope {
     containerRef?: React.RefObject<HTMLElement>;
     adapters: Set<Adapter>;
     activeAdapter?: Adapter;
+    // If a refresh removes the selected row or its entire group, Enter must
+    // wait for an arrow key or a search reset before opening the first row.
+    selectionLost?: boolean;
     listeners: Set<() => void>;
     announcementRef: React.RefObject<HTMLDivElement>;
 }
@@ -42,6 +45,7 @@ function isVisible(element: HTMLElement) {
 
 function resetScope(scope: Scope) {
     scope.activeAdapter = undefined;
+    scope.selectionLost = false;
     scope.adapters.forEach((adapter) => adapter.select(undefined));
     updateAnnouncement(scope, '');
 }
@@ -112,6 +116,14 @@ function resolveTable(scope: Scope, target: HTMLElement) {
     return {table, tables};
 }
 
+function getActivationIndex(table: Adapter) {
+    const selected = table.getSelected();
+    if (selected !== undefined) {
+        return selected;
+    }
+    return table.scope.selectionLost ? undefined : table.getFirst();
+}
+
 function handleKeyDown(scope: Scope, event: KeyboardEvent) {
     if (
         !scope.enabled ||
@@ -139,7 +151,7 @@ function handleKeyDown(scope: Scope, event: KeyboardEvent) {
     if (event.key === 'Enter') {
         if (table.activate) {
             event.preventDefault();
-            const index = table.getSelected() ?? table.getFirst();
+            const index = getActivationIndex(table);
             if (!event.repeat && index !== undefined) {
                 table.activate(index);
             }
@@ -166,8 +178,10 @@ function moveSelection(table: Adapter, tables: Adapter[], step: number) {
             index = adjacentIndex;
         }
     }
-    table.scope.activeAdapter = destination;
-    for (const adapter of table.scope.adapters) {
+    const {scope} = table;
+    scope.selectionLost = false;
+    scope.activeAdapter = destination;
+    for (const adapter of scope.adapters) {
         adapter.select(adapter === destination ? (index ?? initial) : undefined);
     }
 }
@@ -288,6 +302,8 @@ interface AdapterOptions {
     getRowKey?: (index: number) => string | number | undefined;
     getRowLabel?: (index: number) => string | undefined;
     findRowIndex?: (key: string | number, previousIndex: number) => number | undefined;
+    /** Clear selection when the key disappears. Paginated tables keep the position after loading. */
+    clearOnMissingKey?: boolean;
     getRowLookupRevision?: (revision?: string) => string | undefined;
     isRowLookupPending?: (revision: string | undefined) => boolean;
     subscribe?: (listener: () => void) => () => void;
@@ -337,6 +353,9 @@ export function useTableKeyboardAdapter(options: AdapterOptions) {
                 findRowIndex
                     ? findRowIndex(current.key, current.index)
                     : current.index;
+            if (matchedIndex === undefined && optionsRef.current.clearOnMissingKey) {
+                return undefined;
+            }
             if (matchedIndex === undefined && isRowLookupPending?.(current.lookupRevision)) {
                 next = {
                     ...current,
@@ -375,9 +394,21 @@ export function useTableKeyboardAdapter(options: AdapterOptions) {
         getSelection,
         getSelection,
     );
+    const markSelectionLost = React.useCallback(() => {
+        if (
+            scope &&
+            optionsRef.current.clearOnMissingKey &&
+            selectedRef.current?.key !== undefined
+        ) {
+            scope.selectionLost = true;
+        }
+    }, [scope]);
     React.useLayoutEffect(() => {
+        if (!selection) {
+            markSelectionLost();
+        }
         selectedRef.current = selection;
-    }, [selection]);
+    }, [selection, markSelectionLost]);
     const select = React.useCallback((index: number | undefined) => {
         const next =
             index === undefined
@@ -430,11 +461,12 @@ export function useTableKeyboardAdapter(options: AdapterOptions) {
         return () => {
             scope.adapters.delete(adapter);
             if (scope.activeAdapter === adapter) {
+                markSelectionLost();
                 scope.activeAdapter = undefined;
                 updateAnnouncement(scope, '');
             }
         };
-    }, [scope, element, select, getSelected]);
+    }, [scope, element, select, getSelected, getSelection, markSelectionLost]);
     React.useEffect(() => {
         if (!scope || !element || scope.activeAdapter?.element !== element) {
             return undefined;
