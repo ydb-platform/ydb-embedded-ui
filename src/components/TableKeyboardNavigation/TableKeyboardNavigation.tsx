@@ -15,7 +15,8 @@ interface Scope {
     containerRef?: React.RefObject<HTMLElement>;
     adapters: Set<Adapter>;
     activeAdapter?: Adapter;
-    // The table itself may disappear. Enter must still wait for a new selection.
+    // If a refresh removes the selected row or its entire group, Enter must
+    // wait for an arrow key or a search reset before opening the first row.
     selectionLost?: boolean;
     listeners: Set<() => void>;
     announcementRef: React.RefObject<HTMLDivElement>;
@@ -115,6 +116,14 @@ function resolveTable(scope: Scope, target: HTMLElement) {
     return {table, tables};
 }
 
+function getActivationIndex(table: Adapter) {
+    const selected = table.getSelected();
+    if (selected !== undefined) {
+        return selected;
+    }
+    return table.scope.selectionLost ? undefined : table.getFirst();
+}
+
 function handleKeyDown(scope: Scope, event: KeyboardEvent) {
     if (
         !scope.enabled ||
@@ -142,8 +151,7 @@ function handleKeyDown(scope: Scope, event: KeyboardEvent) {
     if (event.key === 'Enter') {
         if (table.activate) {
             event.preventDefault();
-            const index =
-                table.getSelected() ?? (scope.selectionLost ? undefined : table.getFirst());
+            const index = getActivationIndex(table);
             if (!event.repeat && index !== undefined) {
                 table.activate(index);
             }
@@ -294,7 +302,7 @@ interface AdapterOptions {
     getRowKey?: (index: number) => string | number | undefined;
     getRowLabel?: (index: number) => string | undefined;
     findRowIndex?: (key: string | number, previousIndex: number) => number | undefined;
-    /** A complete table can tell that the row is gone. A paginated table may still be loading it. */
+    /** Clear selection when the key disappears. Paginated tables keep the position after loading. */
     clearOnMissingKey?: boolean;
     getRowLookupRevision?: (revision?: string) => string | undefined;
     isRowLookupPending?: (revision: string | undefined) => boolean;
