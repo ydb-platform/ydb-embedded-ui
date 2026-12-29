@@ -953,6 +953,118 @@ test('a custom Databases view combines standard columns with a required host fie
     await expect(row.getByText('Level 3', {exact: true})).toBeVisible();
 });
 
+test.describe('Keyboard selection on database refresh', () => {
+    async function selectSales(page: Page, databases: TTenant[], grouped = true) {
+        await page.clock.install();
+        await page.addInitScript(() => localStorage.setItem('auto-refresh-interval', '15000'));
+        await mockDatabases(page, databases);
+        await page.goto(databasesUrl + (grouped ? '&groupedTableFixture' : ''));
+        const search = page.getByPlaceholder('Database name');
+        const focused = page.locator('.ydb-keyboard-focused-row');
+        await expect(page.getByRole('link', {name: 'sales', exact: true})).toBeVisible();
+        await page.mouse.move(0, 0);
+        await search.press('ArrowUp');
+        await expect(focused).toContainText('sales');
+        await page.evaluate(() => {
+            window.open = (url) => {
+                document.body.dataset.openedDatabase = String(url);
+                return null;
+            };
+        });
+        return {search, focused};
+    }
+
+    const sales: TTenant = {
+        Name: '/db/sales',
+        Id: 'sales-id',
+        Type: 'Dedicated',
+        Cluster: 'beta',
+        CoresUsed: 2,
+    };
+    const orders: TTenant = {
+        Name: '/db/orders',
+        Type: 'Dedicated',
+        Cluster: 'alpha',
+        CoresUsed: 0.5,
+    };
+
+    for (const keepSource of [true, false]) {
+        const source = keepSource ? 'stays open' : 'disappears';
+        test(`Moving a database clears selection when its original group ${source}`, async ({
+            page,
+        }) => {
+            const databases = [sales, orders];
+            if (keepSource) {
+                databases.push({...orders, CoresUsed: 2, Name: '/db/reports'});
+            }
+            const {search, focused} = await selectSales(page, databases);
+            databases[0] = {...sales, CoresUsed: 0.5};
+            await page.clock.fastForward(15000);
+            await expect(page.getByRole('button', {name: /Idle.*2/})).toBeVisible();
+            await expect(focused).toHaveCount(0);
+            await search.press('Enter');
+            await expect(page.locator('body')).not.toHaveAttribute('data-opened-database');
+
+            // Returning to the original group must not revive the lost selection.
+            databases[0] = sales;
+            await page.clock.fastForward(15000);
+            await expect(page.getByRole('button', {name: /Idle.*1/})).toBeVisible();
+            await expect(focused).toHaveCount(0);
+            await search.press('Enter');
+            await expect(page.locator('body')).not.toHaveAttribute('data-opened-database');
+            await search.press('ArrowUp');
+            await expect(focused).toContainText('sales');
+            await search.press('Enter');
+            await expect(page.locator('body')).toHaveAttribute('data-opened-database', /sales/);
+        });
+    }
+
+    test('Reordering within a group keeps the selection and a new search resets it', async ({
+        page,
+    }) => {
+        const databases = [sales, {...orders, CoresUsed: 2}];
+        const {search, focused} = await selectSales(page, databases);
+        databases.reverse();
+        await page.clock.fastForward(15000);
+        await expect(page.getByRole('link', {name: /^(orders|sales)$/}).first()).toHaveText(
+            'orders',
+        );
+        await expect(focused).toContainText('sales');
+        await search.press('Enter');
+        await expect(page.locator('body')).toHaveAttribute('data-opened-database', /sales/);
+        databases.pop();
+        await page.clock.fastForward(15000);
+        await expect(focused).toHaveCount(0);
+        await search.fill('orders');
+        await expect(page).toHaveURL(/[?&]search=orders/);
+        await search.press('Enter');
+        await expect(page.locator('body')).toHaveAttribute('data-opened-database', /orders/);
+    });
+
+    for (const empty of [false, true]) {
+        const transition = empty ? 'after an empty response' : 'in one refresh';
+        test(`Enter ignores a replacement in a flat list ${transition}`, async ({page}) => {
+            const databases = [sales];
+            const {search, focused} = await selectSales(page, databases, false);
+            if (empty) {
+                databases.pop();
+                await page.clock.fastForward(15000);
+                await expect(page.getByRole('link', {name: 'sales', exact: true})).toHaveCount(0);
+            }
+            databases[0] = orders;
+            await page.clock.fastForward(15000);
+            await expect(page.getByRole('link', {name: 'orders', exact: true})).toBeVisible();
+            await expect(focused).toHaveCount(0);
+            await search.press('Enter');
+            await expect(page.locator('body')).not.toHaveAttribute('data-opened-database');
+            await search.press('ArrowDown');
+            await expect(focused).toContainText('orders');
+            await search.press('Enter');
+            await expect(page.locator('body')).toHaveAttribute('data-opened-database', /orders/);
+        });
+    }
+});
+
 const healthcheckListUrl = databasesUrl + '&databasesViewFixture&healthcheckFixture';
 const ordersDatabase: TTenant = {
     Name: '/db/orders',
