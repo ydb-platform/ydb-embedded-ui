@@ -187,6 +187,27 @@ describe('DiagnosticsPages', () => {
         expect(pages.map((page) => page.id)).toContain(TENANT_DIAGNOSTICS_TABS_IDS.backups);
     });
 
+    test('only exposes streaming query monitoring for streaming queries with a host renderer', () => {
+        const id = TENANT_DIAGNOSTICS_TABS_IDS.streamingQueryMonitoring;
+        const options = {...BASE_OPTIONS, hasMonitoring: false, hasStreamingQueryMonitoring: true};
+        const pages = getPagesByType(EPathType.EPathTypeStreamingQuery, undefined, options);
+
+        expect(pages.map((page) => page.id)).toEqual([
+            TENANT_DIAGNOSTICS_TABS_IDS.overview,
+            TENANT_DIAGNOSTICS_TABS_IDS.computationGraph,
+            id,
+            TENANT_DIAGNOSTICS_TABS_IDS.describe,
+            TENANT_DIAGNOSTICS_TABS_IDS.access,
+        ]);
+        expect(pages).toContainEqual({id, title: 'Monitoring'});
+        for (const otherPages of [
+            getPagesByType(EPathType.EPathTypePersQueueGroup, undefined, options),
+            getPagesByType(undefined, undefined, {...options, isDatabase: true}),
+        ]) {
+            expect(otherPages.map((page) => page.id)).not.toContain(id);
+        }
+    });
+
     test('streaming query pages include computationGraph in order', () => {
         const pages = getPagesByType(EPathType.EPathTypeStreamingQuery, undefined, BASE_OPTIONS);
 

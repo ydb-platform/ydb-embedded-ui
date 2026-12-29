@@ -43,9 +43,8 @@ interface DiagnosticsTabContentOptions {
     scrollContainerRef: React.RefObject<HTMLDivElement>;
 }
 
-type DiagnosticsTabRenderer = (
-    options: Omit<DiagnosticsTabContentOptions, 'activeTabId'>,
-) => React.ReactNode;
+type DiagnosticsTabOptions = Omit<DiagnosticsTabContentOptions, 'activeTabId'>;
+type DiagnosticsTabRenderer = (options: DiagnosticsTabOptions) => React.ReactNode;
 
 function DatabaseOverview(props: React.ComponentProps<typeof TenantOverview>) {
     const {coldStart} = useDatabaseRuntimeState();
@@ -66,6 +65,33 @@ function wrapMonitoringContent(content: React.ReactNode) {
         content
     ) : (
         <div className={b('monitoring-content')}>{content}</div>
+    );
+}
+
+function renderSchemaObjectMonitoring(
+    kind: 'topic' | 'streamingQuery',
+    {path, databaseFullPath, database, clusterName}: DiagnosticsTabOptions,
+) {
+    const resolvedDatabasePath = resolveDatabasePath(database, databaseFullPath);
+    if (!resolvedDatabasePath) {
+        return wrapMonitoringContent(
+            <ResponseError error={i18n('alert_database-information-not-available')} />,
+        );
+    }
+
+    const props = {
+        environment,
+        clusterName,
+        backend,
+        database,
+        databaseFullPath: resolvedDatabasePath,
+        path,
+    };
+    const monitoring = uiFactory.renderMonitoring;
+    return wrapMonitoringContent(
+        kind === 'topic'
+            ? monitoring?.topic?.({...props, topic: transformPath(path, resolvedDatabasePath)})
+            : monitoring?.streamingQuery?.(props),
     );
 }
 
@@ -181,31 +207,10 @@ const diagnosticsTabRenderers: Record<TenantDiagnosticsTab, DiagnosticsTabRender
             scrollContainerRef={scrollContainerRef}
         />
     ),
-    [TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring]: ({
-        path,
-        databaseFullPath,
-        database,
-        clusterName,
-    }) => {
-        const resolvedDatabasePath = resolveDatabasePath(database, databaseFullPath);
-        if (!resolvedDatabasePath) {
-            return wrapMonitoringContent(
-                <ResponseError error={i18n('alert_database-information-not-available')} />,
-            );
-        }
-
-        return wrapMonitoringContent(
-            uiFactory.renderMonitoring?.topic?.({
-                environment,
-                clusterName,
-                backend,
-                database,
-                databaseFullPath: resolvedDatabasePath,
-                path,
-                topic: transformPath(path, resolvedDatabasePath),
-            }),
-        );
-    },
+    [TENANT_DIAGNOSTICS_TABS_IDS.topicMonitoring]: (options) =>
+        renderSchemaObjectMonitoring('topic', options),
+    [TENANT_DIAGNOSTICS_TABS_IDS.streamingQueryMonitoring]: (options) =>
+        renderSchemaObjectMonitoring('streamingQuery', options),
     [TENANT_DIAGNOSTICS_TABS_IDS.configs]: ({database, scrollContainerRef}) => (
         <Configs database={database} scrollContainerRef={scrollContainerRef} />
     ),

@@ -99,6 +99,109 @@ test("opens the host's Replications tab", async ({page}) => {
             url.searchParams.get('diagnosticsTab') === 'replications',
     );
 });
+
+async function mockDescribe(page: Page, pathPrefix: string, pathType: string) {
+    await page.route(/\/describe\?/, (route) => {
+        const path = new URL(route.request().url()).searchParams.get('path');
+        if (!path?.startsWith(pathPrefix)) {
+            return route.fallback();
+        }
+        return route.fulfill({
+            json: {
+                Path: path,
+                PathDescription: {
+                    Self: {Name: path.split('/').pop(), PathType: pathType},
+                },
+            },
+        });
+    });
+}
+
+async function mockStreamingQuery(page: Page) {
+    await mockApi(page, {});
+    await mockDescribe(page, '/db/queries/', 'EPathTypeStreamingQuery');
+    const path = '/db/queries/orders';
+    const url = `/env-a/database?database=/db&clusterName=scope-a&databasePage=diagnostics&schema=${path}`;
+    const dashboard = page.getByTestId('streaming-query-monitoring');
+    return {
+        path,
+        url,
+        dashboard,
+        dashboardProps: () => dashboard.evaluate((node) => JSON.parse(node.textContent || '{}')),
+    };
+}
+
+test('streaming query monitoring requires its own renderer and follows the selected query', async ({
+    page,
+}) => {
+    const {url, path, dashboardProps} = await mockStreamingQuery(page);
+    const tab = page.locator('a[data-tab="streamingQueryMonitoring"]');
+    await page.goto(url + '&topicMonitoringFixture&diagnosticsTab=streamingQueryMonitoring');
+    await expect(page.locator('a[data-tab="computationGraph"]')).toBeVisible();
+    await expect(tab).toHaveCount(0);
+    await expect(page).toHaveURL(
+        (current) => current.searchParams.get('diagnosticsTab') === 'overview',
+    );
+
+    const enabled = url + '&streamingQueryMonitoringFixture';
+    await page.goto(enabled + '&diagnosticsTab=describe');
+    await tab.click();
+    await expect(page).toHaveURL(
+        (current) =>
+            current.searchParams.get('databasePage') === 'diagnostics' &&
+            current.searchParams.get('diagnosticsTab') === 'streamingQueryMonitoring',
+    );
+    const query = {
+        environment: 'env-a',
+        clusterName: 'scope-a',
+        database: '/db',
+        databaseFullPath: '/db',
+        path,
+    };
+    await expect.poll(dashboardProps).toEqual(query);
+
+    const next = enabled.replace('scope-a', 'scope-b').replace('/orders', '/invoices');
+    await page.evaluate(
+        (target) => window.controlPlaneTest.navigate(target),
+        next + '&diagnosticsTab=streamingQueryMonitoring&backend=/other-backend',
+    );
+    await expect.poll(dashboardProps).toEqual({
+        ...query,
+        clusterName: 'scope-b',
+        backend: '/other-backend',
+        path: '/db/queries/invoices',
+    });
+});
+
+test('streaming query monitoring keeps a deep link while resolving the database ID', async ({
+    page,
+}) => {
+    const {url, path, dashboard, dashboardProps} = await mockStreamingQuery(page);
+    let available = false;
+    await page.route(/\/meta\/databases\?/, (route) =>
+        available
+            ? route.fulfill({json: {databases: [{Id: 'cp-id', Name: '/db', Type: 'Dedicated'}]}})
+            : route.fulfill({status: 503}),
+    );
+    await page.goto(
+        url.replace('database=/db', 'database=cp-id') +
+            '&streamingQueryMonitoringFixture&diagnosticsTab=streamingQueryMonitoring',
+    );
+    await expect(
+        page.getByText('Database information is not available', {exact: true}),
+    ).toBeVisible();
+    await expect(dashboard).toHaveCount(0);
+    available = true;
+    await page.getByRole('button', {name: 'Refresh', exact: true}).click();
+    await expect
+        .poll(dashboardProps)
+        .toMatchObject({database: 'cp-id', databaseFullPath: '/db', path});
+    await expect(page.getByRole('tab', {name: 'Monitoring', selected: true})).toBeVisible();
+    await expect(page).toHaveURL(
+        (current) => current.searchParams.get('diagnosticsTab') === 'streamingQueryMonitoring',
+    );
+});
+
 async function mockTopic(page: Page) {
     await mockApi(page, {});
     const path = '/db/events/orders';
@@ -127,20 +230,7 @@ async function mockTopic(page: Page) {
     const consumerRequests: (string | null)[] = [];
     const error = page.getByText('Failed to describe topic', {exact: true});
     await page.route(/\/nodelist\?/, (route) => route.fulfill({json: []}));
-    await page.route(/\/describe\?/, (route) => {
-        const schemaPath = new URL(route.request().url()).searchParams.get('path');
-        if (!schemaPath?.startsWith('/db/events/')) {
-            return route.fallback();
-        }
-        return route.fulfill({
-            json: {
-                Path: schemaPath,
-                PathDescription: {
-                    Self: {Name: schemaPath.split('/').pop(), PathType: 'EPathTypePersQueueGroup'},
-                },
-            },
-        });
-    });
+    await mockDescribe(page, '/db/events/', 'EPathTypePersQueueGroup');
     await page.route(/\/describe_topic\?/, (route) => {
         describeTopic.calls++;
         const {status} = describeTopic;
