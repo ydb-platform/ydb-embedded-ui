@@ -1,5 +1,27 @@
 # Changelog
 
+## [26.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v25.0.0...v26.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **tenant:** remove legacy database navigation ([#4788](https://github.com/ydb-platform/ydb-embedded-ui/issues/4788))
+
+### Features
+
+* add an optional monitoring tab for streaming queries ([#4799](https://github.com/ydb-platform/ydb-embedded-ui/issues/4799)) ([b91574a](https://github.com/ydb-platform/ydb-embedded-ui/commit/b91574a567585510f7d8d53e4d87bf30b592f81f))
+* **search:** match cluster and database names in either layout ([#4794](https://github.com/ydb-platform/ydb-embedded-ui/issues/4794)) ([7dc40ec](https://github.com/ydb-platform/ydb-embedded-ui/commit/7dc40ecd7a3080e40420b622b319590d911d6935))
+
+
+### Bug Fixes
+
+* **tables:** clear keyboard selection when a row leaves the table ([#4801](https://github.com/ydb-platform/ydb-embedded-ui/issues/4801)) ([995cfb4](https://github.com/ydb-platform/ydb-embedded-ui/commit/995cfb422058da31fb73c626c48c1b9c0c2526b3))
+
+
+### Code Refactoring
+
+* **tenant:** remove legacy database navigation ([#4788](https://github.com/ydb-platform/ydb-embedded-ui/issues/4788)) ([654250e](https://github.com/ydb-platform/ydb-embedded-ui/commit/654250e73e39e805134e1481e4d8d8956476f02d))
+
 ## [25.0.0](https://github.com/ydb-platform/ydb-embedded-ui/compare/v24.2.1...v25.0.0) (2026-12-28)
 
 
