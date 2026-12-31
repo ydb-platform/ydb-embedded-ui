@@ -1,0 +1,286 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e5]:
+    - generic [ref=e8]:
+      - img [ref=e13] [cursor=pointer]:
+        - img [ref=e14]
+      - list [ref=e21]:
+        - generic [ref=e22]:
+          - listitem [ref=e23]:
+            - link [ref=e28] [cursor=pointer]:
+              - /url: /database?diagnosticsTab=overview&database=%2Flocal&schema=%2Flocal&databasePage=database
+              - img [ref=e31]:
+                - img [ref=e32]
+          - listitem [ref=e34]:
+            - link [ref=e39] [cursor=pointer]:
+              - /url: /database?diagnosticsTab=overview&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics
+              - img [ref=e42]:
+                - img [ref=e43]
+          - listitem [ref=e45]:
+            - link [ref=e50] [cursor=pointer]:
+              - /url: /database?diagnosticsTab=overview&database=%2Flocal&schema=%2Flocal&databasePage=query
+              - img [ref=e53]:
+                - img [ref=e54]
+      - generic [ref=e56]:
+        - button [ref=e57] [cursor=pointer]:
+          - img [ref=e60]:
+            - img [ref=e61]
+        - button [ref=e63] [cursor=pointer]:
+          - img [ref=e66]:
+            - img [ref=e67]
+        - button [ref=e69] [cursor=pointer]:
+          - img [ref=e72]:
+            - img [ref=e73]
+      - button [ref=e75] [cursor=pointer]:
+        - img [ref=e76]:
+          - img [ref=e77]
+    - generic [ref=e80]:
+      - banner [ref=e81]:
+        - list [ref=e82]:
+          - listitem [ref=e83]:
+            - button [ref=e85] [cursor=pointer]:
+              - generic [ref=e87]: ...
+            - generic [ref=e88]: /
+          - listitem [ref=e89]:
+            - link [disabled] [ref=e90]:
+              - generic [ref=e92]: local
+          - listitem [ref=e93]:
+            - generic [ref=e94]:
+              - generic [ref=e95]:
+                - button [ref=e96] [cursor=pointer]:
+                  - generic:
+                    - generic:
+                      - img:
+                        - img
+                - button [ref=e97] [cursor=pointer]:
+                  - img [ref=e100]:
+                    - img [ref=e101]
+              - generic [ref=e104] [cursor=pointer]:
+                - img [ref=e106]:
+                  - img [ref=e107]
+                - button [ref=e109]:
+                  - generic [ref=e112]:
+                    - text: "Good: 1 issue"
+                    - img [ref=e113]:
+                      - img [ref=e114]
+        - generic [ref=e116]:
+          - link [ref=e117] [cursor=pointer]:
+            - /url: http://localhost:8765/internal
+            - img [ref=e120]:
+              - img [ref=e121]
+            - generic [ref=e123]: Developer UI
+          - button [ref=e126] [cursor=pointer]:
+            - img [ref=e129]:
+              - img [ref=e130]
+      - main [ref=e132]:
+        - generic [ref=e135]:
+          - generic [ref=e136]:
+            - generic [ref=e139]:
+              - generic [ref=e140]: Navigation
+              - generic [ref=e144]:
+                - generic [ref=e147] [cursor=pointer]:
+                  - button [ref=e148]
+                  - img [ref=e151]
+                - generic [ref=e155] [cursor=pointer]:
+                  - button [ref=e156]
+                  - img [ref=e159]
+                - generic [ref=e163] [cursor=pointer]:
+                  - button [ref=e164]
+                  - img [ref=e167]
+                - img [ref=e174] [cursor=pointer]
+            - generic [ref=e176]:
+              - button [ref=e177] [cursor=pointer]:
+                - img [ref=e180]:
+                  - img [ref=e181]
+              - button [ref=e183] [cursor=pointer]:
+                - img [ref=e186]:
+                  - img [ref=e187]
+          - generic [ref=e192]:
+            - tablist [ref=e194]:
+              - tab [selected] [ref=e195] [cursor=pointer]:
+                - link [ref=e198]:
+                  - /url: /database?diagnosticsTab=overview&database=%2Flocal&schema=%2Flocal&databasePage=query&queryTab=newQuery
+                  - text: Editor
+              - tab [ref=e199] [cursor=pointer]:
+                - link [ref=e202]:
+                  - /url: /database?diagnosticsTab=overview&database=%2Flocal&schema=%2Flocal&databasePage=query&queryTab=history
+                  - text: History
+              - tab [ref=e203] [cursor=pointer]:
+                - link [ref=e206]:
+                  - /url: /database?diagnosticsTab=overview&database=%2Flocal&schema=%2Flocal&databasePage=query&queryTab=saved
+                  - text: Saved
+            - generic [ref=e210]:
+              - generic [ref=e211]:
+                - tablist [ref=e212]:
+                  - tab [selected] [ref=e213] [cursor=pointer]:
+                    - generic [ref=e217]: New Query
+                - button [ref=e219] [cursor=pointer]:
+                  - img [ref=e222]:
+                    - img [ref=e223]
+              - code [ref=e228]:
+                - generic [ref=e229]:
+                  - generic [ref=e234]: "1"
+                  - textbox [ref=e241]
+              - generic [ref=e242]:
+                - generic [ref=e243]:
+                  - generic [ref=e244]:
+                    - button [disabled]:
+                      - generic:
+                        - generic:
+                          - img:
+                            - img
+                      - generic: Run
+                  - generic [ref=e245]:
+                    - button [disabled]:
+                      - generic: Explain
+                  - generic [ref=e246]:
+                    - button [disabled]:
+                      - generic: Explain Analyze
+                  - button [pressed] [ref=e247] [cursor=pointer]:
+                    - img [ref=e250]:
+                      - img [ref=e251]
+                    - generic [ref=e254]: (2)
+                  - separator [ref=e255]
+                  - button [ref=e256] [cursor=pointer]:
+                    - img [ref=e259]:
+                      - img [ref=e260]
+                - button [ref=e264] [cursor=pointer]:
+                  - img [ref=e267]
+                  - generic [ref=e269]: New query
+  - dialog "Query Settings" [ref=e277]:
+    - generic [ref=e278]:
+      - button "Close dialog" [ref=e280] [cursor=pointer]:
+        - img [ref=e283]:
+          - img [ref=e284]
+      - generic [ref=e287]: Query Settings
+      - generic [ref=e288]:
+        - group [ref=e289]:
+          - generic [ref=e290]:
+            - generic [ref=e291]:
+              - generic [ref=e293]: Statistic collection
+              - generic [ref=e294]:
+                - radiogroup "Statistic collection" [ref=e295]:
+                  - generic [ref=e296] [cursor=pointer]:
+                    - radio "None" [ref=e297]
+                    - generic [ref=e298]: None
+                  - generic [ref=e299] [cursor=pointer]:
+                    - radio "Basic" [ref=e300]
+                    - generic [ref=e301]: Basic
+                  - generic [ref=e302]:
+                    - radio "Full" [checked] [ref=e303]
+                    - generic [ref=e304]: Full
+                  - generic [ref=e305] [cursor=pointer]:
+                    - radio "Profile" [ref=e306]
+                    - generic [ref=e307]: Profile
+                - generic [ref=e308]: Collect statistics and query plan
+            - generic [ref=e309]:
+              - generic [ref=e310]:
+                - generic [ref=e311]: Limit rows
+                - 'button "Help: Limit rows" [ref=e312] [cursor=pointer]':
+                  - img [ref=e313]:
+                    - img [ref=e314]
+              - generic [ref=e318]:
+                - spinbutton "Limit rows" [ref=e319]: "10000"
+                - generic [ref=e321]:
+                  - generic: 10 000
+                  - text: rows
+            - generic [ref=e322]:
+              - generic [ref=e323]:
+                - generic [ref=e324]: Transaction mode
+                - 'button "Help: Transaction mode" [ref=e325] [cursor=pointer]':
+                  - img [ref=e326]:
+                    - img [ref=e327]
+              - group [ref=e332] [cursor=pointer]:
+                - combobox "Transaction mode" [ref=e333]:
+                  - generic [ref=e334]: Implicit
+                - img [ref=e335]:
+                  - img [ref=e336]
+            - generic [ref=e338]:
+              - generic [ref=e339]:
+                - generic [ref=e340]: Resource pool
+                - 'button "Help: Resource pool" [ref=e341] [cursor=pointer]':
+                  - img [ref=e342]:
+                    - img [ref=e343]
+              - group [ref=e348] [cursor=pointer]:
+                - combobox "Resource pool" [ref=e349]:
+                  - generic [ref=e350]: No pool override
+                - img [ref=e351]:
+                  - img [ref=e352]
+            - generic [ref=e354]:
+              - button "Advanced settings" [expanded] [ref=e355] [cursor=pointer]:
+                - img [ref=e357]:
+                  - img [ref=e358]
+                - generic [ref=e360]: Advanced settings
+              - region "Advanced settings" [ref=e361]:
+                - generic [ref=e362]:
+                  - generic [ref=e363]:
+                    - generic [ref=e364]:
+                      - generic [ref=e365]: Query type
+                      - 'button "Help: Query type" [ref=e366] [cursor=pointer]':
+                        - img [ref=e367]:
+                          - img [ref=e368]
+                    - group [ref=e373] [cursor=pointer]:
+                      - combobox "Query type" [active] [ref=e374]:
+                        - generic [ref=e375]: Scan
+                      - img [ref=e376]:
+                        - img [ref=e377]
+                  - generic [ref=e379]:
+                    - generic [ref=e380]:
+                      - generic [ref=e381]: Tracing
+                      - 'button "Help: Tracing" [ref=e382] [cursor=pointer]':
+                        - img [ref=e383]:
+                          - img [ref=e384]
+                    - generic [ref=e387]:
+                      - switch "Tracing" [ref=e390] [cursor=pointer]
+                      - group [ref=e394]:
+                        - combobox "Tracing level" [disabled]:
+                          - generic: Top Level
+                        - img [ref=e395]:
+                          - img [ref=e396]
+                  - generic [ref=e398]:
+                    - generic [ref=e399]:
+                      - generic [ref=e400]: Output chunk max size
+                      - 'button "Help: Output chunk max size" [ref=e401] [cursor=pointer]':
+                        - img [ref=e402]:
+                          - img [ref=e403]
+                    - generic [ref=e407]:
+                      - spinbutton "Output chunk max size" [ref=e408]
+                      - generic [ref=e410]: bytes
+                  - generic [ref=e411]:
+                    - generic [ref=e412]:
+                      - generic [ref=e413]: Query prefix
+                      - 'button "Help: Query prefix" [ref=e414] [cursor=pointer]':
+                        - img [ref=e415]:
+                          - img [ref=e416]
+                    - generic [ref=e420]:
+                      - textbox "Query prefix" [ref=e421]:
+                        - /placeholder: PRAGMA OrderedColumns;
+                        - text: PRAGMA OrderedColumns;
+                      - button "Clear" [ref=e422] [cursor=pointer]:
+                        - img [ref=e425]:
+                          - img [ref=e426]
+                  - generic [ref=e428]:
+                    - generic [ref=e429]:
+                      - generic [ref=e430]: Timeout
+                      - 'button "Help: Timeout" [ref=e431] [cursor=pointer]':
+                        - img [ref=e432]:
+                          - img [ref=e433]
+                    - generic [ref=e435]:
+                      - generic:
+                        - generic:
+                          - switch "Timeout" [checked] [disabled]
+                      - generic [ref=e437]:
+                        - spinbutton "Timeout in seconds" [ref=e438]: "30"
+                        - generic [ref=e440]: sec
+        - generic [ref=e443]:
+          - link "Documentation" [ref=e444] [cursor=pointer]:
+            - /url: https://ydb.tech/docs
+            - generic [ref=e445]: Documentation
+          - generic [ref=e446]:
+            - button "Cancel" [ref=e448] [cursor=pointer]:
+              - generic [ref=e449]: Cancel
+            - button "Apply" [ref=e451] [cursor=pointer]:
+              - generic [ref=e452]: Apply
+```

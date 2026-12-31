@@ -1,0 +1,177 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e5]:
+  - generic [ref=e8]:
+    - img [ref=e13] [cursor=pointer]:
+      - img [ref=e14]
+    - list [ref=e21]:
+      - generic [ref=e22]:
+        - listitem [ref=e23]:
+          - link "Database" [ref=e28] [cursor=pointer]:
+            - /url: /database?diagnosticsTab=storage&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - img [ref=e31]:
+              - img [ref=e32]
+            - generic "Database":
+              - generic: Database
+        - listitem [ref=e34]:
+          - link "Diagnostics" [ref=e39] [cursor=pointer]:
+            - /url: /database?diagnosticsTab=storage&database=%2Flocal&schema=%2Flocal&databasePage=diagnostics&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - img [ref=e42]:
+              - img [ref=e43]
+            - generic "Diagnostics":
+              - generic: Diagnostics
+        - listitem [ref=e45]:
+          - link "SQL Editor" [ref=e50] [cursor=pointer]:
+            - /url: /database?diagnosticsTab=storage&database=%2Flocal&schema=%2Flocal&databasePage=query&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - img [ref=e53]:
+              - img [ref=e54]
+            - generic "SQL Editor":
+              - generic: SQL Editor
+    - generic [ref=e56]:
+      - button "Information" [ref=e57] [cursor=pointer]:
+        - img [ref=e60]:
+          - img [ref=e61]
+        - generic "Information":
+          - generic: Information
+      - button "Settings" [ref=e63] [cursor=pointer]:
+        - img [ref=e66]:
+          - img [ref=e67]
+        - generic "Settings":
+          - generic: Settings
+      - button "Account" [ref=e69] [cursor=pointer]:
+        - img [ref=e72]:
+          - img [ref=e73]
+        - generic "Account":
+          - generic: Account
+    - button "Expand" [ref=e75] [cursor=pointer]:
+      - img [ref=e76]:
+        - img [ref=e77]
+  - generic [ref=e80]:
+    - banner [ref=e81]:
+      - list [ref=e82]:
+        - listitem [ref=e83]:
+          - link "local" [disabled] [ref=e84]:
+            - generic [ref=e86]: local
+        - listitem [ref=e87]:
+          - generic [ref=e89]:
+            - button "Copy path" [ref=e90] [cursor=pointer]:
+              - generic:
+                - generic:
+                  - img:
+                    - img
+            - button [ref=e91] [cursor=pointer]:
+              - img [ref=e94]:
+                - img [ref=e95]
+      - button [ref=e100] [cursor=pointer]:
+        - img [ref=e103]:
+          - img [ref=e104]
+    - main [ref=e106]:
+      - generic [ref=e110]:
+        - generic [ref=e112]: /local
+        - generic [ref=e114]:
+          - tablist [ref=e115]:
+            - tab "Overview" [ref=e116] [cursor=pointer]:
+              - link "Overview" [ref=e119]:
+                - /url: /database?diagnosticsTab=database&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - tab "Queries" [ref=e120] [cursor=pointer]:
+              - link "Queries" [ref=e123]:
+                - /url: /database?diagnosticsTab=topQueries&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - tab "Nodes" [ref=e124] [cursor=pointer]:
+              - link "Nodes" [ref=e127]:
+                - /url: /database?diagnosticsTab=nodes&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - tab "Tablets" [ref=e128] [cursor=pointer]:
+              - link "Tablets" [ref=e131]:
+                - /url: /database?diagnosticsTab=tablets&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - tab "Storage" [selected] [ref=e132] [cursor=pointer]:
+              - link "Storage" [ref=e135]:
+                - /url: /database?diagnosticsTab=storage&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - tab "Network" [ref=e136] [cursor=pointer]:
+              - link "Network" [ref=e139]:
+                - /url: /database?diagnosticsTab=network&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+            - tab "Operations" [ref=e140] [cursor=pointer]:
+              - link "Operations" [ref=e143]:
+                - /url: /database?diagnosticsTab=operations&database=%2Flocal&schema=%2Flocal&databasePage=database&type=groups&visible=all&vdisksGroupBy=All&pdisksGroupBy=All&nodesVdisksGroupBy=All&nodesPdisksGroupBy=All
+          - generic [ref=e144]:
+            - button "Refresh" [ref=e145] [cursor=pointer]:
+              - img [ref=e148]
+            - group [ref=e151] [cursor=pointer]:
+              - combobox [ref=e152]:
+                - generic [ref=e153]: None
+              - img [ref=e154]:
+                - img [ref=e155]
+        - generic [ref=e158]:
+          - generic [ref=e159]:
+            - generic [ref=e160]:
+              - generic [ref=e164]:
+                - textbox "Group ID, Pool name" [active] [ref=e167]
+                - generic [ref=e168]: "Group by:"
+                - group [ref=e170] [cursor=pointer]:
+                  - combobox [ref=e171]:
+                    - generic [ref=e172]: "-"
+                  - img [ref=e173]:
+                    - img [ref=e174]
+                - generic [ref=e178]: "Groups: 1"
+              - button "8/15" [ref=e181] [cursor=pointer]:
+                - img [ref=e184]:
+                  - img [ref=e185]
+                - generic [ref=e188]: 8/15
+            - table [ref=e191]:
+              - rowgroup [ref=e192]:
+                - row "Group ID Pool Name Erasure Mode Bridge pile Sync status Used VDisks" [ref=e193]:
+                  - columnheader "Group ID" [ref=e194]:
+                    - generic [ref=e195] [cursor=pointer]:
+                      - generic [ref=e197]: Group ID
+                      - img [ref=e199]
+                  - columnheader "Pool Name" [ref=e201]:
+                    - generic [ref=e202] [cursor=pointer]:
+                      - generic [ref=e204]: Pool Name
+                      - img [ref=e206]
+                  - columnheader "Erasure" [ref=e208]:
+                    - generic [ref=e209] [cursor=pointer]:
+                      - generic [ref=e211]: Erasure
+                      - img [ref=e213]
+                  - columnheader "Mode" [ref=e215]:
+                    - generic [ref=e216] [cursor=pointer]:
+                      - generic [ref=e218]: Mode
+                      - img [ref=e220]
+                  - columnheader "Bridge pile" [ref=e222]:
+                    - generic [ref=e223] [cursor=pointer]:
+                      - generic [ref=e225]: Bridge pile
+                      - img [ref=e227]
+                  - columnheader "Sync status" [ref=e229]:
+                    - generic [ref=e230] [cursor=pointer]:
+                      - generic [ref=e232]: Sync status
+                      - img [ref=e234]
+                  - columnheader "Used" [ref=e236]:
+                    - generic [ref=e237] [cursor=pointer]:
+                      - generic [ref=e239]: Used
+                      - img [ref=e241]
+                  - columnheader "VDisks" [ref=e243]:
+                    - generic [ref=e246]: VDisks
+              - rowgroup [ref=e247]:
+                - row "2181038080 Copy bridge-sort-test-pool — Bridge — — N/A" [ref=e248]:
+                  - cell "2181038080 Copy" [ref=e249]:
+                    - generic [ref=e251]:
+                      - generic "2181038080" [ref=e252]:
+                        - link "2181038080" [ref=e253] [cursor=pointer]:
+                          - /url: /storageGroup?groupId=2181038080&database=%2Flocal
+                      - button "Copy" [ref=e254] [cursor=pointer]:
+                        - generic:
+                          - generic:
+                            - img:
+                              - img
+                  - cell "bridge-sort-test-pool" [ref=e255]:
+                    - generic [ref=e257] [cursor=pointer]: bridge-sort-test-pool
+                  - cell "—" [ref=e258]
+                  - cell "Bridge" [ref=e259]:
+                    - generic "Bridge" [ref=e260]:
+                      - img [ref=e262]:
+                        - img [ref=e263]
+                      - generic [ref=e266]: Bridge
+                  - cell "—" [ref=e267]
+                  - cell "—" [ref=e268]
+                  - cell "N/A" [ref=e269]
+                  - cell [ref=e270]
+          - status [ref=e271]
+```
